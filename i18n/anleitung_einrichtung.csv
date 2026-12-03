@@ -143,12 +143,14 @@ a30911b99bf;ueberschrift;4.6 Server: DS3231 einrichten und Zeitquelle für die T
 ad801fac2d3;absatz;In `/boot/firmware/config.txt` unter `[all]` ergänzen und neu starten:;Add to `/boot/firmware/config.txt` under `[all]` and restart:
 af781c520cf;code;dtoverlay=i2c-rtc,ds3231;dtoverlay=i2c-rtc,ds3231
 a266ea59353;absatz;Danach steht bei `i2cdetect -y 1` an Adresse 68 „UU“ (vom Treiber belegt). Die Ersatzuhr von Raspberry Pi OS entfernen und die Uhr beim Start auslesen lassen:;Afterwards `i2cdetect -y 1` shows “UU” at address 68 (used by the driver). Remove the substitute clock of Raspberry Pi OS and let the clock be read at startup:
-ad83449cc1d;code;"sudo apt purge -y fake-hwclock
+ae3ef4ba171;code;"sudo apt install -y util-linux-extra     # enthält hwclock (fehlt in Raspberry Pi OS Lite)
+sudo apt purge -y fake-hwclock
 sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # Block 'if [ -e /run/systemd/system ]' auskommentieren
 sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
-sudo hwclock -r        # prüfen";"sudo apt purge -y fake-hwclock
+sudo hwclock -r        # prüfen";"sudo apt install -y util-linux-extra     # contains hwclock (missing in Raspberry Pi OS Lite)
+sudo apt purge -y fake-hwclock
 sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # comment out the block 'if [ -e /run/systemd/system ]'
-sudo hwclock -w        # write the current (internet) time to the RTC
+sudo hwclock -w        # write the current (internet-synchronised) time to the RTC
 sudo hwclock -r        # check"
 a3e17d3d8d5;absatz;chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt:;chrony sets the time from the internet, writes it to the RTC regularly and passes it on to the terminals in the network, even if the internet fails:
 ac0c0edf865;code;"sudo apt install -y chrony
@@ -507,6 +509,7 @@ a06bc52332f;tabelle;"| Änderungen am Client weg nach Neustart | Overlay ist an 
 a14c5211357;tabelle;"| Statuszeile „Puffer nur im RAM“ | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; Bereich anlegen (7.6) |";"| Status line “Buffer in RAM only” | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; create the area (7.6) |"
 a12fc5d0ac9;tabelle;"| Buchung mit „Uhrzeit des Terminals unsicher“ | Client war offline, wurde neu gestartet und hatte keine gestellte Uhr; Zeit prüfen und korrigieren |";"| Entry with “terminal time uncertain” | The client was offline, was restarted and had no set clock; check and correct the time |"
 a67526f44f8;tabelle;| LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |;| LCD stays empty | contrast potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
+af21f799692;tabelle;| `hwclock: command not found` | `sudo apt install -y util-linux-extra` |;| `hwclock: command not found` | `sudo apt install -y util-linux-extra` |
 a030c554b25;tabelle;| `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |;| `hwclock: Cannot access the Hardware Clock` | line `dtoverlay=i2c-rtc,ds3231` missing or I²C wiring |
 ae942e18295;tabelle;| Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |;| Mirroring red in the settings | credentials in `[spiegel]`, firewall/port of the external database, `journalctl -u tapgrid-spiegel -n 50` |
 a3cf2389e2c;tabelle;| Browser zeigt „502 Bad Gateway“ | nginx läuft, die Anwendung nicht: `systemctl status tapgrid-web` |;| Browser shows “502 Bad Gateway” | nginx runs, the application does not: `systemctl status tapgrid-web` |

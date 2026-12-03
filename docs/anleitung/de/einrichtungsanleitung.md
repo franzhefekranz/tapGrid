@@ -244,6 +244,7 @@ dtoverlay=i2c-rtc,ds3231
 Danach steht bei `i2cdetect -y 1` an Adresse 68 „UU“ (vom Treiber belegt). Die Ersatzuhr von Raspberry Pi OS entfernen und die Uhr beim Start auslesen lassen:
 
 ```bash
+sudo apt install -y util-linux-extra     # enthält hwclock (fehlt in Raspberry Pi OS Lite)
 sudo apt purge -y fake-hwclock
 sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # Block 'if [ -e /run/systemd/system ]' auskommentieren
 sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
@@ -744,6 +745,7 @@ Zusätzlich bei Server und Clients:
 | Statuszeile „Puffer nur im RAM“ | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; Bereich anlegen (7.6) |
 | Buchung mit „Uhrzeit des Terminals unsicher“ | Client war offline, wurde neu gestartet und hatte keine gestellte Uhr; Zeit prüfen und korrigieren |
 | LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
+| `hwclock: command not found` | `sudo apt install -y util-linux-extra` |
 | `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |
 | Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |
 | Browser zeigt „502 Bad Gateway“ | nginx läuft, die Anwendung nicht: `systemctl status tapgrid-web` |
