@@ -17,10 +17,13 @@ Aufruf:
   python3 gehaeuse.py                       # ohne Kerf-Kompensation (Kompensation in der Lasersoftware)
   python3 gehaeuse.py --variante lcd        # LCD-1602-Variante
   python3 gehaeuse.py --offset 0.075        # Konturen je Seite um 0,075 mm versetzt (= 0,15 mm gesamt)
-Ausgabe: SVG in mm; rot = schneiden, blau = gravieren.
+Ausgabe: SVG in mm; rot = schneiden, blau = gravieren, hellblau = gravieren mit weniger Leistung
+(heller Teil des Herstellerlogos).
 """
 import argparse
 import math
+import re
+from pathlib import Path
 
 # ------------------------------------------------------------------ Parameter (mm)
 T = 2.0                    # Materialstärke
@@ -61,6 +64,11 @@ LCD_LOCH_X, LCD_LOCH_Y, LCD_LOCH_D = 75.0, 31.0, 3.2
 LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 
 ROT, BLAU = "#ff0000", "#0000ff"
+HELLBLAU = "#00aaff"   # zweiter Gravurton (geringere Leistung) für den hellen Teil des Herstellerlogos
+
+# Herstellerlogo Taxis Instruments (Vektor aus logo_vektorisieren.py), dezent kleiner als „tapGrid“
+LOGO_DATEI = Path(__file__).resolve().parent / "taxis_logo.svg"
+LOGO_BREITE = 13.0     # mm
 
 
 # ------------------------------------------------------------------ Fingerzinken
@@ -185,6 +193,22 @@ def schluessel_path(cx, cy, off):
             f"V{cy - dy:.3f} A{R:.3f},{R:.3f} 0 1 1 {cx - r:.3f},{cy - dy:.3f} Z")
 
 
+def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
+    """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm)."""
+    if not LOGO_DATEI.exists():
+        return ""
+    svg = LOGO_DATEI.read_text(encoding="utf-8")
+    vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
+    s = breite / vb[2]
+    teile = []
+    for teil, farbe in (("dunkel", BLAU), ("hell", HELLBLAU)):
+        m = re.search(rf'id="{teil}"[^>]* d="([^"]+)"', svg)
+        if m:
+            teile.append(f'<path fill-rule="evenodd" fill="{farbe}" stroke="none" d="{m.group(1)}"/>')
+    return (f'<g transform="translate({x_rechts - breite:.3f},{y_oben:.3f}) scale({s:.5f})">'
+            + "".join(teile) + "</g>")
+
+
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
     lcd = variante == "lcd"
@@ -239,6 +263,13 @@ def bauen(variante="dsi"):
              f'font-family="DejaVu Sans, Arial" text-anchor="end" fill="{BLAU}" stroke="none">OK</text>')
     g.append(f'<text x="{W / 2 + LED_ABSTAND / 2 + 5:.2f}" y="{H - LED_VON_UNTEN + 1.3:.2f}" font-size="3.2" '
              f'font-family="DejaVu Sans, Arial" fill="{BLAU}" stroke="none">FEHLER</text>')
+
+    # Herstellerlogo klein oben rechts (DSI: über dem Displayfenster, LCD: oben neben dem Display)
+    if lcd:
+        g.append(logo_gravur(W - 6, 5.2, 11.0))
+    else:
+        fenster_rechts = disp_cx + AKTIV_DX + AKTIV_W / 2 + FENSTER_RAND
+        g.append(logo_gravur(fenster_rechts, 4.6))
 
     # --- Rückwand (Blick von hinten -> x gespiegelt gegenüber der Front)
     for dx in (-SCHLUESSEL_ABSTAND / 2, SCHLUESSEL_ABSTAND / 2):
@@ -299,7 +330,7 @@ def svg(teile, offset=0.0, gravur=True, hinten_markieren=False):
     out = [f'<?xml version="1.0" encoding="UTF-8"?>',
            f'<svg xmlns="http://www.w3.org/2000/svg" width="{gesamt_w:.2f}mm" height="{gesamt_h:.2f}mm" '
            f'viewBox="-1 -1 {gesamt_w:.2f} {gesamt_h:.2f}">',
-           f'<!-- tapGrid-Terminal – Material {T} mm, Kontur-Versatz je Seite {offset} mm. rot=schneiden, blau=gravieren -->']
+           f'<!-- tapGrid-Terminal – Material {T} mm, Kontur-Versatz je Seite {offset} mm. rot=schneiden, blau=gravieren, hellblau=gravieren mit weniger Leistung -->']
     gravur_svg, schnitt_svg = [], []
     for (px, py), t in zip(pos, teile):
         # Umriss: Teilkoordinaten haben y nach oben -> in SVG spiegeln

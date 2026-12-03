@@ -149,6 +149,8 @@ Der Server-Teil (Datenbank, Weboberfläche, API, Spiegelung) braucht keine Pi-Ha
 
 `gehaeuse/gehaeuse_tapgrid_lcd.svg` – Variante für LCD 1602 (110 × 135 × 44 mm, Pi auf der Rückwand): `python3 gehaeuse.py --variante lcd`.
 
+Gravur auf der Front: Kartensymbol, „KARTE HIER VORHALTEN“, „tapGrid“ zwischen den LEDs und klein oben rechts das Logo von Taxis Instruments. Farben in den SVG-Dateien: rot = schneiden, blau = gravieren, hellblau = gravieren mit weniger Leistung (heller Teil des Logos). Das Logo stammt als Vektor aus `gehaeuse/taxis_logo.svg` (neu erzeugen mit `logo_vektorisieren.py`, braucht python3-opencv).
+
 `gehaeuse/gehaeuse_tapgrid.svg` – 2 mm Sperrholz, Fingerzinken mit Presspassung, außen 128 × 150 × 50 mm, rot = schneiden, blau = gravieren.
 `gehaeuse/gehaeuse_tapgrid_versatz0.075.svg` – dieselben Teile, Konturen je Seite um 0,075 mm (= 0,15 mm gesamt) versetzt.
 Nimm die erste Datei, wenn deine Lasersoftware die Kerf-Kompensation macht; sonst die zweite. Andere Werte: `python3 gehaeuse.py --offset 0.1`.
