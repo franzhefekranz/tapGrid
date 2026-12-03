@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from zeit import config, db  # noqa: E402
+from zeit import config, db, i18n  # noqa: E402
 
 # Tabelle -> Primärschlüssel; Spalten, die nie das Haus verlassen
 TABELLEN = {
@@ -335,8 +335,8 @@ def status_text(con):
         zeit = datetime.fromisoformat(teile[1])
         alt = (datetime.now() - zeit).total_seconds() > 60
         return ("warn" if alt else "ok",
-                f"{'Dienst meldet sich nicht mehr seit' if alt else 'Synchron, zuletzt'} {zeit:%d.%m.%Y %H:%M:%S} · Rückstand {teile[2]} Änderungen")
-    return ("error", f"Externe Datenbank nicht erreichbar seit {teile[1]} · Rückstand {teile[2]} Änderungen · {teile[3] if len(teile) > 3 else ''}")
+                i18n.t("spiegel.alt" if alt else "spiegel.ok", zeit=i18n.datum(zeit, "datum_zeit_sek"), n=teile[2]))
+    return ("error", i18n.t("spiegel.fehler", seit=teile[1], n=teile[2], fehler=teile[3] if len(teile) > 3 else ""))
 
 
 def main():

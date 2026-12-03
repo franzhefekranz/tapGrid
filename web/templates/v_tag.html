@@ -1,49 +1,49 @@
-{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}Tag bearbeiten{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}{{ _('tag.titel') }}{% endblock %}
 {% block inhalt %}
 <div class="zeile">
-  <h1 style="margin:0;flex:1">{{ ziel.vorname }} {{ ziel.nachname }} – {{ tag.wt }} {{ d.strftime('%d.%m.%Y') }}</h1>
+  <h1 style="margin:0;flex:1">{{ ziel.vorname }} {{ ziel.nachname }} – {{ tag.wt }} {{ d|datum }}</h1>
   <a class="btn sek" href="{{ url_for('tag_bearbeiten', mid=ziel.id, datum=vor) }}">◀</a>
   <a class="btn sek" href="{{ url_for('tag_bearbeiten', mid=ziel.id, datum=nach) }}">▶</a>
-  <a class="btn sek" href="{{ url_for('zeiten', user=ziel.id, monat=d.strftime('%Y-%m')) }}">Zum Monat</a>
+  <a class="btn sek" href="{{ url_for('zeiten', user=ziel.id, monat=d.strftime('%Y-%m')) }}">{{ _('tag.zum_monat') }}</a>
 </div>
 <div class="karten">
-  <div class="karte"><div class="t">Netto</div><div class="w">{{ fmt(tag.netto) }}</div><div class="s">Brutto {{ fmt(tag.brutto) }} · Pause {{ fmt(tag.pause) }} · Abzug {{ fmt(tag.abzug) }}</div></div>
-  <div class="karte"><div class="t">Soll</div><div class="w">{{ fmt(tag.soll) }}</div><div class="s">{{ tag.feiertag }}</div></div>
-  <div class="karte"><div class="t">Differenz</div><div class="w">{{ diff(tag.diff) or '0:00' }}</div><div class="s">{% for f in tag.fehler %}⚠ {{ f }} {% endfor %}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.netto') }}</div><div class="w">{{ fmt(tag.netto) }}</div><div class="s">{{ _('spalte.brutto') }} {{ fmt(tag.brutto) }} · {{ _('spalte.pause') }} {{ fmt(tag.pause) }} · {{ _('spalte.abzug') }} {{ fmt(tag.abzug) }}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.soll') }}</div><div class="w">{{ fmt(tag.soll) }}</div><div class="s">{{ tag.feiertag }}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.differenz') }}</div><div class="w">{{ diff(tag.diff) or '0:00' }}</div><div class="s">{% for f in tag.fehler %}⚠ {{ f }} {% endfor %}</div></div>
 </div>
 
-<h2>Buchungen</h2>
+<h2>{{ _('spalte.buchungen') }}</h2>
 <table>
-  <tr><th>Zeit</th><th>Art</th><th>Quelle</th><th>Notiz / erstellt von</th><th>Ändern (Grund ist Pflicht)</th></tr>
+  <tr><th>{{ _('allg.zeit') }}</th><th>{{ _('allg.art') }}</th><th>{{ _('allg.quelle') }}</th><th>{{ _('tag.notiz_von') }}</th><th>{{ _('tag.aendern_grund') }}</th></tr>
   {% for b in buchungen %}
   <tr class="{{ 'we' if b.geloescht }}">
     <td>{% if b.geloescht %}<s>{{ b.ts[11:16] }}</s>{% else %}{{ b.ts[11:16] }}{% endif %}</td>
-    <td>{{ 'Kommen' if b.typ=='in' else 'Gehen' }}</td><td>{{ b.quelle }}{{ ' · ' ~ b.terminal if b.terminal }}</td>
-    <td>{{ b.notiz or '' }}{{ ' – ' ~ b.von if b.von }}{{ ' (ersetzt/gelöscht)' if b.geloescht }}</td>
+    <td>{{ _('typ.' ~ b.typ) }}</td><td>{{ quelle(b.quelle) }}{{ ' · ' ~ b.terminal if b.terminal }}</td>
+    <td>{{ b.notiz or '' }}{{ ' – ' ~ b.von if b.von }}{{ ' (' ~ _('tag.ersetzt') ~ ')' if b.geloescht }}</td>
     <td>{% if not b.geloescht %}
       <form class="zeile" method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="bid" value="{{ b.id }}">
         <input type="time" name="zeit" value="{{ b.ts[11:16] }}">
-        <select name="typ"><option value="in" {{ 'selected' if b.typ=='in' }}>Kommen</option><option value="out" {{ 'selected' if b.typ=='out' }}>Gehen</option></select>
-        <input name="grund" placeholder="Grund" required>
-        <button name="aktion" value="aendern">Ändern</button>
-        <button name="aktion" value="loeschen" class="rot">Löschen</button>
+        <select name="typ"><option value="in" {{ 'selected' if b.typ=='in' }}>{{ _('typ.in') }}</option><option value="out" {{ 'selected' if b.typ=='out' }}>{{ _('typ.out') }}</option></select>
+        <input name="grund" placeholder="{{ _('tag.grund') }}" required>
+        <button name="aktion" value="aendern">{{ _('allg.aendern') }}</button>
+        <button name="aktion" value="loeschen" class="rot">{{ _('allg.loeschen') }}</button>
       </form>{% endif %}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Keine Buchungen.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="5" class="muted">{{ _('tag.keine') }}</td></tr>{% endfor %}
 </table>
 <form class="box zeile" method="post" style="margin-top:12px">{{ csrf() }}
-  <div><label>Neue Buchung</label><input type="time" name="zeit" required></div>
-  <div><label>Art</label><select name="typ"><option value="in">Kommen</option><option value="out">Gehen</option></select></div>
-  <div style="flex:1"><label>Grund</label><input name="grund" style="width:100%" required></div>
-  <button name="aktion" value="neu">Hinzufügen</button>
+  <div><label>{{ _('tag.neue_buchung') }}</label><input type="time" name="zeit" required></div>
+  <div><label>{{ _('allg.art') }}</label><select name="typ"><option value="in">{{ _('typ.in') }}</option><option value="out">{{ _('typ.out') }}</option></select></div>
+  <div style="flex:1"><label>{{ _('tag.grund') }}</label><input name="grund" style="width:100%" required></div>
+  <button name="aktion" value="neu">{{ _('allg.hinzufuegen') }}</button>
 </form>
 
-<h2>Abwesenheit an diesem Tag</h2>
+<h2>{{ _('tag.abw_titel') }}</h2>
 <form class="box zeile" method="post">{{ csrf() }}
-  <div><label>Art</label><select name="art"><option value="">– keine –</option>
+  <div><label>{{ _('allg.art') }}</label><select name="art"><option value="">– {{ _('tag.keine_abw') }} –</option>
     {% for k, n in ABW.items() %}<option value="{{ k }}" {{ 'selected' if abw and abw.art==k }}>{{ n }}</option>{% endfor %}</select></div>
-  <div><label>&nbsp;</label><label style="color:inherit"><input type="checkbox" name="halbtag" value="1" {{ 'checked' if abw and abw.halbtag }}> halber Tag</label></div>
-  <div style="flex:1"><label>Notiz</label><input name="grund" style="width:100%" value="{{ abw.notiz if abw and abw.notiz else '' }}"></div>
-  <button name="aktion" value="abwesenheit">Speichern</button>
+  <div><label>&nbsp;</label><label style="color:inherit"><input type="checkbox" name="halbtag" value="1" {{ 'checked' if abw and abw.halbtag }}> {{ _('allg.halber_tag') }}</label></div>
+  <div style="flex:1"><label>{{ _('allg.notiz') }}</label><input name="grund" style="width:100%" value="{{ abw.notiz if abw and abw.notiz else '' }}"></div>
+  <button name="aktion" value="abwesenheit">{{ _('allg.speichern') }}</button>
 </form>
-<p class="muted">Korrekturen überschreiben nie: die ursprüngliche Buchung bleibt durchgestrichen erhalten und jede Änderung steht im Protokoll.</p>
+<p class="muted">{{ _('tag.hinweis') }}</p>
 {% endblock %}

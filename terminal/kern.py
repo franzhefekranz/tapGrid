@@ -21,7 +21,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from zeit import calc, config
+from zeit import calc, config, i18n
+from zeit.i18n import t
 
 VERSION = "2.0"
 
@@ -36,9 +37,14 @@ class Meldung:
     dauer_ms: int = 5000
 
 
-def lcd_text(text, ersatz="Karte vorhalten"):
+def lcd_text(text, ersatz=None):
     """Für 16 Zeichen: zu lange Texte durch eine kurze Fassung ersetzen statt abschneiden."""
-    return text if text and len(text) <= 16 else ersatz
+    return text if text and len(text) <= 16 else (ersatz or t("lcd.karte_vorhalten"))
+
+
+def sprache_anwenden(cfg, server_sprache=None):
+    """Sprache des Terminals: config.ini [terminal] sprache, sonst Standardsprache des Servers."""
+    return i18n.setze_standard(cfg["terminal"].get("sprache", "").strip() or server_sprache or i18n.QUELLE)
 
 
 def _fmt(m):
@@ -46,37 +52,46 @@ def _fmt(m):
 
 
 def meldung_aus_ergebnis(e: dict) -> Meldung:
-    """Einheitliche Meldung aus dem Buchungsergebnis (lokal oder API-Antwort)."""
+    """Einheitliche Meldung aus dem Buchungsergebnis (lokal oder API-Antwort), in der Sprache des Terminals."""
     st = e.get("status")
     name = e.get("name", "")
     zeit = (e.get("ts") or "")[11:16]
     info, seite2 = "", None
     if e.get("heute_min") is not None:
-        info = f"Heute: {_fmt(e['heute_min'])} h   ·   Saldo: {calc.fmt_min(e.get('saldo_min') or 0, True)} h"
-        seite2 = (f"Heute {_fmt(e['heute_min']):>8} h", f"Saldo {calc.fmt_min(e.get('saldo_min') or 0, True):>8} h")
+        heute, saldo = _fmt(e["heute_min"]), calc.fmt_min(e.get("saldo_min") or 0, True)
+        info = t("terminal.info", heute=heute, saldo=saldo)
+        seite2 = (t("lcd.heute", wert=f"{heute:>8}"), t("lcd.saldo", wert=f"{saldo:>8}"))
     if st == "unbekannt":
-        return Meldung("fehler", "Karte unbekannt", "✖",
-                       f"UID {e.get('uid')}\nBitte bei der Verwaltung freischalten lassen.",
-                       [("Karte unbekannt", e.get("uid", "")[:16])], 8000)
+        return Meldung("fehler", t("terminal.karte_unbekannt"), "✖",
+                       t("terminal.uid_freischalten", uid=e.get("uid")),
+                       [(t("lcd.karte_unbekannt"), e.get("uid", "")[:16])], 8000)
     if st == "inaktiv":
-        return Meldung("fehler", "Karte gesperrt", "✖", "Bitte an die Verwaltung wenden.",
-                       [("Karte gesperrt", "Verwaltung")])
+        return Meldung("fehler", t("terminal.karte_gesperrt"), "✖", t("terminal.an_verwaltung"),
+                       [(t("lcd.karte_gesperrt"), t("lcd.verwaltung"))])
     if st == "gesperrt":
-        was = "Kommen" if e.get("typ") == "in" else "Gehen"
-        return Meldung("info", name, "Schon gebucht", f"{was} um {zeit} Uhr\n{info}",
-                       [("Schon gebucht", f"{was} {zeit}")] + ([seite2] if seite2 else []))
+        was = t("typ." + e["typ"]) if e.get("typ") in ("in", "out") else ""
+        return Meldung("info", name or t("terminal.bereits_gespeichert"), t("terminal.schon_gebucht"),
+                       t("terminal.schon_gebucht_text", was=was, zeit=zeit) + ("\n" + info if info else ""),
+                       [(t("lcd.schon_gebucht"), f"{t('lcd.typ.' + e['typ']) if e.get('typ') in ('in', 'out') else ''} {zeit}".strip())]
+                       + ([seite2] if seite2 else []))
     if st == "offline":
-        return Meldung("offline", "Server nicht erreichbar", "GESPEICHERT",
-                       f"Buchung um {zeit} wird nachgereicht.\nKommen/Gehen wird beim Server entschieden.",
-                       [(f"Gespeich.  {zeit}", "Server offline")], 6000)
+        return Meldung("offline", t("terminal.server_offline"), t("terminal.gespeichert"),
+                       t("terminal.offline_text", zeit=zeit),
+                       [(t("lcd.gespeichert", zeit=zeit), t("lcd.server_offline"))], 6000)
     if st == "ok":
         if e.get("typ") == "in":
-            gruss = "Guten Morgen" if datetime.now().hour < 11 else "Hallo"
-            return Meldung("kommen", f"{gruss}, {name}", f"KOMMEN  {zeit}", info,
-                           [(f"KOMMEN     {zeit}", name[:16])] + ([seite2] if seite2 else []))
-        return Meldung("gehen", f"Auf Wiedersehen, {name}", f"GEHEN  {zeit}", info,
-                       [(f"GEHEN      {zeit}", name[:16])] + ([seite2] if seite2 else []))
-    return Meldung("fehler", "Fehler", "⚠", e.get("text", "Unbekannter Fehler"), [("Fehler", e.get("text", "")[:16])])
+            gruss = t("terminal.guten_morgen" if datetime.now().hour < 11 else "terminal.hallo", name=name)
+            return Meldung("kommen", gruss, f"{t('terminal.kommen')}  {zeit}", info,
+                           [(_lcd_zeile(t("lcd.typ.in"), zeit), name[:16])] + ([seite2] if seite2 else []))
+        return Meldung("gehen", t("terminal.auf_wiedersehen", name=name), f"{t('terminal.gehen')}  {zeit}", info,
+                       [(_lcd_zeile(t("lcd.typ.out"), zeit), name[:16])] + ([seite2] if seite2 else []))
+    return Meldung("fehler", t("terminal.fehler"), "⚠", e.get("text") or t("terminal.unbekannter_fehler"),
+                   [(t("lcd.fehler"), (e.get("text") or "")[:16])])
+
+
+def _lcd_zeile(links, rechts):
+    """Text links, Uhrzeit rechtsbündig in 16 Zeichen."""
+    return links[:16 - len(rechts) - 1].ljust(16 - len(rechts)) + rechts
 
 
 # --------------------------------------------------------------------------- Backends
@@ -91,8 +106,8 @@ class LokalBackend:
         self.name = cfg["terminal"]["name"]
 
     def info(self):
-        return {"firma": self.db.get_setting(self.con, "firma"),
-                "begruessung": self.db.get_setting(self.con, "begruessung"), "online": True}
+        return {"firma": self.db.get_setting(self.con, "firma"), "sprache": self.db.get_setting(self.con, "sprache"),
+                "begruessung": self.db.begruessung(self.con), "online": True}
 
     def stempeln(self, uid):
         db = self.db
@@ -108,7 +123,7 @@ class LokalBackend:
         return e
 
     def status(self):
-        return "Datenbank lokal"
+        return t("terminal.status_lokal")
 
     def schliessen(self):
         self.con.close()
@@ -132,7 +147,7 @@ class RemoteBackend:
         self.sperrzeit_lokal = int(cfg["terminal"]["sperrzeit_sekunden"])
         self._lock = threading.Lock()
         self._zuletzt = {}           # uid -> Zeit, nur für Offline-Doppelbuchungsschutz
-        self._info = {"firma": "", "begruessung": "Bitte Karte vorhalten", "online": False}
+        self._info = {"firma": "", "begruessung": "", "sprache": "", "online": False}
         self._letzter_fehler = ""
         threading.Thread(target=self._sync_schleife, daemon=True).start()
 
@@ -153,8 +168,8 @@ class RemoteBackend:
     def status(self):
         n = self.offen()
         if self._info.get("online"):
-            return f"Server verbunden ({self.url})" + (f" · {n} Buchung(en) im Puffer" if n else "")
-        return f"Server NICHT erreichbar – {n} Buchung(en) im Puffer · {self._letzter_fehler}"
+            return t("terminal.status_verbunden", url=self.url) + (" · " + t("terminal.status_puffer", n=n) if n else "")
+        return t("terminal.status_offline", n=n, fehler=self._letzter_fehler)
 
     def stempeln(self, uid):
         try:
@@ -163,10 +178,10 @@ class RemoteBackend:
             return e
         except urllib.error.HTTPError as ex:
             if ex.code == 401:
-                return {"status": "fehler", "text": "Terminal am Server nicht freigegeben (Token)"}
+                return {"status": "fehler", "text": t("terminal.nicht_freigegeben")}
             self._letzter_fehler = f"HTTP {ex.code}"
         except Exception as ex:   # Netzwerkfehler, Timeout, Zertifikat
-            self._letzter_fehler = "Zertifikat ungültig" if "CERTIFICATE" in str(ex).upper() else type(ex).__name__
+            self._letzter_fehler = t("terminal.zertifikat") if "CERTIFICATE" in str(ex).upper() else type(ex).__name__
         self._info["online"] = False
         return self._puffern(uid)
 
@@ -176,7 +191,7 @@ class RemoteBackend:
         t0 = self._zuletzt.get(uid)
         if t0 and (jetzt - t0).total_seconds() < self.sperrzeit_lokal:
             return {"status": "gesperrt", "typ": None, "ts": t0.strftime("%Y-%m-%d %H:%M:%S"), "uid": uid,
-                    "name": "Bereits gespeichert"}
+                    "name": ""}
         self._zuletzt[uid] = jetzt
         with self._lock, open(self.puffer_datei, "a") as f:
             f.write(json.dumps({"uid": uid, "ts": jetzt.isoformat(timespec="seconds")}) + "\n")
@@ -193,12 +208,13 @@ class RemoteBackend:
         while True:
             try:
                 p = self._anfrage("/api/v1/ping")
-                self._info.update(firma=p.get("firma", ""), begruessung=p.get("begruessung", ""), online=True)
+                self._info.update(firma=p.get("firma", ""), begruessung=p.get("begruessung", ""),
+                                  sprache=p.get("sprache", ""), online=True)
                 self.sperrzeit_lokal = int(p.get("sperrzeit", self.sperrzeit_lokal))
                 self._nachreichen()
             except urllib.error.HTTPError as ex:
                 self._info["online"] = False
-                self._letzter_fehler = "Token ungültig" if ex.code == 401 else f"HTTP {ex.code}"
+                self._letzter_fehler = t("terminal.token_ungueltig") if ex.code == 401 else f"HTTP {ex.code}"
             except Exception as ex:
                 self._info["online"] = False
                 self._letzter_fehler = type(ex).__name__
@@ -254,15 +270,15 @@ class Leser(threading.Thread):
                 try:
                     from zeit.rfid_mfrc522 import RC522
                     reader = RC522(int(hw["spi_bus"]), int(hw["spi_device"]), int(hw["rst_gpio"]))
-                    self.status_cb(f"RFID-Leser bereit (RC522 v0x{reader.version():02X})")
+                    self.status_cb(t("terminal.leser_bereit", version=f"0x{reader.version():02X}"))
                 except Exception as e:
-                    self.status_cb(f"RFID-Leser Fehler: {e}")
+                    self.status_cb(t("terminal.leser_fehler", fehler=e))
                     time.sleep(5)
                     continue
             try:
                 uid = reader.read_uid()
             except Exception as e:
-                self.status_cb(f"RFID-Lesefehler: {e}")
+                self.status_cb(t("terminal.lesefehler", fehler=e))
                 reader.close()
                 reader = None
                 continue
@@ -281,12 +297,12 @@ class Leser(threading.Thread):
 
 def lcd_erzeugen(cfg):
     """LCD 1602 nur, wenn in der Konfiguration eingeschaltet (anzeige = lcd1602 oder lcd = ja)."""
-    t = cfg["terminal"]
-    if t.get("anzeige") != "lcd1602" and not config.ja(t.get("lcd", "nein")):
+    tc = cfg["terminal"]
+    if tc.get("anzeige") != "lcd1602" and not config.ja(tc.get("lcd", "nein")):
         return None
     try:
         from terminal.lcd1602 import LCD1602
-        return LCD1602(int(t.get("lcd_bus", "1")), int(t.get("lcd_adresse", "0x27"), 0))
+        return LCD1602(int(tc.get("lcd_bus", "1")), int(tc.get("lcd_adresse", "0x27"), 0))
     except Exception as e:
         print("LCD 1602 nicht verfügbar:", e)
         return None

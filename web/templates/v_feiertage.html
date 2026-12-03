@@ -1,20 +1,20 @@
-{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Feiertage{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}{{ _('nav.feiertage') }}{% endblock %}
 {% block inhalt %}
-<div class="zeile"><h1 style="margin:0;flex:1">Feiertage {{ jahr }} <span class="muted">({{ land }})</span></h1>
+<div class="zeile"><h1 style="margin:0;flex:1">{{ _('ft.titel', jahr=jahr) }} <span class="muted">({{ land }})</span></h1>
   <a class="btn sek" href="?jahr={{ jahr-1 }}">◀ {{ jahr-1 }}</a><a class="btn sek" href="?jahr={{ jahr+1 }}">{{ jahr+1 }} ▶</a></div>
-<p class="muted">Gesetzliche Feiertage werden automatisch berechnet (Bundesland unter Einstellungen). Regionale Feiertage, Betriebsurlaub oder halbe Tage (24./31.12.) hier ergänzen.</p>
+<p class="muted">{{ _('ft.info') }}</p>
 <table>
-  <tr><th>Datum</th><th>Name</th><th>Typ</th><th></th></tr>
+  <tr><th>{{ _('spalte.datum') }}</th><th>{{ _('ma.name') }}</th><th>{{ _('allg.art') }}</th><th></th></tr>
   {% for d, info in liste %}
-  <tr><td>{{ wt[d.weekday()] }} {{ d.strftime('%d.%m.%Y') }}</td><td>{{ info[0] }}{{ ' (½ Tag)' if info[1] }}</td>
-    <td>{{ 'manuell' if d.isoformat() in manuell else 'gesetzlich' }}</td>
-    <td>{% if d.isoformat() in manuell %}<form class="inline" method="post">{{ csrf() }}<input type="hidden" name="datum" value="{{ d.isoformat() }}"><button name="aktion" value="loeschen" class="sek">entfernen</button></form>{% endif %}</td></tr>
+  <tr><td>{{ wt(d.weekday()) }} {{ d|datum }}</td><td>{{ info[0] }}{{ ' (' ~ _('allg.halber_tag') ~ ')' if info[1] }}</td>
+    <td>{{ _('ft.manuell') if d.isoformat() in manuell else _('ft.gesetzlich') }}</td>
+    <td>{% if d.isoformat() in manuell %}<form class="inline" method="post">{{ csrf() }}<input type="hidden" name="datum" value="{{ d.isoformat() }}"><button name="aktion" value="loeschen" class="sek">{{ _('ft.entfernen') }}</button></form>{% endif %}</td></tr>
   {% endfor %}
 </table>
 <form class="box zeile" method="post" style="margin-top:14px">{{ csrf() }}
-  <div><label>Datum</label><input type="date" name="datum" required></div>
-  <div><label>Bezeichnung</label><input name="name" required></div>
-  <div><label>&nbsp;</label><label style="color:inherit"><input type="checkbox" name="halbtag" value="1"> halber Tag</label></div>
-  <button name="aktion" value="neu">Hinzufügen</button>
+  <div><label>{{ _('spalte.datum') }}</label><input type="date" name="datum" required></div>
+  <div><label>{{ _('ft.bezeichnung') }}</label><input name="name" required></div>
+  <div><label>&nbsp;</label><label style="color:inherit"><input type="checkbox" name="halbtag" value="1"> {{ _('allg.halber_tag') }}</label></div>
+  <button name="aktion" value="neu">{{ _('allg.hinzufuegen') }}</button>
 </form>
 {% endblock %}

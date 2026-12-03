@@ -16,10 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from terminal import kern          # noqa: E402
-from zeit import config            # noqa: E402
+from zeit import config, i18n      # noqa: E402
+from zeit.i18n import t            # noqa: E402
 from zeit.hardware import Rueckmeldung   # noqa: E402
-
-WT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 
 def main():
@@ -28,8 +27,9 @@ def main():
     rm = Rueckmeldung(int(hw["summer_gpio"]), int(hw["led_gruen_gpio"]), int(hw["led_rot_gpio"]))
     lcd = kern.lcd_erzeugen(cfg)
     if lcd is None:
-        print("Hinweis: kein LCD – Meldungen nur über LEDs/Summer und Konsole")
+        print(t("terminal.kein_lcd"))
     backend = kern.backend_erzeugen(cfg)
+    kern.sprache_anwenden(cfg, backend.info().get("sprache"))
     karten = queue.Queue()
     status = {"text": ""}
 
@@ -42,7 +42,7 @@ def main():
     lauf = {"an": True}
     signal.signal(signal.SIGTERM, lambda *_: lauf.update(an=False))
 
-    zeige("tapGrid", "startet ...")
+    zeige("tapGrid", t("lcd.startet"))
     seiten, seite_bis = [], 0.0
     while lauf["an"]:
         try:
@@ -53,7 +53,7 @@ def main():
             try:
                 m = kern.meldung_aus_ergebnis(backend.stempeln(uid))
             except Exception as e:
-                m = kern.Meldung("fehler", "Fehler", "", str(e), [("Fehler", str(e)[:16])])
+                m = kern.Meldung("fehler", t("terminal.fehler"), "", str(e), [(t("lcd.fehler"), str(e)[:16])])
             {"kommen": rm.kommen, "gehen": rm.gehen, "info": rm.hinweis, "offline": rm.hinweis}.get(m.art, rm.fehler)()
             print(datetime.now().strftime("%H:%M:%S"), m.gross, m.titel)
             # Seiten nacheinander je 2,5 s anzeigen
@@ -67,10 +67,11 @@ def main():
         elif not seiten and jetzt >= seite_bis:
             n = datetime.now()
             info = backend.info()
+            kern.sprache_anwenden(cfg, info.get("sprache"))
             zweite = kern.lcd_text(info.get("begruessung"))
             if not info.get("online", True):
-                zweite = "! Server offline"
-            zeige(f"{WT[n.weekday()]} {n:%d.%m.}  {n:%H:%M}", zweite[:16])
+                zweite = t("lcd.server_offline_kurz")
+            zeige(kern._lcd_zeile(f"{i18n.wochentag(n.weekday())} {i18n.datum(n, 'datum_kurz')}", f"{n:%H:%M}"), zweite[:16])
             seite_bis = jetzt + 1.0
     leser.stop()
     if lcd:

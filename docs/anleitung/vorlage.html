@@ -15,17 +15,17 @@ $endfor$
 </head>
 <body>
 <header id="titelseite">
-  <img class="titellogo" src="bilder/tapgrid_logo.png" alt="tapGrid – Open Source RFID Time Tracking">
+  <img class="titellogo" src="../bilder/tapgrid_logo.png" alt="tapGrid – Open Source RFID Time Tracking">
   <h1 class="title">$title$</h1>
 $if(subtitle)$
   <p class="subtitle">$subtitle$</p>
 $endif$
   <p class="date">$date$</p>
   <div class="hersteller">
-    <p>Ein Projekt von Taxis Instruments</p>
-    <img class="firmenlogo" src="bilder/taxis_logo.svg" alt="Taxis Instruments">
-    <p class="quelle">Quellcode und Dateien: <a href="https://github.com/franzhefekranz/tapGrid">github.com/franzhefekranz/tapGrid</a><br>
-    Lizenz: GNU GPL v3 oder später</p>
+    <p>$projekt_von$</p>
+    <img class="firmenlogo" src="../bilder/taxis_logo.svg" alt="Taxis Instruments">
+    <p class="quelle">$quelle$: <a href="https://github.com/franzhefekranz/tapGrid">github.com/franzhefekranz/tapGrid</a><br>
+    $lizenz$</p>
   </div>
 </header>
 $if(toc)$

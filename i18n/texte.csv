@@ -1,0 +1,501 @@
+﻿schluessel;bereich;max;hinweis;de;en
+sprache.name;allg;;Name der Sprache in dieser Sprache (erscheint in der Sprachauswahl);Deutsch;English
+sprache.code_html;allg;;Sprachcode für HTML/PDF (z. B. de-DE, en-GB, fr-FR);de-DE;en-GB
+format.datum;format;;strftime-Muster: %d Tag, %m Monat, %Y Jahr – nicht übersetzen, nur Reihenfolge/Trenner anpassen;%d.%m.%Y;%d/%m/%Y
+format.datum_kurz;format;;strftime-Muster ohne Jahr;%d.%m.;%d/%m
+format.datum_zeit;format;;strftime-Muster mit Uhrzeit;%d.%m.%Y %H:%M;%d/%m/%Y %H:%M
+format.datum_zeit_sek;format;;strftime-Muster mit Sekunden;%d.%m.%Y %H:%M:%S;%d/%m/%Y %H:%M:%S
+format.dezimalzeichen;format;;Dezimaltrennzeichen für Stunden (Excel/CSV): , oder .;,;.
+format.csv_trenner;format;;"Spaltentrenner der CSV-Exporte: ; (deutsches Excel) oder , ";";";,
+nav.uebersicht;web;;Menüpunkt;Übersicht;Overview
+nav.zeiten;web;;Menüpunkt;Meine Zeiten;My times
+nav.erfassen;web;;Menüpunkt (Rolle Selbsterfassung);Erfassen;Record time
+nav.antraege;web;;Menüpunkt;Anträge;Requests
+nav.anwesenheit;web;;Menüpunkt;Anwesenheit;Attendance
+nav.mitarbeiter;web;;Menüpunkt;Mitarbeiter;Employees
+nav.antraege_pruefen;web;;Menüpunkt;Anträge prüfen;Review requests
+nav.validierung;web;;Menüpunkt;Validierung;Validation
+nav.karten;web;;Menüpunkt;Karten;Cards
+nav.feiertage;web;;Menüpunkt;Feiertage;Holidays
+nav.einstellungen;web;;Menüpunkt;Einstellungen;Settings
+nav.terminals;web;;Menüpunkt;Terminals;Terminals
+nav.protokoll;web;;Menüpunkt;Protokoll;Audit log
+nav.passwort;web;;Link oben rechts;Passwort;Password
+nav.abmelden;web;;Link oben rechts;Abmelden;Log out
+fuss.github;web;;Tooltip;tapGrid auf GitHub;tapGrid on GitHub
+login.titel;web;;;Anmelden;Log in
+login.benutzername;web;;;Benutzername;Username
+login.passwort;web;;;Passwort;Password
+login.anmelden;web;;Schaltfläche;Anmelden;Log in
+pw.titel;web;;;Passwort und Sprache;Password and language
+pw.alt;web;;;Aktuelles Passwort;Current password
+pw.neu;web;;;Neues Passwort (min. 8 Zeichen);New password (min. 8 characters)
+pw.neu2;web;;;Neues Passwort wiederholen;Repeat new password
+pw.sprache;web;;;Sprache;Language
+pw.sprache_standard;web;;;Wie Browser / Systemstandard;Same as browser / system default
+allg.speichern;web;;Schaltfläche;Speichern;Save
+fehler.titel;web;;{code} = HTTP-Fehlercode;Fehler {code};Error {code}
+fehler.zur_uebersicht;web;;;Zur Übersicht;Back to overview
+pw.gespeichert_sprache;web;;Meldung;Sprache gespeichert.;Language saved.
+dash.hallo;web;;{name} = Vorname;Hallo {name};Hello {name}
+dash.status;web;;Kachel;Status;Status
+dash.anwesend;web;;;Anwesend;Present
+dash.abwesend;web;;;Abwesend;Absent
+dash.letzte_buchung;web;;;Letzte Buchung;Last entry
+dash.keine_buchung;web;;;noch keine Buchung;no entries yet
+dash.heute;web;;Kachel;Heute (netto);Today (net)
+dash.laeuft;web;;Arbeitszeit läuft noch;läuft;running
+dash.woche;web;;Kachel;Diese Woche;This week
+dash.monat;web;;Kachel;Dieser Monat;This month
+dash.soll_bis_heute;web;;;Soll bis heute;Target to date
+dash.saldo;web;;Kachel;Gleitzeitsaldo;Flexitime balance
+dash.saldo_info;web;;;inkl. Übertrag, Stand heute;incl. carry-over, as of today
+dash.urlaub;web;;{jahr};Urlaub {jahr};Leave {jahr}
+dash.tage;web;;{n} = Anzahl;{n} Tage;{n} days
+dash.urlaub_info;web;;{anspruch} {genommen} {geplant};Anspruch {anspruch} · genommen {genommen} · geplant {geplant};Entitlement {anspruch} · taken {genommen} · planned {geplant}
+dash.unvollstaendig;web;;"{n} = Anzahl; danach folgt ein Link „Anträge“";Es gibt {n} unvollständige Buchung(en) in diesem Monat. Bitte eine Korrektur beantragen:;There are {n} incomplete entries this month. Please request a correction:
+dash.eigene_unvalidiert;web;;{n};{n} selbst erfasste Buchung(en) warten auf Validierung.;{n} self-recorded entries are awaiting validation.
+dash.antraege_offen;web;;{n};Sie haben {n} offene(n) Antrag/Anträge.;You have {n} open request(s).
+dash.verwaltung;web;;Überschrift HR-Bereich;Verwaltung;Administration
+dash.gerade_anwesend;web;;;Gerade anwesend;Present now
+dash.offene_antraege;web;;;Offene Anträge;Open requests
+dash.zu_validieren;web;;;Zu validieren;To validate
+dash.unbekannte_karten;web;;;Unbekannte Karten;Unknown cards
+typ.in;allg;;Buchungsart;Kommen;Clock in
+typ.out;allg;;Buchungsart;Gehen;Clock out
+ma.inaktiv;web;;Zusatz hinter Namen;inaktiv;inactive
+zeiten.ist;web;;Kachel;Ist (netto + Gutschrift);Actual (net + credit)
+zeiten.davon_gutschrift;web;;;davon Gutschrift;of which credit
+zeiten.soll_monat;web;;Kachel;Soll Monat;Target month
+zeiten.bis_heute;web;;;bis heute;to date
+zeiten.diff_monat;web;;Kachel;Differenz Monat;Difference month
+zeiten.abzug_gesamt;web;;;Pausenabzug gesamt;Break deduction total
+zeiten.saldo_ende;web;;Kachel;Saldo zum Monatsende;Balance at month end
+zeiten.inkl_uebertrag;web;;;inkl. Übertrag;incl. carry-over
+zeiten.urlaub_krank;web;;Kachel;Urlaub / Krank;Leave / Sick
+zeiten.resturlaub;web;;{jahr} {n};Resturlaub {jahr}: {n} Tage;Remaining leave {jahr}: {n} days
+zeiten.abw_von;web;;;Abwesenheit von;Absence from
+zeiten.abw_bis;web;;;bis;to
+zeiten.eintragen;web;;Schaltfläche;Eintragen;Enter
+zeiten.n_nicht_validiert;web;;{n};{n} nicht validiert;{n} not validated
+zeiten.legende;web;;Legende unter der Monatstabelle;▶ Kommen · ■ Gehen · violett = manuell korrigiert, beantragt oder offline nachgereicht · gestrichelt = selbst erfasst, noch nicht validiert. Pausenabzug nach § 4 ArbZG (über 6 h: 30 min, über 9 h: 45 min), soweit nicht bereits gestempelte Pausen genommen wurden.;▶ Clock in · ■ Clock out · purple = corrected manually, requested or submitted after being offline · dashed = self-recorded, not yet validated. Break deduction according to § 4 of the German Working Hours Act (over 6 h: 30 min, over 9 h: 45 min), unless breaks have already been clocked.
+allg.von;web;;Datumsbereich;Von;From
+allg.bis;web;;Datumsbereich;Bis;To
+allg.art;web;;Feldbezeichnung;Art;Type
+allg.notiz;web;;;Notiz;Note
+allg.uhrzeit;web;;;Uhrzeit;Time
+allg.begruendung;web;;;Begründung;Reason
+allg.bemerkung;web;;;Bemerkung;Remark
+allg.status;web;;;Status;Status
+allg.bearbeiten;web;;Link;bearbeiten;edit
+export.format;web;;;Format;Format
+export.pdf;web;;Auswahl;PDF (Nachweis);PDF (record)
+export.exportieren;web;;Schaltfläche;Exportieren;Export
+export.alle;web;;Schaltfläche;Alle Mitarbeiter exportieren;Export all employees
+export.drucken;web;;Schaltfläche;Drucken;Print
+spalte.datum;allg;;Tabellenspalte;Datum;Date
+spalte.tag;allg;;Tabellenspalte Wochentag;Tag;Day
+spalte.buchungen;allg;;Tabellenspalte;Buchungen;Entries
+spalte.brutto;allg;;Tabellenspalte;Brutto;Gross
+spalte.pause;allg;;Tabellenspalte;Pause;Break
+spalte.abzug;allg;;Tabellenspalte: automatisch abgezogene Pause;Abzug;Deduction
+spalte.netto;allg;;Tabellenspalte;Netto;Net
+spalte.soll;allg;;Tabellenspalte: Sollarbeitszeit;Soll;Target
+spalte.gutschrift;allg;;Tabellenspalte;Gutschrift;Credit
+spalte.diff;allg;;Tabellenspalte (kurz);Diff.;Diff.
+spalte.differenz;allg;;Tabellenspalte (lang);Differenz;Difference
+spalte.bemerkung;allg;;Tabellenspalte;Bemerkung;Remark
+spalte.summe;allg;;Summenzeile;Summe;Total
+antrag.buchung_titel;web;;;Buchung nachtragen / korrigieren;Add / correct an entry
+antrag.buchung_info;web;;;Karte vergessen oder falsch gestempelt? Fehlende Buchung beantragen.;Forgot your card or clocked wrongly? Request the missing entry.
+antrag.stellen;web;;Schaltfläche;Antrag stellen;Submit request
+antrag.abw_titel;web;;;Urlaub / Abwesenheit;Leave / absence
+antrag.abw_info;web;;;Wochenenden und Feiertage werden automatisch ausgelassen.;Weekends and public holidays are skipped automatically.
+antrag.meine;web;;;Meine Anträge;My requests
+antrag.gestellt;web;;Tabellenspalte;Gestellt;Submitted
+antrag.details;web;;Tabellenspalte;Details;Details
+antrag.art_buchung;web;;Antragsart;Buchung;Entry
+antrag.zurueckziehen;web;;Schaltfläche;Zurückziehen;Withdraw
+antrag.keine;web;;;Keine Anträge.;No requests.
+status.offen;allg;;Antragsstatus;offen;open
+status.genehmigt;allg;;Antragsstatus;genehmigt;approved
+status.abgelehnt;allg;;Antragsstatus;abgelehnt;rejected
+erf.titel;web;;;Zeiten erfassen;Record time
+erf.info_1;web;;Satzanfang, danach folgt das Kennzeichen „nicht validiert“;Ihre Einträge zählen sofort in den Summen, sind aber bis zur Prüfung durch die Personalabteilung als;Your entries count towards the totals immediately, but are marked as
+erf.info_2;web;;Satzende;markiert. Solange sie nicht validiert sind, können Sie sie ändern oder löschen.;until HR has checked them. As long as they are not validated, you can change or delete them.
+erf.nicht_validiert;allg;;Kennzeichen;nicht validiert;not validated
+erf.validiert;web;;;validiert;validated
+erf.validiert_von;web;;{name};validiert von {name};validated by {name}
+erf.jetzt;web;;;Jetzt stempeln;Clock now
+erf.anwesend;web;;Status;anwesend;present
+erf.abwesend;web;;Status;abwesend;absent
+erf.serverzeit;web;;;Uhrzeit wird vom Server übernommen;time is taken from the server
+erf.notiz_beispiel;web;;Platzhalter im Eingabefeld;Notiz, z. B. Homeoffice;Note, e.g. working from home
+erf.notiz_label;web;;;Notiz (z. B. Außentermin, Homeoffice);Note (e.g. client visit, working from home)
+erf.keine_buchungen;web;;;Keine Buchungen an diesem Tag.;No entries on this day.
+erf.alle_offen;web;;{n};Alle noch nicht validierten Einträge ({n});All entries not yet validated ({n})
+erf.alles_validiert;web;;;Alles validiert.;Everything validated.
+allg.zeit;web;;Tabellenspalte Uhrzeit;Zeit;Time
+allg.quelle;web;;Tabellenspalte: woher die Buchung stammt;Quelle;Source
+allg.aendern;web;;Schaltfläche;Ändern;Change
+allg.loeschen;web;;Schaltfläche;Löschen;Delete
+allg.hinzufuegen;web;;Schaltfläche;Hinzufügen;Add
+quelle.terminal;allg;;Herkunft einer Buchung;Terminal;terminal
+quelle.korrektur;allg;;Herkunft einer Buchung;Korrektur;correction
+quelle.antrag;allg;;Herkunft einer Buchung;Antrag;request
+quelle.selbst;allg;;Herkunft einer Buchung;selbst erfasst;self-recorded
+anw.titel;web;;{datum};Anwesenheit {datum};Attendance {datum}
+anw.zahl;web;;{n} {von};{n} von {von} anwesend;{n} of {von} present
+anw.aktualisieren;web;;Link;aktualisieren;refresh
+anw.abw_heute;web;;Tabellenspalte;Abwesenheit heute;Absence today
+anw.nicht_da;web;;Status;nicht da;not here
+ma.neu;web;;Schaltfläche / Überschrift;Neuer Mitarbeiter;New employee
+ma.persnr_kurz;web;;Tabellenspalte;Pers.-Nr.;Empl. no.
+ma.name;web;;Tabellenspalte;Name;Name
+ma.benutzer;web;;Tabellenspalte;Benutzer;User
+ma.rolle;web;;;Rolle;Role
+ma.karte;web;;Tabellenspalte;Karte;Card
+ma.soll_woche_kurz;web;;Tabellenspalte;Soll/Woche;Target/week
+ma.saldo;web;;Tabellenspalte;Saldo;Balance
+ma.deaktivieren;web;;Schaltfläche;deaktivieren;deactivate
+ma.deaktivieren_frage;web;;Rückfrage;Mitarbeiter deaktivieren?;Deactivate employee?
+ma.bearbeiten_titel;web;;{name};Mitarbeiter bearbeiten: {name};Edit employee: {name}
+ma.vorname;web;;;Vorname;First name
+ma.nachname;web;;;Nachname;Last name
+ma.persnr;web;;;Personalnummer;Employee number
+ma.login;web;;;Benutzername (Login);Username (login)
+ma.pw_neu;web;;;Neues Passwort (leer = unverändert);New password (empty = unchanged)
+ma.pw_start;web;;;Startpasswort * (min. 8 Zeichen);Initial password * (min. 8 characters)
+ma.uid;web;;;RFID-Karte (UID);RFID card (UID)
+ma.uid_beispiel;web;;Platzhalter;z. B. 04A1B2C3;e.g. 04A1B2C3
+ma.eintritt;web;;;Eintritt / Saldo-Start;Start date / balance start
+ma.soll_woche;web;;;Sollstunden pro Woche;Target hours per week
+ma.urlaub;web;;;Urlaubstage pro Jahr;Leave days per year
+ma.uebertrag;web;;;Übertrag Gleitzeit (Stunden);Flexitime carry-over (hours)
+ma.sprache_standard;web;;Auswahl: keine eigene Sprache;Systemstandard;System default
+ma.aktiv;web;;;aktiv;active
+ma.arbeitstage;web;;;Arbeitstage;Working days
+ma.tagessoll_info;web;;;Die Tagessollzeit ergibt sich aus Wochenstunden ÷ Anzahl Arbeitstage.;The daily target is weekly hours ÷ number of working days.
+allg.abbrechen;web;;Schaltfläche;Abbrechen;Cancel
+ma.karten_titel;web;;;Zuletzt gelesene unbekannte Karten;Recently read unknown cards
+ma.karten_info;web;;;Karte einmal ans Terminal halten, dann hier übernehmen.;Hold the card to the terminal once, then pick it here.
+tag.titel;web;;;Tag bearbeiten;Edit day
+tag.zum_monat;web;;Schaltfläche;Zum Monat;To month
+tag.notiz_von;web;;Tabellenspalte;Notiz / erstellt von;Note / created by
+tag.aendern_grund;web;;Tabellenspalte;Ändern (Grund ist Pflicht);Change (reason required)
+tag.ersetzt;web;;;ersetzt/gelöscht;replaced/deleted
+tag.grund;web;;;Grund;Reason
+tag.keine;web;;;Keine Buchungen.;No entries.
+tag.neue_buchung;web;;;Neue Buchung;New entry
+tag.abw_titel;web;;;Abwesenheit an diesem Tag;Absence on this day
+tag.keine_abw;web;;Auswahl;keine;none
+allg.halber_tag;web;;;halber Tag;half day
+tag.hinweis;web;;;Korrekturen überschreiben nie: die ursprüngliche Buchung bleibt durchgestrichen erhalten und jede Änderung steht im Protokoll.;Corrections never overwrite: the original entry stays visible (struck through) and every change is recorded in the audit log.
+karten.titel;web;;;RFID-Karten;RFID cards
+karten.info;web;;;Neue Karte einfach einmal ans Terminal halten – sie erscheint dann hier als „unbekannt“ und kann zugeordnet werden.;Simply hold a new card to the terminal once – it then appears here as “unknown” and can be assigned.
+karten.zuletzt;web;;Tabellenspalte;Zuletzt gelesen;Last read
+karten.terminal;web;;Tabellenspalte;Terminal;Terminal
+karten.zuordnen;web;;Schaltfläche;Zuordnen;Assign
+karten.verwerfen;web;;Schaltfläche;Verwerfen;Discard
+karten.keine;web;;;Keine unbekannten Karten.;No unknown cards.
+karten.vergeben;web;;;Vergebene Karten;Assigned cards
+karten.gesperrt;web;;Status;gesperrt;blocked
+vantrag.antrag;web;;Tabellenspalte;Antrag;Request
+vantrag.entscheidung;web;;Tabellenspalte;Entscheidung;Decision
+vantrag.buchung_am;web;;{typ} {datum} {zeit};{typ} am {datum} um {zeit};{typ} on {datum} at {zeit}
+vantrag.antwort;web;;Platzhalter;Antwort (optional);Reply (optional)
+vantrag.genehmigen;web;;Schaltfläche;Genehmigen;Approve
+vantrag.ablehnen;web;;Schaltfläche;Ablehnen;Reject
+vantrag.keine;web;;;Keine offenen Anträge.;No open requests.
+vantrag.zuletzt;web;;;Zuletzt bearbeitet;Recently processed
+vantrag.bearbeitet;web;;Tabellenspalte;Bearbeitet;Processed
+vantrag.bearbeiter;web;;Tabellenspalte;Bearbeiter;Processed by
+ft.titel;web;;{jahr};Feiertage {jahr};Holidays {jahr}
+ft.info;web;;;Gesetzliche Feiertage werden automatisch berechnet (Bundesland unter Einstellungen). Regionale Feiertage, Betriebsurlaub oder halbe Tage (24./31.12.) hier ergänzen.;Public holidays are calculated automatically (federal state under Settings). Add regional holidays, company holidays or half days (24/31 Dec) here.
+ft.manuell;web;;;manuell;manual
+ft.gesetzlich;web;;;gesetzlich;statutory
+ft.entfernen;web;;Schaltfläche;entfernen;remove
+ft.bezeichnung;web;;;Bezeichnung;Name
+val.titel;web;;;Selbst erfasste Zeiten validieren;Validate self-recorded times
+val.info;web;;;Einträge von Mitarbeitern mit Selbsterfassung. Pro Tag sehen Sie alle Buchungen (offene gestrichelt) und das Ergebnis. Eigene Einträge validiert eine andere Person.;Entries of employees with self-recording. For each day you see all entries (open ones dashed) and the result. Your own entries are validated by another person.
+val.monat;web;;Link;Monat;Month
+val.eigen;web;;;Eigene Einträge bzw. Einträge eines Administrators – Validierung durch eine andere Person.;Your own entries or entries of an administrator – validation by another person.
+val.validieren;web;;Schaltfläche;Markierte validieren;Validate selected
+val.grund;web;;Platzhalter;Grund (Pflicht bei Ablehnung);Reason (required when rejecting)
+val.ablehnen;web;;Schaltfläche;Markierte ablehnen;Reject selected
+val.keine;web;;;Keine offenen Einträge.;No open entries.
+einst.firma;web;;;Firmenname;Company name
+einst.bundesland;web;;;Bundesland (Feiertage);Federal state (holidays)
+einst.sprache;web;;;Standardsprache (Terminals, Exporte, neue Benutzer);Default language (terminals, exports, new users)
+einst.begruessung;web;;;Begrüßung am Terminal;Greeting on the terminal
+einst.begruessung_info;web;;;Leer lassen, damit jedes Terminal den Standardtext in seiner Sprache zeigt.;Leave empty so that each terminal shows the default text in its language.
+einst.sperrzeit;web;;;Sperrzeit gleiche Karte (Sekunden, alle Terminals);Lock time for the same card (seconds, all terminals)
+einst.offen_max;web;;;„Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen;“Clock in” without “clock out” counts as forgotten after … hours
+einst.pausenabzug;web;;;Gesetzliche Pausen automatisch abziehen (§ 4 ArbZG);Deduct statutory breaks automatically (§ 4 ArbZG)
+einst.spiegel_titel;web;;;Spiegelung in externe Datenbank;Mirroring to an external database
+einst.spiegel_wartet;web;;{typ};Aktiviert ({typ}), der Dienst tapgrid-spiegel hat sich aber noch nicht gemeldet.;Enabled ({typ}), but the tapgrid-spiegel service has not reported yet.
+einst.spiegel_aus;web;;;Nicht eingerichtet. Konfiguration in config.ini, Abschnitt [spiegel] (siehe Einrichtungsanleitung).;Not set up. Configure it in config.ini, section [spiegel] (see the setup guide).
+einst.backup_titel;web;;;Datensicherung;Backup
+einst.backup_info;web;;;Lädt eine konsistente Kopie der gesamten Datenbank herunter (auch im laufenden Betrieb).;Downloads a consistent copy of the whole database (also while in operation).
+einst.backup;web;;Schaltfläche;Backup herunterladen;Download backup
+prot.titel;web;;;Protokoll (letzte 500 Einträge);Audit log (last 500 entries)
+prot.aktion;web;;Tabellenspalte;Aktion;Action
+term.info;web;;;Jedes Client-Terminal meldet sich mit einem eigenen Token beim Server an. Das Token wird nur einmal angezeigt und gehört in die config.ini des Terminals (Abschnitt [client]).;Every client terminal logs on to the server with its own token. The token is shown only once and goes into the terminal's config.ini (section [client]).
+term.token_notieren;web;;;Token jetzt notieren – es wird nicht noch einmal angezeigt:;Note the token now – it will not be shown again:
+term.zuletzt;web;;Tabellenspalte;Zuletzt gemeldet;Last seen
+term.info_spalte;web;;Tabellenspalte;Info;Info
+term.online;web;;Status;online;online
+term.offline;web;;Status;offline;offline
+term.sperren;web;;Schaltfläche;Sperren;Block
+term.freigeben;web;;Schaltfläche;Freigeben;Unblock
+term.token_neu;web;;Schaltfläche;Neues Token;New token
+term.token_frage;web;;Rückfrage;Neues Token erzeugen? Das alte wird ungültig.;Create a new token? The old one becomes invalid.
+term.keine;web;;;Noch keine Client-Terminals. Ein Terminal direkt am Server braucht keinen Eintrag.;No client terminals yet. A terminal directly on the server needs no entry.
+term.neu;web;;;Neues Terminal (Name, z. B. „Werkstatt“);New terminal (name, e.g. “Workshop”)
+term.anlegen;web;;Schaltfläche;Anlegen;Create
+meld.csrf;web;;Fehlermeldung;Ungültiges Formular-Token – bitte Seite neu laden.;Invalid form token – please reload the page.
+meld.keine_berechtigung;web;;;Keine Berechtigung für diese Seite.;You are not allowed to open this page.
+meld.nicht_gefunden;web;;;Seite nicht gefunden.;Page not found.
+meld.pw_festlegen;web;;;Bitte zuerst ein eigenes Passwort festlegen.;Please set your own password first.
+meld.fehlversuche;web;;{s} = Sekunden;Zu viele Fehlversuche – bitte {s} s warten.;Too many failed attempts – please wait {s} s.
+meld.login_falsch;web;;;Benutzername oder Passwort falsch.;Wrong username or password.
+meld.pw_alt_falsch;web;;;Altes Passwort ist falsch.;The current password is wrong.
+meld.pw_zu_kurz;web;;;Das Passwort muss mindestens 8 Zeichen haben.;The password must have at least 8 characters.
+meld.pw_ungleich;web;;;Die Passwörter stimmen nicht überein.;The passwords do not match.
+meld.pw_geaendert;web;;;Passwort geändert.;Password changed.
+meld.zeitraum;web;;;Zeitraum ungültig (max. 400 Tage);Invalid period (max. 400 days)
+meld.felder;web;;;Bitte alle Felder korrekt ausfüllen.;Please fill in all fields correctly.
+meld.antrag_gestellt;web;;;Antrag gestellt. Die Personalabteilung wird ihn bearbeiten.;Request submitted. HR will process it.
+meld.eingaben;web;;;Eingaben unvollständig oder ungültig.;Input incomplete or invalid.
+meld.eigene_rolle;web;;;Die eigene Rolle kann nicht geändert werden.;You cannot change your own role.
+meld.startpasswort;web;;;Startpasswort mit mindestens 8 Zeichen angeben.;Enter an initial password with at least 8 characters.
+meld.vergeben_username;web;;;Benutzername ist bereits vergeben.;Username is already taken.
+meld.vergeben_karte;web;;;Diese Karte ist bereits vergeben.;This card is already assigned.
+meld.vergeben_eintrag;web;;;Eintrag ist bereits vergeben.;Entry already exists.
+meld.gespeichert;web;;;Gespeichert.;Saved.
+meld.vier_augen;web;;;Eigene Buchungen korrigiert eine andere Person (Vier-Augen-Prinzip).;Your own entries are corrected by another person (four-eyes principle).
+meld.grund_korrektur;web;;;Bitte einen Grund für die Korrektur angeben (Nachvollziehbarkeit).;Please give a reason for the correction (traceability).
+meld.abw_eingetragen;web;;{art} {n};{art}: {n} Arbeitstag(e) eingetragen.;{art}: {n} working day(s) entered.
+meld.antrag_eigen;web;;;Eigene Anträge (oder Anträge von Administratoren) können Sie nicht selbst genehmigen.;You cannot approve your own requests (or requests of administrators).
+meld.antrag_genehmigt;web;;;Antrag genehmigt.;Request approved.
+meld.antrag_abgelehnt;web;;;Antrag abgelehnt.;Request rejected.
+meld.karte_vergeben;web;;{uid} {name};Karte {uid} an {name} vergeben.;Card {uid} assigned to {name}.
+meld.einstellungen;web;;;Einstellungen gespeichert. Terminals übernehmen Firmenname, Begrüßung und Sprache spätestens nach einer Minute bzw. nach einem Neustart.;Settings saved. Terminals pick up company name, greeting and language within a minute or after a restart.
+meld.deaktiviert;web;;;Mitarbeiter deaktiviert, Karte freigegeben. Zeitdaten bleiben erhalten.;Employee deactivated, card released. Time records are kept.
+meld.zukunft;web;;;Buchungen in der Zukunft sind nicht möglich.;Entries in the future are not possible.
+meld.nur_unvalidiert;web;;;Nur eigene, noch nicht validierte Einträge können geändert werden.;Only your own entries that are not yet validated can be changed.
+meld.gespeichert_validierung;web;;;Gespeichert – wartet auf Validierung durch die Personalabteilung.;Saved – awaiting validation by HR.
+meld.grund_ablehnung;web;;;Bitte einen Grund für die Ablehnung angeben.;Please give a reason for the rejection.
+meld.validiert;web;;{n};{n} Buchung(en) validiert.;{n} entries validated.
+meld.abgelehnt;web;;{n};{n} Buchung(en) abgelehnt.;{n} entries rejected.
+meld.name_fehlt;web;;;Bitte einen Namen angeben.;Please enter a name.
+meld.name_vergeben;web;;;Name bereits vergeben.;Name already taken.
+notiz.antrag;allg;;"wird zur Buchung gespeichert; {nr} = Antragsnummer";Antrag #{nr};Request #{nr}
+notiz.abgelehnt;allg;;wird zur Buchung gespeichert;abgelehnt;rejected
+notiz.offline;allg;;wird zur Buchung gespeichert;offline nachgereicht;submitted after being offline
+rolle.mitarbeiter;allg;;Rolle;Mitarbeiter;Employee
+rolle.selbst;allg;;Rolle;Mitarbeiter mit Selbsterfassung;Employee with self-recording
+rolle.hr;allg;;Rolle;Personalabteilung (HR);Human resources (HR)
+rolle.admin;allg;;Rolle;Administrator;Administrator
+abw.urlaub;allg;;Abwesenheitsart;Urlaub;Leave
+abw.krank;allg;;Abwesenheitsart;Krank;Sick
+abw.sonder;allg;;Abwesenheitsart;Sonderurlaub;Special leave
+abw.schule;allg;;Abwesenheitsart;Berufsschule / Fortbildung;Vocational school / training
+abw.gleitzeit;allg;;Abwesenheitsart;Gleitzeit (Freizeitausgleich);Flexitime (time off in lieu)
+fehler.gehen_fehlt;allg;;{zeit};Gehen fehlt nach {zeit};Clock-out missing after {zeit}
+fehler.kommen_fehlt;allg;;{zeit};Kommen fehlt vor {zeit};Clock-in missing before {zeit}
+feiertag.neujahr;allg;;Feiertag;Neujahr;New Year's Day
+feiertag.karfreitag;allg;;Feiertag;Karfreitag;Good Friday
+feiertag.ostermontag;allg;;Feiertag;Ostermontag;Easter Monday
+feiertag.tag_der_arbeit;allg;;Feiertag;Tag der Arbeit;Labour Day
+feiertag.himmelfahrt;allg;;Feiertag;Christi Himmelfahrt;Ascension Day
+feiertag.pfingstmontag;allg;;Feiertag;Pfingstmontag;Whit Monday
+feiertag.einheit;allg;;Feiertag;Tag der Deutschen Einheit;German Unity Day
+feiertag.weihnachten1;allg;;Feiertag;1. Weihnachtstag;Christmas Day
+feiertag.weihnachten2;allg;;Feiertag;2. Weihnachtstag;Boxing Day
+feiertag.drei_koenige;allg;;Feiertag;Heilige Drei Könige;Epiphany
+feiertag.frauentag;allg;;Feiertag;Internationaler Frauentag;International Women's Day
+feiertag.fronleichnam;allg;;Feiertag;Fronleichnam;Corpus Christi
+feiertag.mariae_himmelfahrt;allg;;Feiertag;Mariä Himmelfahrt;Assumption Day
+feiertag.weltkindertag;allg;;Feiertag;Weltkindertag;World Children's Day
+feiertag.reformationstag;allg;;Feiertag;Reformationstag;Reformation Day
+feiertag.allerheiligen;allg;;Feiertag;Allerheiligen;All Saints' Day
+feiertag.buss_und_bettag;allg;;Feiertag;Buß- und Bettag;Day of Repentance and Prayer
+land.BW;allg;;Bundesland;Baden-Württemberg;Baden-Württemberg
+land.BY;allg;;Bundesland;Bayern;Bavaria
+land.BE;allg;;Bundesland;Berlin;Berlin
+land.BB;allg;;Bundesland;Brandenburg;Brandenburg
+land.HB;allg;;Bundesland;Bremen;Bremen
+land.HH;allg;;Bundesland;Hamburg;Hamburg
+land.HE;allg;;Bundesland;Hessen;Hesse
+land.MV;allg;;Bundesland;Mecklenburg-Vorpommern;Mecklenburg-Western Pomerania
+land.NI;allg;;Bundesland;Niedersachsen;Lower Saxony
+land.NW;allg;;Bundesland;Nordrhein-Westfalen;North Rhine-Westphalia
+land.RP;allg;;Bundesland;Rheinland-Pfalz;Rhineland-Palatinate
+land.SL;allg;;Bundesland;Saarland;Saarland
+land.SN;allg;;Bundesland;Sachsen;Saxony
+land.ST;allg;;Bundesland;Sachsen-Anhalt;Saxony-Anhalt
+land.SH;allg;;Bundesland;Schleswig-Holstein;Schleswig-Holstein
+land.TH;allg;;Bundesland;Thüringen;Thuringia
+spiegel.ok;web;;{zeit} {n};Synchron, zuletzt {zeit} · Rückstand {n} Änderungen;In sync, last {zeit} · backlog {n} changes
+spiegel.alt;web;;{zeit} {n};Dienst meldet sich nicht mehr seit {zeit} · Rückstand {n} Änderungen;Service has not reported since {zeit} · backlog {n} changes
+spiegel.fehler;web;;{seit} {n} {fehler};Externe Datenbank nicht erreichbar seit {seit} · Rückstand {n} Änderungen · {fehler};External database unreachable since {seit} · backlog {n} changes · {fehler}
+export.datei;export;;Dateiname, ohne Leerzeichen;Arbeitszeit;Working_time
+export.datei_alle;export;;Dateiname, ohne Leerzeichen;alle;all
+export.nachweis;export;;Überschrift PDF/Excel;Arbeitszeitnachweis;Working time record
+export.nachweis_name;export;;{name} {nr};Arbeitszeitnachweis {name} (Pers.-Nr. {nr});Working time record {name} (empl. no. {nr})
+export.zeitraum_dezimal;export;;{von} {bis};Zeitraum {von} – {bis}   (Zeiten in Stunden, dezimal);Period {von} – {bis}   (times in hours, decimal)
+export.urlaub_krank;export;;{urlaub} {krank};"Urlaubstage: {urlaub} &nbsp;·&nbsp; Krankheitstage: {krank}";"Leave days: {urlaub} &nbsp;·&nbsp; Sick days: {krank}"
+export.saldo_zum;export;;{datum};Gleitzeitsaldo zum {datum};Flexitime balance as of {datum}
+export.unterschrift_ma;export;;;Datum, Unterschrift Mitarbeiter/in;Date, signature of employee
+export.unterschrift_vg;export;;;Datum, Unterschrift Vorgesetzte/r;Date, signature of supervisor
+export.erstellt;export;;{zeit};Erstellt {zeit} mit tapGrid;Created {zeit} with tapGrid
+export.n_nicht_validiert;export;;{n};{n} Buchung(en) nicht validiert;{n} entries not validated
+export.kurz.in;export;1;Abkürzung für Kommen (1 Buchstabe);K;I
+export.kurz.out;export;1;Abkürzung für Gehen (1 Buchstabe);G;O
+export.spalte.persnr;export;;Spaltenüberschrift;Personalnr;Employee no.
+export.spalte.name;export;;Spaltenüberschrift;Name;Name
+export.spalte.datum;export;;Spaltenüberschrift;Datum;Date
+export.spalte.tag;export;;Spaltenüberschrift;Tag;Day
+export.spalte.buchungen;export;;Spaltenüberschrift;Buchungen;Entries
+export.spalte.brutto;export;;Spaltenüberschrift;Brutto;Gross
+export.spalte.pause;export;;Spaltenüberschrift;Pausen;Breaks
+export.spalte.abzug;export;;Spaltenüberschrift;Pausenabzug;Break deduction
+export.spalte.netto;export;;Spaltenüberschrift;Netto;Net
+export.spalte.soll;export;;Spaltenüberschrift;Soll;Target
+export.spalte.gutschrift;export;;Spaltenüberschrift;Gutschrift;Credit
+export.spalte.differenz;export;;Spaltenüberschrift;Differenz;Difference
+export.spalte.abwesenheit;export;;Spaltenüberschrift;Abwesenheit;Absence
+export.spalte.feiertag;export;;Spaltenüberschrift;Feiertag;Holiday
+export.spalte.hinweise;export;;Spaltenüberschrift;Hinweise;Notes
+export.spalte.netto_dez;export;;Spaltenüberschrift;Netto (dezimal);Net (decimal)
+terminal.karte_vorhalten;terminal;;Standard-Hinweis im Ruhebildschirm (Touch-Terminal);Bitte Karte vorhalten;Please hold your card here
+terminal.info;terminal;;{heute} {saldo};Heute: {heute} h   ·   Saldo: {saldo} h;Today: {heute} h   ·   Balance: {saldo} h
+terminal.karte_unbekannt;terminal;;Überschrift Meldung;Karte unbekannt;Unknown card
+terminal.uid_freischalten;terminal;;"{uid}; \n = Zeilenumbruch";UID {uid}\nBitte bei der Verwaltung freischalten lassen.;UID {uid}\nPlease ask the administration to activate it.
+terminal.karte_gesperrt;terminal;;Überschrift Meldung;Karte gesperrt;Card blocked
+terminal.an_verwaltung;terminal;;;Bitte an die Verwaltung wenden.;Please contact the administration.
+terminal.schon_gebucht;terminal;;große Zeile der Meldung;Schon gebucht;Already recorded
+terminal.schon_gebucht_text;terminal;;{was} = Kommen/Gehen, {zeit};{was} um {zeit} Uhr;{was} at {zeit}
+terminal.bereits_gespeichert;terminal;;;Bereits gespeichert;Already saved
+terminal.server_offline;terminal;;Überschrift Meldung;Server nicht erreichbar;Server not reachable
+terminal.gespeichert;terminal;;große Zeile der Meldung;GESPEICHERT;SAVED
+terminal.offline_text;terminal;;"{zeit}; \n = Zeilenumbruch";Buchung um {zeit} wird nachgereicht.\nKommen/Gehen wird beim Server entschieden.;Entry at {zeit} will be submitted later.\nThe server decides clock in/out.
+terminal.guten_morgen;terminal;;{name};Guten Morgen, {name};Good morning, {name}
+terminal.hallo;terminal;;{name};Hallo, {name};Hello, {name}
+terminal.auf_wiedersehen;terminal;;{name};Auf Wiedersehen, {name};Goodbye, {name}
+terminal.kommen;terminal;;große Zeile, Großbuchstaben;KOMMEN;CLOCK IN
+terminal.gehen;terminal;;große Zeile, Großbuchstaben;GEHEN;CLOCK OUT
+terminal.fehler;terminal;;;Fehler;Error
+terminal.unbekannter_fehler;terminal;;;Unbekannter Fehler;Unknown error
+terminal.buchung_nicht_moeglich;terminal;;{fehler};Buchung nicht möglich: {fehler};Entry not possible: {fehler}
+terminal.status_lokal;terminal;;Statuszeile;Datenbank lokal;Local database
+terminal.status_verbunden;terminal;;{url};Server verbunden ({url});Server connected ({url})
+terminal.status_puffer;terminal;;{n};{n} Buchung(en) im Puffer;{n} entries buffered
+terminal.status_offline;terminal;;{n} {fehler};Server NICHT erreichbar – {n} Buchung(en) im Puffer · {fehler};Server NOT reachable – {n} entries buffered · {fehler}
+terminal.nicht_freigegeben;terminal;;;Terminal am Server nicht freigegeben (Token);Terminal not authorised on the server (token)
+terminal.zertifikat;terminal;;;Zertifikat ungültig;Certificate invalid
+terminal.token_ungueltig;terminal;;;Token ungültig;Token invalid
+terminal.leser_bereit;terminal;;{version};RFID-Leser bereit (RC522 v{version});RFID reader ready (RC522 v{version})
+terminal.leser_fehler;terminal;;{fehler};RFID-Leser Fehler: {fehler};RFID reader error: {fehler}
+terminal.lesefehler;terminal;;{fehler};RFID-Lesefehler: {fehler};RFID read error: {fehler}
+terminal.tastatur_leser;terminal;;;Tastatur-/USB-Leser aktiv;Keyboard/USB reader active
+terminal.kein_lcd;terminal;;Konsolenausgabe;Hinweis: kein LCD – Meldungen nur über LEDs/Summer und Konsole;Note: no LCD – messages only via LEDs/buzzer and console
+lcd.karte_vorhalten;lcd;16;LCD 1602: höchstens 16 Zeichen;Karte vorhalten;Hold card here
+lcd.server_offline;lcd;16;LCD 1602: höchstens 16 Zeichen;Server offline;Server offline
+lcd.server_offline_kurz;lcd;16;LCD 1602: höchstens 16 Zeichen;! Server offline;! Server offline
+lcd.karte_unbekannt;lcd;16;LCD 1602: höchstens 16 Zeichen;Karte unbekannt;Unknown card
+lcd.karte_gesperrt;lcd;16;LCD 1602: höchstens 16 Zeichen;Karte gesperrt;Card blocked
+lcd.verwaltung;lcd;16;LCD 1602: höchstens 16 Zeichen;Verwaltung;See admin
+lcd.schon_gebucht;lcd;16;LCD 1602: höchstens 16 Zeichen;Schon gebucht;Already booked
+lcd.gespeichert;lcd;16;LCD 1602: höchstens 16 Zeichen inkl. Uhrzeit {zeit} (5 Zeichen);Gespeich.  {zeit};Saved      {zeit}
+lcd.typ.in;lcd;10;LCD 1602: höchstens 10 Zeichen (Uhrzeit steht rechts);KOMMEN;IN
+lcd.typ.out;lcd;10;LCD 1602: höchstens 10 Zeichen (Uhrzeit steht rechts);GEHEN;OUT
+lcd.heute;lcd;16;LCD 1602: {wert} ist 8 Zeichen breit – Text höchstens 6 Zeichen;Heute{wert} h;Today{wert} h
+lcd.saldo;lcd;16;LCD 1602: {wert} ist 8 Zeichen breit – Text höchstens 6 Zeichen;Saldo{wert} h;Bal. {wert} h
+lcd.fehler;lcd;16;LCD 1602: höchstens 16 Zeichen;Fehler;Error
+lcd.startet;lcd;16;LCD 1602: höchstens 16 Zeichen;startet ...;starting ...
+wt.kurz.1;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Mo;Mon
+wt.kurz.2;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Di;Tue
+wt.kurz.3;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Mi;Wed
+wt.kurz.4;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Do;Thu
+wt.kurz.5;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Fr;Fri
+wt.kurz.6;allg;3;Wochentag, kurz (höchstens 3 Zeichen);Sa;Sat
+wt.kurz.7;allg;3;Wochentag, kurz (höchstens 3 Zeichen);So;Sun
+wt.lang.1;allg;;Wochentag;Montag;Monday
+wt.lang.2;allg;;Wochentag;Dienstag;Tuesday
+wt.lang.3;allg;;Wochentag;Mittwoch;Wednesday
+wt.lang.4;allg;;Wochentag;Donnerstag;Thursday
+wt.lang.5;allg;;Wochentag;Freitag;Friday
+wt.lang.6;allg;;Wochentag;Samstag;Saturday
+wt.lang.7;allg;;Wochentag;Sonntag;Sunday
+monat.1;allg;;Monat;Januar;January
+monat.2;allg;;Monat;Februar;February
+monat.3;allg;;Monat;März;March
+monat.4;allg;;Monat;April;April
+monat.5;allg;;Monat;Mai;May
+monat.6;allg;;Monat;Juni;June
+monat.7;allg;;Monat;Juli;July
+monat.8;allg;;Monat;August;August
+monat.9;allg;;Monat;September;September
+monat.10;allg;;Monat;Oktober;October
+monat.11;allg;;Monat;November;November
+monat.12;allg;;Monat;Dezember;December
+aktion.login;web;;Eintrag im Protokoll;Anmeldung;Login
+aktion.passwort_geaendert;web;;Eintrag im Protokoll;Passwort geändert;Password changed
+aktion.export;web;;Eintrag im Protokoll;Export;Export
+aktion.antrag_gestellt;web;;Eintrag im Protokoll;Antrag gestellt;Request submitted
+aktion.antrag_genehmigt;web;;Eintrag im Protokoll;Antrag genehmigt;Request approved
+aktion.antrag_abgelehnt;web;;Eintrag im Protokoll;Antrag abgelehnt;Request rejected
+aktion.mitarbeiter_angelegt;web;;Eintrag im Protokoll;Mitarbeiter angelegt;Employee created
+aktion.mitarbeiter_geaendert;web;;Eintrag im Protokoll;Mitarbeiter geändert;Employee changed
+aktion.mitarbeiter_deaktiviert;web;;Eintrag im Protokoll;Mitarbeiter deaktiviert;Employee deactivated
+aktion.buchung_neu;web;;Eintrag im Protokoll;Buchung hinzugefügt;Entry added
+aktion.buchung_geaendert;web;;Eintrag im Protokoll;Buchung geändert;Entry changed
+aktion.buchung_geloescht;web;;Eintrag im Protokoll;Buchung gelöscht;Entry deleted
+aktion.buchung_validiert;web;;Eintrag im Protokoll;Buchung validiert;Entry validated
+aktion.buchung_abgelehnt;web;;Eintrag im Protokoll;Buchung abgelehnt;Entry rejected
+aktion.selbst_buchung;web;;Eintrag im Protokoll;Selbst erfasst;Self-recorded
+aktion.selbst_buchung_geaendert;web;;Eintrag im Protokoll;Selbst erfasst, geändert;Self-recorded, changed
+aktion.selbst_buchung_geloescht;web;;Eintrag im Protokoll;Selbst erfasst, gelöscht;Self-recorded, deleted
+aktion.abwesenheit;web;;Eintrag im Protokoll;Abwesenheit;Absence
+aktion.abwesenheit_zeitraum;web;;Eintrag im Protokoll;Abwesenheit (Zeitraum);Absence (period)
+aktion.abwesenheit_geloescht;web;;Eintrag im Protokoll;Abwesenheit gelöscht;Absence deleted
+aktion.karte_zugeordnet;web;;Eintrag im Protokoll;Karte zugeordnet;Card assigned
+aktion.feiertag;web;;Eintrag im Protokoll;Feiertag eingetragen;Holiday added
+aktion.feiertag_geloescht;web;;Eintrag im Protokoll;Feiertag entfernt;Holiday removed
+aktion.einstellungen;web;;Eintrag im Protokoll;Einstellungen;Settings
+aktion.backup;web;;Eintrag im Protokoll;Backup;Backup
+aktion.terminal_angelegt;web;;Eintrag im Protokoll;Terminal angelegt;Terminal created
+aktion.terminal_sperren;web;;Eintrag im Protokoll;Terminal gesperrt;Terminal blocked
+aktion.terminal_freigeben;web;;Eintrag im Protokoll;Terminal freigegeben;Terminal unblocked
+aktion.terminal_token_neu;web;;Eintrag im Protokoll;Neues Terminal-Token;New terminal token
+anleitung.projekt_von;anleitung;;Titelseite der Anleitungen;Ein Projekt von Taxis Instruments;A project by Taxis Instruments
+anleitung.quelle;anleitung;;Titelseite der Anleitungen;Quellcode und Dateien;Source code and files
+anleitung.lizenz;anleitung;;Titelseite der Anleitungen;Lizenz: GNU GPL v3 oder später;Licence: GNU GPL v3 or later
+anleitung.inhalt;anleitung;;Überschrift Inhaltsverzeichnis;Inhalt;Contents
+anleitung.seite;anleitung;;"Fußzeile; {seite} und {von} werden vom Drucker ersetzt";Seite {seite} von {von};Page {seite} of {von}
+anleitung.stand;anleitung;;{datum} {version};Stand {datum};Version of {datum}
+anleitung.datei.bedienung;anleitung;;Dateiname der PDF, ohne Leerzeichen;Bedienungsanleitung;User_Guide
+anleitung.datei.einrichtung;anleitung;;Dateiname der PDF, ohne Leerzeichen;Einrichtungsanleitung;Setup_Guide
+demo.karte_vergessen;demo;;Testdaten für Screenshots;Karte zu Hause vergessen;Left my card at home
+demo.arzt;demo;;Testdaten für Screenshots;Arzttermin am Morgen;Doctor's appointment in the morning
+demo.urlaub;demo;;Testdaten für Screenshots;Familienurlaub;Family holiday
+demo.homeoffice;demo;;Testdaten für Screenshots;Homeoffice;Working from home
+demo.kunde;demo;;Testdaten für Screenshots;Kundentermin Müller GmbH;Client meeting Miller Ltd
+demo.montage;demo;;Testdaten für Screenshots;Montage Baustelle Nord;Installation, north site
+demo.doppelt;demo;;Testdaten für Screenshots;Doppelt gestempelt;Clocked twice
+demo.vergessen;demo;;Testdaten für Screenshots;Gehen vergessen, laut Mitarbeiter 16:30;Forgot to clock out, 16:30 according to employee
+demo.heiligabend;demo;;Testdaten für Screenshots;Heiligabend;Christmas Eve
+demo.silvester;demo;;Testdaten für Screenshots;Silvester;New Year's Eve
+demo.firma;demo;;Testdaten für Screenshots;Musterfirma GmbH;Example Company Ltd
+demo.terminal_eingang;demo;;Testdaten für Screenshots;Eingang;Entrance
+demo.terminal_werkstatt;demo;;Testdaten für Screenshots;Werkstatt;Workshop
+demo.terminal_lager;demo;;Testdaten für Screenshots;Lager;Warehouse
+demo.genehmigt;demo;;Testdaten für Screenshots;Gute Erholung!;Enjoy your holiday!
+lcd.cap.ruhe;demo;;Bildunterschrift LCD-Bild;Ruhezustand: Datum, Uhrzeit, Begrüßung;Idle: date, time, greeting
+lcd.cap.kommen1;demo;;Bildunterschrift LCD-Bild;Buchung, Seite 1 (2,5 s): Art, Uhrzeit, Name;Entry, page 1 (2.5 s): type, time, name
+lcd.cap.kommen2;demo;;Bildunterschrift LCD-Bild;Buchung, Seite 2 (2,5 s): Heute und Saldo;Entry, page 2 (2.5 s): today and balance
+lcd.cap.offline;demo;;Bildunterschrift LCD-Bild;Server nicht erreichbar: Buchung im Puffer;Server not reachable: entry buffered
+lcd.cap.unbekannt;demo;;Bildunterschrift LCD-Bild;Unbekannte Karte mit UID;Unknown card with UID
+lcd.cap.server_offline;demo;;Bildunterschrift LCD-Bild;Ruhezustand ohne Serververbindung;Idle without server connection

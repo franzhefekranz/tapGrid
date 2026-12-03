@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 #
-# Baut Bedienungs- und Einrichtungsanleitung aus docs/anleitung/*.md als PDF.
+# Baut Bedienungs- und Einrichtungsanleitung in allen Sprachen (docs/anleitung/de + i18n/) als PDF.
 #  - bei jeder Änderung an den Anleitungen: PDFs als Artifact „tapGrid-Anleitungen“
 #  - bei einem Tag v*: PDFs zusätzlich an das GitHub-Release hängen
 #  - manuell über „Run workflow“ im Reiter Actions
@@ -12,12 +12,15 @@ on:
     branches: [main]
     paths:
       - "docs/anleitung/**"
+      - "i18n/**"
       - "tools/anleitungen_pdf.py"
+      - "tools/sprachen.py"
       - ".github/workflows/anleitungen-pdf.yml"
     tags: ["v*"]
   pull_request:
     paths:
       - "docs/anleitung/**"
+      - "i18n/**"
       - "tools/anleitungen_pdf.py"
   workflow_dispatch:
 
@@ -39,9 +42,12 @@ jobs:
       - name: pandoc und Schriften installieren
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends pandoc fonts-dejavu-core
+          sudo apt-get install -y -q --no-install-recommends pandoc fonts-dejavu-core python3-openpyxl
           pandoc --version | head -1
           google-chrome --version
+
+      - name: Übersetzungen prüfen
+        run: python3 tools/sprachen.py pruefen
 
       - name: PDFs bauen
         env:

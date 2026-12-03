@@ -1,40 +1,40 @@
-{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Anträge{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}{{ _('nav.antraege') }}{% endblock %}
 {% block inhalt %}
-<h1>Anträge</h1>
+<h1>{{ _('nav.antraege') }}</h1>
 <div class="karten" style="grid-template-columns:1fr 1fr">
   <form class="box" method="post">{{ csrf() }}<input type="hidden" name="art" value="buchung">
-    <h2 style="margin-top:0">Buchung nachtragen / korrigieren</h2>
-    <p class="muted">Karte vergessen oder falsch gestempelt? Fehlende Buchung beantragen.</p>
+    <h2 style="margin-top:0">{{ _('antrag.buchung_titel') }}</h2>
+    <p class="muted">{{ _('antrag.buchung_info') }}</p>
     <div class="grid">
-      <div><label>Datum</label><input type="date" name="datum" required max="{{ heute }}"></div>
-      <div><label>Uhrzeit</label><input type="time" name="zeit" required></div>
-      <div><label>Art</label><select name="typ"><option value="in">Kommen</option><option value="out">Gehen</option></select></div>
+      <div><label>{{ _('spalte.datum') }}</label><input type="date" name="datum" required max="{{ heute }}"></div>
+      <div><label>{{ _('allg.uhrzeit') }}</label><input type="time" name="zeit" required></div>
+      <div><label>{{ _('allg.art') }}</label><select name="typ"><option value="in">{{ _('typ.in') }}</option><option value="out">{{ _('typ.out') }}</option></select></div>
     </div>
-    <label>Begründung</label><input name="begruendung" style="width:100%" required>
-    <p><button>Antrag stellen</button></p>
+    <label>{{ _('allg.begruendung') }}</label><input name="begruendung" style="width:100%" required>
+    <p><button>{{ _('antrag.stellen') }}</button></p>
   </form>
   <form class="box" method="post">{{ csrf() }}<input type="hidden" name="art" value="abwesenheit">
-    <h2 style="margin-top:0">Urlaub / Abwesenheit</h2>
-    <p class="muted">Wochenenden und Feiertage werden automatisch ausgelassen.</p>
+    <h2 style="margin-top:0">{{ _('antrag.abw_titel') }}</h2>
+    <p class="muted">{{ _('antrag.abw_info') }}</p>
     <div class="grid">
-      <div><label>Von</label><input type="date" name="datum" required></div>
-      <div><label>Bis</label><input type="date" name="datum_bis"></div>
-      <div><label>Art</label><select name="abw_art">{% for k, v in ABW.items() if k != 'krank' %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>{{ _('allg.von') }}</label><input type="date" name="datum" required></div>
+      <div><label>{{ _('allg.bis') }}</label><input type="date" name="datum_bis"></div>
+      <div><label>{{ _('allg.art') }}</label><select name="abw_art">{% for k, v in ABW.items() if k != 'krank' %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
     </div>
-    <label>Bemerkung</label><input name="begruendung" style="width:100%">
-    <p><button>Antrag stellen</button></p>
+    <label>{{ _('allg.bemerkung') }}</label><input name="begruendung" style="width:100%">
+    <p><button>{{ _('antrag.stellen') }}</button></p>
   </form>
 </div>
-<h2>Meine Anträge</h2>
+<h2>{{ _('antrag.meine') }}</h2>
 <table>
-  <tr><th>Gestellt</th><th>Art</th><th>Details</th><th>Begründung</th><th>Status</th><th></th></tr>
+  <tr><th>{{ _('antrag.gestellt') }}</th><th>{{ _('allg.art') }}</th><th>{{ _('antrag.details') }}</th><th>{{ _('allg.begruendung') }}</th><th>{{ _('allg.status') }}</th><th></th></tr>
   {% for r in liste %}
   <tr><td>{{ r.created_at|dt }}</td>
-    <td>{{ 'Buchung' if r.art=='buchung' else ABW.get(r.typ, r.typ) }}</td>
-    <td>{% if r.art=='buchung' %}{{ 'Kommen' if r.typ=='in' else 'Gehen' }} {{ r.datum|dt('%d.%m.%Y') }} {{ r.zeit }}{% else %}{{ r.datum|dt('%d.%m.%Y') }} – {{ (r.datum_bis or r.datum)|dt('%d.%m.%Y') }}{% endif %}</td>
+    <td>{{ _('antrag.art_buchung') if r.art=='buchung' else ABW.get(r.typ, r.typ) }}</td>
+    <td>{% if r.art=='buchung' %}{{ _('typ.' ~ r.typ) }} {{ r.datum|datum }} {{ r.zeit }}{% else %}{{ r.datum|datum }} – {{ (r.datum_bis or r.datum)|datum }}{% endif %}</td>
     <td>{{ r.begruendung }}</td>
-    <td>{{ r.status }}{% if r.bearbeiter %} <span class="muted">({{ r.bearbeiter }}{{ ': ' ~ r.antwort if r.antwort }})</span>{% endif %}</td>
-    <td>{% if r.status=='offen' %}<form class="inline" method="post" action="{{ url_for('antrag_zurueckziehen', rid=r.id) }}">{{ csrf() }}<button class="sek">Zurückziehen</button></form>{% endif %}</td></tr>
-  {% else %}<tr><td colspan="6" class="muted">Keine Anträge.</td></tr>{% endfor %}
+    <td>{{ _('status.' ~ r.status) }}{% if r.bearbeiter %} <span class="muted">({{ r.bearbeiter }}{{ ': ' ~ r.antwort if r.antwort }})</span>{% endif %}</td>
+    <td>{% if r.status=='offen' %}<form class="inline" method="post" action="{{ url_for('antrag_zurueckziehen', rid=r.id) }}">{{ csrf() }}<button class="sek">{{ _('antrag.zurueckziehen') }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ _('antrag.keine') }}</td></tr>{% endfor %}
 </table>
 {% endblock %}

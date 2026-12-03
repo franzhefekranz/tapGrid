@@ -3,19 +3,18 @@
 """Zeitberechnung: Tagesauswertung, Pausenabzug (ArbZG), Feiertage, Sollzeit, Saldo, Urlaub."""
 from datetime import date, datetime, timedelta
 
-from . import db
+from . import db, i18n
 
-WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
-MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
-          "September", "Oktober", "November", "Dezember"]
+# Kürzel der Bundesländer; Namen stehen in i18n/texte.csv (land.<kürzel>)
+LAENDER = ("BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH")
 
-BUNDESLAENDER = {
-    "BW": "Baden-Württemberg", "BY": "Bayern", "BE": "Berlin", "BB": "Brandenburg",
-    "HB": "Bremen", "HH": "Hamburg", "HE": "Hessen", "MV": "Mecklenburg-Vorpommern",
-    "NI": "Niedersachsen", "NW": "Nordrhein-Westfalen", "RP": "Rheinland-Pfalz",
-    "SL": "Saarland", "SN": "Sachsen", "ST": "Sachsen-Anhalt", "SH": "Schleswig-Holstein",
-    "TH": "Thüringen",
-}
+
+def land_name(kuerzel: str) -> str:
+    return i18n.t("land." + kuerzel) if kuerzel in LAENDER else (kuerzel or "")
+
+
+def bundeslaender() -> dict:
+    return {k: land_name(k) for k in LAENDER}
 
 
 # --------------------------------------------------------------------------- Formatierung
@@ -29,7 +28,7 @@ def fmt_min(minuten, vorzeichen=False) -> str:
 
 
 def fmt_dez(minuten) -> str:
-    return f"{(minuten or 0) / 60:.2f}".replace(".", ",")
+    return i18n.dezimal((minuten or 0) / 60)
 
 
 # --------------------------------------------------------------------------- Feiertage
@@ -52,37 +51,38 @@ def gesetzliche_feiertage(jahr: int, land: str = "") -> dict:
     """Bundesweite und landesweite Feiertage. Regionale Feiertage (z. B. Mariä Himmelfahrt
     in katholischen Gemeinden Bayerns) bitte in der Weboberfläche manuell ergänzen."""
     o = ostersonntag(jahr)
+    n = lambda k: i18n.t("feiertag." + k)    # noqa: E731  Namen in der aktuellen Sprache
     f = {
-        date(jahr, 1, 1): "Neujahr",
-        o - timedelta(days=2): "Karfreitag",
-        o + timedelta(days=1): "Ostermontag",
-        date(jahr, 5, 1): "Tag der Arbeit",
-        o + timedelta(days=39): "Christi Himmelfahrt",
-        o + timedelta(days=50): "Pfingstmontag",
-        date(jahr, 10, 3): "Tag der Deutschen Einheit",
-        date(jahr, 12, 25): "1. Weihnachtstag",
-        date(jahr, 12, 26): "2. Weihnachtstag",
+        date(jahr, 1, 1): n("neujahr"),
+        o - timedelta(days=2): n("karfreitag"),
+        o + timedelta(days=1): n("ostermontag"),
+        date(jahr, 5, 1): n("tag_der_arbeit"),
+        o + timedelta(days=39): n("himmelfahrt"),
+        o + timedelta(days=50): n("pfingstmontag"),
+        date(jahr, 10, 3): n("einheit"),
+        date(jahr, 12, 25): n("weihnachten1"),
+        date(jahr, 12, 26): n("weihnachten2"),
     }
     land = (land or "").upper()
     if land in ("BW", "BY", "ST"):
-        f[date(jahr, 1, 6)] = "Heilige Drei Könige"
+        f[date(jahr, 1, 6)] = n("drei_koenige")
     if land == "BE" or (land == "MV" and jahr >= 2023):
-        f[date(jahr, 3, 8)] = "Internationaler Frauentag"
+        f[date(jahr, 3, 8)] = n("frauentag")
     if land in ("BW", "BY", "HE", "NW", "RP", "SL"):
-        f[o + timedelta(days=60)] = "Fronleichnam"
+        f[o + timedelta(days=60)] = n("fronleichnam")
     if land == "SL":
-        f[date(jahr, 8, 15)] = "Mariä Himmelfahrt"
+        f[date(jahr, 8, 15)] = n("mariae_himmelfahrt")
     if land == "TH" and jahr >= 2019:
-        f[date(jahr, 9, 20)] = "Weltkindertag"
+        f[date(jahr, 9, 20)] = n("weltkindertag")
     if land in ("BB", "MV", "SN", "ST", "TH") or (land in ("HB", "HH", "NI", "SH") and jahr >= 2018):
-        f[date(jahr, 10, 31)] = "Reformationstag"
+        f[date(jahr, 10, 31)] = n("reformationstag")
     if land in ("BW", "BY", "NW", "RP", "SL"):
-        f[date(jahr, 11, 1)] = "Allerheiligen"
+        f[date(jahr, 11, 1)] = n("allerheiligen")
     if land == "SN":
         d = date(jahr, 11, 22)
         while d.weekday() != 2:
             d -= timedelta(days=1)
-        f[d] = "Buß- und Bettag"
+        f[d] = n("buss_und_bettag")
     return f
 
 
@@ -136,7 +136,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
     tage = {}
     d = von
     while d <= bis:
-        tage[d] = {"datum": d, "wt": WOCHENTAGE[d.weekday()], "bloecke": [], "buchungen": [],
+        tage[d] = {"datum": d, "wt": i18n.wochentag(d.weekday()), "bloecke": [], "buchungen": [],
                    "fehler": [], "brutto": 0.0, "pause": 0.0, "abzug": 0, "netto": 0.0,
                    "soll": 0.0, "gutschrift": 0.0, "diff": None, "feiertag": "", "abwesenheit": "",
                    "abw_art": "", "laufend": False, "zukunft": d > heute, "unvalidiert": 0}
@@ -151,12 +151,12 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
                 tage[ts.date()]["unvalidiert"] += 1
         if r["typ"] == "in":
             if offen is not None and offen.date() in tage:
-                tage[offen.date()]["fehler"].append(f"Gehen fehlt nach {offen:%H:%M}")
+                tage[offen.date()]["fehler"].append(i18n.t("fehler.gehen_fehlt", zeit=f"{offen:%H:%M}"))
             offen = ts
         else:
             if offen is None:
                 if ts.date() in tage:
-                    tage[ts.date()]["fehler"].append(f"Kommen fehlt vor {ts:%H:%M}")
+                    tage[ts.date()]["fehler"].append(i18n.t("fehler.kommen_fehlt", zeit=f"{ts:%H:%M}"))
             else:
                 if offen.date() in tage:
                     tage[offen.date()]["bloecke"].append((offen, ts, False))
@@ -166,7 +166,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
             tage[offen.date()]["bloecke"].append((offen, jetzt, True))
             tage[offen.date()]["laufend"] = True
         else:
-            tage[offen.date()]["fehler"].append(f"Gehen fehlt nach {offen:%H:%M}")
+            tage[offen.date()]["fehler"].append(i18n.t("fehler.gehen_fehlt", zeit=f"{offen:%H:%M}"))
 
     ft = feiertage(con, von, bis)
     abw = {date.fromisoformat(a["datum"]): a for a in con.execute(
@@ -194,7 +194,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         if d in abw:
             a = abw[d]
             t["abw_art"] = a["art"]
-            t["abwesenheit"] = db.ABWESENHEITEN.get(a["art"], a["art"]) + (" (½)" if a["halbtag"] else "")
+            t["abwesenheit"] = db.abw_name(a["art"]) + (" (½)" if a["halbtag"] else "")
             if a["art"] in db.GUTSCHRIFT:
                 t["gutschrift"] = soll / 2 if a["halbtag"] else soll
             if soll > 0 and a["art"] in ("urlaub", "krank"):

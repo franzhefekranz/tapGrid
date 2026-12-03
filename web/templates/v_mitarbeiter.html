@@ -1,17 +1,17 @@
-{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}Mitarbeiter{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}{{ _('nav.mitarbeiter') }}{% endblock %}
 {% block inhalt %}
-<div class="zeile"><h1 style="margin:0;flex:1">Mitarbeiter</h1><a class="btn" href="{{ url_for('mitarbeiter_form') }}">+ Neuer Mitarbeiter</a></div>
+<div class="zeile"><h1 style="margin:0;flex:1">{{ _('nav.mitarbeiter') }}</h1><a class="btn" href="{{ url_for('mitarbeiter_form') }}">+ {{ _('ma.neu') }}</a></div>
 <table>
-  <tr><th>Pers.-Nr.</th><th>Name</th><th>Benutzer</th><th>Rolle</th><th>Karte</th><th class="z">Soll/Woche</th><th class="z">Saldo</th><th></th></tr>
+  <tr><th>{{ _('ma.persnr_kurz') }}</th><th>{{ _('ma.name') }}</th><th>{{ _('ma.benutzer') }}</th><th>{{ _('ma.rolle') }}</th><th>{{ _('ma.karte') }}</th><th class="z">{{ _('ma.soll_woche_kurz') }}</th><th class="z">{{ _('ma.saldo') }}</th><th></th></tr>
   {% for e in liste %}{% set u = e.u %}
   <tr class="{{ '' if u.aktiv else 'we' }}"><td>{{ u.personalnr or '' }}</td>
-    <td><a href="{{ url_for('zeiten', user=u.id) }}">{{ u.nachname }}, {{ u.vorname }}</a>{{ '' if u.aktiv else ' (inaktiv)' }}</td>
+    <td><a href="{{ url_for('zeiten', user=u.id) }}">{{ u.nachname }}, {{ u.vorname }}</a>{{ '' if u.aktiv else ' (' ~ _('ma.inaktiv') ~ ')' }}</td>
     <td>{{ u.username }}</td><td>{{ ROLLEN[u.role] }}</td>
     <td>{{ u.rfid_uid or '–' }}</td><td class="z">{{ fmt(u.soll_woche_min) }}</td>
     <td class="z">{{ diff(e.saldo) if e.saldo is not none }}</td>
-    <td>{% if u.role != 'admin' or me.role == 'admin' %}<a href="{{ url_for('mitarbeiter_form', mid=u.id) }}">bearbeiten</a>{% endif %}
+    <td>{% if u.role != 'admin' or me.role == 'admin' %}<a href="{{ url_for('mitarbeiter_form', mid=u.id) }}">{{ _('allg.bearbeiten') }}</a>{% endif %}
       {% if me.role == 'admin' and u.aktiv and u.id != me.id %}
-      <form class="inline" method="post" action="{{ url_for('mitarbeiter_loeschen', mid=u.id) }}" onsubmit="return confirm('Mitarbeiter deaktivieren?')">{{ csrf() }}<button class="sek" style="padding:2px 8px">deaktivieren</button></form>{% endif %}</td></tr>
+      <form class="inline" method="post" action="{{ url_for('mitarbeiter_loeschen', mid=u.id) }}" onsubmit="return confirm({{ _('ma.deaktivieren_frage')|tojson|forceescape }})">{{ csrf() }}<button class="sek" style="padding:2px 8px">{{ _('ma.deaktivieren') }}</button></form>{% endif %}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

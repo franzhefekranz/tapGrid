@@ -1,27 +1,27 @@
-{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Anträge prüfen{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}{{ _('nav.antraege_pruefen') }}{% endblock %}
 {% block inhalt %}
-<h1>Offene Anträge</h1>
+<h1>{{ _('dash.offene_antraege') }}</h1>
 <table>
-  <tr><th>Gestellt</th><th>Mitarbeiter</th><th>Antrag</th><th>Begründung</th><th>Entscheidung</th></tr>
+  <tr><th>{{ _('antrag.gestellt') }}</th><th>{{ _('nav.mitarbeiter') }}</th><th>{{ _('vantrag.antrag') }}</th><th>{{ _('allg.begruendung') }}</th><th>{{ _('vantrag.entscheidung') }}</th></tr>
   {% for r in offen %}
   <tr><td>{{ r.created_at|dt }}</td>
     <td><a href="{{ url_for('zeiten', user=r.user_id, monat=r.datum[:7]) }}">{{ r.name }}</a></td>
-    <td>{% if r.art=='buchung' %}{{ 'Kommen' if r.typ=='in' else 'Gehen' }} am {{ r.datum|dt('%d.%m.%Y') }} um {{ r.zeit }}
-        {% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|dt('%d.%m.%Y') }} – {{ (r.datum_bis or r.datum)|dt('%d.%m.%Y') }}{% endif %}</td>
+    <td>{% if r.art=='buchung' %}{{ _('vantrag.buchung_am', typ=_('typ.' ~ r.typ), datum=r.datum|datum, zeit=r.zeit) }}
+        {% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|datum }} – {{ (r.datum_bis or r.datum)|datum }}{% endif %}</td>
     <td>{{ r.begruendung }}</td>
     <td><form class="zeile" method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="rid" value="{{ r.id }}">
-      <input name="antwort" placeholder="Antwort (optional)">
-      <button name="aktion" value="genehmigen">Genehmigen</button>
-      <button name="aktion" value="ablehnen" class="rot">Ablehnen</button></form></td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Keine offenen Anträge.</td></tr>{% endfor %}
+      <input name="antwort" placeholder="{{ _('vantrag.antwort') }}">
+      <button name="aktion" value="genehmigen">{{ _('vantrag.genehmigen') }}</button>
+      <button name="aktion" value="ablehnen" class="rot">{{ _('vantrag.ablehnen') }}</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ _('vantrag.keine') }}</td></tr>{% endfor %}
 </table>
-<h2>Zuletzt bearbeitet</h2>
+<h2>{{ _('vantrag.zuletzt') }}</h2>
 <table>
-  <tr><th>Bearbeitet</th><th>Mitarbeiter</th><th>Antrag</th><th>Status</th><th>Bearbeiter</th></tr>
+  <tr><th>{{ _('vantrag.bearbeitet') }}</th><th>{{ _('nav.mitarbeiter') }}</th><th>{{ _('vantrag.antrag') }}</th><th>{{ _('allg.status') }}</th><th>{{ _('vantrag.bearbeiter') }}</th></tr>
   {% for r in erledigt %}
   <tr><td>{{ r.bearbeitet_am|dt }}</td><td>{{ r.name }}</td>
-    <td>{% if r.art=='buchung' %}{{ 'Kommen' if r.typ=='in' else 'Gehen' }} {{ r.datum|dt('%d.%m.%Y') }} {{ r.zeit }}{% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|dt('%d.%m.%Y') }} – {{ (r.datum_bis or r.datum)|dt('%d.%m.%Y') }}{% endif %}</td>
-    <td>{{ r.status }}</td><td>{{ r.bearbeiter }}{{ ': ' ~ r.antwort if r.antwort }}</td></tr>
+    <td>{% if r.art=='buchung' %}{{ _('typ.' ~ r.typ) }} {{ r.datum|datum }} {{ r.zeit }}{% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|datum }} – {{ (r.datum_bis or r.datum)|datum }}{% endif %}</td>
+    <td>{{ _('status.' ~ r.status) }}</td><td>{{ r.bearbeiter }}{{ ': ' ~ r.antwort if r.antwort }}</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

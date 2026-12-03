@@ -1,13 +1,22 @@
-{% extends "base.html" %}{% block title %}Passwort{% endblock %}
+{% extends "base.html" %}{% block title %}{{ _('nav.passwort') }}{% endblock %}
 {% block inhalt %}
 <div class="box login">
-  <h1>Passwort ändern</h1>
+  <h1>{{ _('pw.titel') }}</h1>
   <form method="post">
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <label>Aktuelles Passwort</label><input name="alt" type="password" required>
-    <label>Neues Passwort (min. 8 Zeichen)</label><input name="neu" type="password" minlength="8" required>
-    <label>Neues Passwort wiederholen</label><input name="neu2" type="password" minlength="8" required>
-    <p><button>Speichern</button></p>
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="aktion" value="passwort">
+    <label>{{ _('pw.alt') }}</label><input name="alt" type="password" required>
+    <label>{{ _('pw.neu') }}</label><input name="neu" type="password" minlength="8" required>
+    <label>{{ _('pw.neu2') }}</label><input name="neu2" type="password" minlength="8" required>
+    <p><button>{{ _('allg.speichern') }}</button></p>
+  </form>
+</div>
+<div class="box login">
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="aktion" value="sprache">
+    <label>{{ _('pw.sprache') }}</label><select name="sprache">
+      <option value="">{{ _('pw.sprache_standard') }}</option>
+      {% for code, name in SPRACHEN.items() %}<option value="{{ code }}" {{ 'selected' if me.sprache == code }}>{{ name }}</option>{% endfor %}</select>
+    <p><button>{{ _('allg.speichern') }}</button></p>
   </form>
 </div>
 {% endblock %}

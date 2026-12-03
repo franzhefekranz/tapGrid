@@ -239,6 +239,51 @@ def test_lcd_kodierung():
     assert l._kodiere("Grüß") == [71, 114, 0xF5, 0xE2]
 
 
+def test_sprachen(con):
+    """Englische Oberfläche: alle Seiten ohne deutsche Reste und ohne rohe Schlüssel."""
+    from web.app import app
+    from zeit import i18n
+    from terminal import kern
+    assert "en" in i18n.sprachen() and i18n.sprachen()["en"] == "English"
+    c = app.test_client()
+    ids = {r["username"]: r["id"] for r in con.execute("SELECT id, username FROM users")}
+    login(c, "admin")
+    assert c.get("/sprache/en?next=/").status_code == 302
+    roh = re.compile(r"\b(nav|dash|allg|spalte|meld|erf|ma|tag|val|einst|term|antrag|vantrag|zeiten|export|"
+                     r"karten|anw|ft|pw|prot|typ|status|quelle|abw|rolle)\.[a-z_]+\b")
+    deutsch = ("Übersicht", "Anträge", "Speichern", "Abmelden", "Kommen", "Gehen", "Feiertage", "Bearbeiten", "Urlaub")
+    seiten = ["/", "/zeiten?monat=2026-11", "/antraege", "/passwort", "/erfassen", "/v/mitarbeiter", "/v/anwesenheit",
+              "/v/antraege", "/v/karten", "/v/feiertage?jahr=2026", "/v/validierung", f"/v/tag/{ids['max']}/2026-11-30",
+              "/v/mitarbeiter/neu", f"/zeiten?user={ids['max']}&monat=2026-11", "/a/einstellungen", "/a/protokoll",
+              "/a/terminals"]
+    for url in seiten:
+        r = c.get(url)
+        assert r.status_code == 200, url
+        html = re.sub(r"<[^>]+>", " ", r.get_data(as_text=True))
+        html = html.replace("Deutsch", "")
+        assert not roh.search(html), (url, roh.search(html).group(0))
+        for w in deutsch:
+            assert w not in html, (url, w)
+    assert "Overview" in c.get("/").get_data(as_text=True)
+    r = c.get("/export?von=2026-11-01&bis=2026-11-30&format=csv")
+    kopf = r.data.decode("utf-8-sig").splitlines()[0]
+    assert kopf.startswith("Employee no.,Name,Date,Day,Entries"), kopf
+    for fmt in ("xlsx", "pdf"):
+        assert c.get(f"/export?von=2026-11-01&bis=2026-11-30&format={fmt}").status_code == 200
+    # Benutzerwahl bleibt gespeichert
+    assert con.execute("SELECT sprache FROM users WHERE username='admin'").fetchone()[0] == "en"
+    c.get("/sprache/de")
+    assert "Übersicht" in c.get("/").get_data(as_text=True)
+    # Terminal-Meldungen
+    i18n.zuruecksetzen()
+    i18n.setze_standard("en")
+    m = kern.meldung_aus_ergebnis({"status": "ok", "typ": "in", "ts": "2026-11-30 07:42:00", "name": "Max",
+                                   "heute_min": 0, "saldo_min": 361})
+    assert "CLOCK IN" in m.gross and all(len(z) <= 16 for s in m.lcd for z in s), m
+    i18n.setze_standard("de")
+    assert kern.meldung_aus_ergebnis({"status": "unbekannt", "uid": "AB"}).titel == "Karte unbekannt"
+
+
 if __name__ == "__main__":
     test_migration()
     test_lcd_kodierung()
@@ -249,4 +294,5 @@ if __name__ == "__main__":
     test_web(con)
     test_selbst_und_validierung(con)
     test_api_und_client(con)
+    test_sprachen(con)
     print("ALLE TESTS OK")

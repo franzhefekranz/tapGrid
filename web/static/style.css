@@ -33,7 +33,7 @@ th { background: #f0f2f5; font-weight: 600; font-size: 13px; position: sticky; t
 td.z, th.z { text-align: right; white-space: nowrap; }
 tr.we td { background: #fafafa; color: #8a94a3; }
 tr.ft td { background: #f3f7ff; }
-tr.heute td { box-shadow: inset 3px 0 0 var(--brand); }
+tr.heute td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
 tr.summe td { font-weight: 700; border-top: 2px solid var(--ink); }
 .plus { color: var(--ok); } .minus { color: var(--err); }
 .fehler { color: var(--err); font-size: 13px; }
@@ -64,3 +64,5 @@ footer .gruen { color: #1a9a57; }
 @media print { header, .noprint { display: none !important; } main { margin: 0; max-width: none; } }
 .chip-unv { background: #fff; border: 1.5px dashed #9a6700; color: #7a5200; }
 pre { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+footer .sprachen { font-size: 13px; }
+footer .sprachen b { color: var(--ink); }

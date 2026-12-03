@@ -37,20 +37,35 @@ tapgrid/
 └── schaltplan/               Fritzing (.fzz) + Übersichtsschaltplan
 ```
 
-## Anleitungen
+## Anleitungen / Guides
 
-| Anleitung | Quelle (Markdown) | Für |
-| --- | --- | --- |
-| Bedienungsanleitung | [docs/anleitung/bedienungsanleitung.md](docs/anleitung/bedienungsanleitung.md) | Mitarbeiter, HR, Administrator |
-| Einrichtungsanleitung | [docs/anleitung/einrichtungsanleitung.md](docs/anleitung/einrichtungsanleitung.md) | IT: Server, Terminals, Hardware |
+| Anleitung | Deutsch | English | Für |
+| --- | --- | --- | --- |
+| Bedienungsanleitung / User guide | [de/bedienungsanleitung.md](docs/anleitung/de/bedienungsanleitung.md) | [en/bedienungsanleitung.md](docs/anleitung/en/bedienungsanleitung.md) | Mitarbeiter, HR, Administrator |
+| Einrichtungsanleitung / Setup guide | [de/einrichtungsanleitung.md](docs/anleitung/de/einrichtungsanleitung.md) | [en/einrichtungsanleitung.md](docs/anleitung/en/einrichtungsanleitung.md) | IT: Server, Terminals, Hardware |
 
-Die PDFs baut der Workflow **Anleitungen als PDF** (GitHub Actions) bei jeder Änderung unter `docs/anleitung/`. Herunterladen: Reiter **Actions** → letzter Lauf → Artifact **tapGrid-Anleitungen**. Bei einem Versions-Tag (`git tag v2.0 && git push --tags`) hängen sie zusätzlich am Release.
+Die PDFs aller Sprachen baut der Workflow **Anleitungen als PDF** (GitHub Actions) bei jeder Änderung unter `docs/anleitung/` oder `i18n/`. Herunterladen: Reiter **Actions** → letzter Lauf → Artifact **tapGrid-Anleitungen**. Bei einem Versions-Tag (`git tag v2.0 && git push --tags`) hängen sie zusätzlich am Release.
 
 Lokal bauen (braucht `pandoc` und Chrome/Chromium):
 
 ```bash
-python3 tools/anleitungen_pdf.py        # -> dist/anleitungen/*.pdf
+python3 tools/anleitungen_pdf.py        # -> dist/anleitungen/*.pdf, alle Sprachen
 ```
+
+## Sprachen / Languages
+
+Weboberfläche, Terminal, LCD, Exporte und Anleitungen gibt es auf Deutsch und Englisch. Alle Texte stehen als Excel-taugliche Tabellen (CSV, UTF-8, eine Spalte je Sprache) in `i18n/`. Eine neue Sprache ist eine neue Spalte:
+
+```bash
+python3 tools/sprachen.py neu fr "Français"      # Spalte anlegen
+python3 tools/sprachen.py export fr              # uebersetzung/fr.xlsx -> bei DeepL/Google übersetzen lassen
+python3 tools/sprachen.py import fr uebersetzung/fr_uebersetzt.xlsx
+python3 tools/sprachen.py pruefen                # Platzhalter, LCD-Längen
+python3 tools/sprachen.py anleitungen            # docs/anleitung/fr/
+python3 tools/screenshots.py fr                  # Bilder der Anleitung in der neuen Sprache
+```
+
+Ausführlich: Einrichtungsanleitung, Kapitel 11 „Sprachen“.
 
 ## Hardware
 

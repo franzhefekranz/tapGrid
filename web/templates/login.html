@@ -1,13 +1,13 @@
-{% extends "base.html" %}{% block title %}Anmelden{% endblock %}
+{% extends "base.html" %}{% block title %}{{ _('login.titel') }}{% endblock %}
 {% block inhalt %}
 <div class="box login">
   <p style="text-align:center;margin:4px 0 10px"><img src="{{ url_for('static', filename='tapgrid_logo.png') }}" alt="tapGrid" style="width:170px"></p>
   <h1 style="text-align:center">{{ firma }}</h1>
   <form method="post">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <label>Benutzername</label><input name="username" autofocus autocomplete="username" required>
-    <label>Passwort</label><input name="password" type="password" autocomplete="current-password" required>
-    <p><button style="width:100%">Anmelden</button></p>
+    <label>{{ _('login.benutzername') }}</label><input name="username" autofocus autocomplete="username" required>
+    <label>{{ _('login.passwort') }}</label><input name="password" type="password" autocomplete="current-password" required>
+    <p><button style="width:100%">{{ _('login.anmelden') }}</button></p>
   </form>
 </div>
 {% endblock %}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="{{ sprache }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,26 +13,26 @@
   <a class="logo" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='tapgrid_mark.svg') }}" alt=""><span>tap<b>Grid</b></span></a>
   <nav>
     {% set ep = request.endpoint %}
-    <a href="{{ url_for('index') }}" class="{{ 'akt' if ep=='index' }}">Übersicht</a>
-    <a href="{{ url_for('zeiten') }}" class="{{ 'akt' if ep=='zeiten' }}">Meine Zeiten</a>
-    {% if rolle_mind('selbst') %}<a href="{{ url_for('erfassen') }}" class="{{ 'akt' if ep=='erfassen' }}">Erfassen</a>{% endif %}
-    <a href="{{ url_for('antraege') }}" class="{{ 'akt' if ep=='antraege' }}">Anträge</a>
+    <a href="{{ url_for('index') }}" class="{{ 'akt' if ep=='index' }}">{{ _('nav.uebersicht') }}</a>
+    <a href="{{ url_for('zeiten') }}" class="{{ 'akt' if ep=='zeiten' }}">{{ _('nav.zeiten') }}</a>
+    {% if rolle_mind('selbst') %}<a href="{{ url_for('erfassen') }}" class="{{ 'akt' if ep=='erfassen' }}">{{ _('nav.erfassen') }}</a>{% endif %}
+    <a href="{{ url_for('antraege') }}" class="{{ 'akt' if ep=='antraege' }}">{{ _('nav.antraege') }}</a>
     {% if rolle_mind('hr') %}
-    <a href="{{ url_for('anwesenheit') }}" class="{{ 'akt' if ep=='anwesenheit' }}">Anwesenheit</a>
-    <a href="{{ url_for('mitarbeiter') }}" class="{{ 'akt' if ep in ('mitarbeiter','mitarbeiter_form') }}">Mitarbeiter</a>
-    <a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">Anträge prüfen</a>
-    <a href="{{ url_for('validierung') }}" class="{{ 'akt' if ep=='validierung' }}">Validierung</a>
-    <a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">Karten</a>
-    <a href="{{ url_for('feiertage_seite') }}" class="{{ 'akt' if ep=='feiertage_seite' }}">Feiertage</a>
+    <a href="{{ url_for('anwesenheit') }}" class="{{ 'akt' if ep=='anwesenheit' }}">{{ _('nav.anwesenheit') }}</a>
+    <a href="{{ url_for('mitarbeiter') }}" class="{{ 'akt' if ep in ('mitarbeiter','mitarbeiter_form') }}">{{ _('nav.mitarbeiter') }}</a>
+    <a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">{{ _('nav.antraege_pruefen') }}</a>
+    <a href="{{ url_for('validierung') }}" class="{{ 'akt' if ep=='validierung' }}">{{ _('nav.validierung') }}</a>
+    <a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">{{ _('nav.karten') }}</a>
+    <a href="{{ url_for('feiertage_seite') }}" class="{{ 'akt' if ep=='feiertage_seite' }}">{{ _('nav.feiertage') }}</a>
     {% endif %}
     {% if rolle_mind('admin') %}
-    <a href="{{ url_for('einstellungen') }}" class="{{ 'akt' if ep=='einstellungen' }}">Einstellungen</a>
-    <a href="{{ url_for('terminals') }}" class="{{ 'akt' if ep=='terminals' }}">Terminals</a>
-    <a href="{{ url_for('protokoll_seite') }}" class="{{ 'akt' if ep=='protokoll_seite' }}">Protokoll</a>
+    <a href="{{ url_for('einstellungen') }}" class="{{ 'akt' if ep=='einstellungen' }}">{{ _('nav.einstellungen') }}</a>
+    <a href="{{ url_for('terminals') }}" class="{{ 'akt' if ep=='terminals' }}">{{ _('nav.terminals') }}</a>
+    <a href="{{ url_for('protokoll_seite') }}" class="{{ 'akt' if ep=='protokoll_seite' }}">{{ _('nav.protokoll') }}</a>
     {% endif %}
   </nav>
   <span class="wer">{{ me.vorname }} {{ me.nachname }} · {{ ROLLEN[me.role] }} ·
-    <a href="{{ url_for('passwort') }}">Passwort</a> · <a href="{{ url_for('logout') }}">Abmelden</a></span>
+    <a href="{{ url_for('passwort') }}">{{ _('nav.passwort') }}</a> · <a href="{{ url_for('logout') }}">{{ _('nav.abmelden') }}</a></span>
 </div></header>
 {% endif %}
 <main>
@@ -41,7 +41,8 @@
 </main>
 <footer class="noprint">
   <span><b>tap<span class="gruen">Grid</span></b> · Open Source RFID Time Tracking · GPL-3.0</span>
-  <a href="https://github.com/franzhefekranz/tapGrid" title="tapGrid auf GitHub"><img src="{{ url_for('static', filename='taxis_logo.png') }}" alt="Taxis Instruments"></a>
+  <span class="sprachen">{% for code, name in SPRACHEN.items() %}{% if code == sprache %}<b>{{ name }}</b>{% else %}<a href="{{ url_for('sprache_waehlen', code=code, next=request.full_path) }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span>
+  <a href="https://github.com/franzhefekranz/tapGrid" title="{{ _('fuss.github') }}"><img src="{{ url_for('static', filename='taxis_logo.svg') }}" alt="Taxis Instruments"></a>
 </footer>
 </body>
 </html>

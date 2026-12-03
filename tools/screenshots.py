@@ -1,0 +1,360 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+"""Bilder für die Bedienungsanleitung in einer Sprache erzeugen.
+
+    python3 tools/screenshots.py en          # -> docs/anleitung/bilder/en/bild*.png
+    python3 tools/screenshots.py de fr       # mehrere Sprachen
+
+Legt eine Testdatenbank mit erfundenen Mitarbeitern an (Texte aus i18n/texte.csv, Bereich „demo“),
+startet die Weboberfläche lokal und fotografiert alle Seiten mit Chrome. Die Terminalbilder
+(Touch-Display und LCD 1602) werden im Design des Terminal-Programms nachgestellt.
+
+Voraussetzungen (nur auf dem PC, der die Bilder erzeugt):
+    pip install playwright   und Google Chrome oder Chromium   (Pfad notfalls in CHROME angeben)
+"""
+import html
+import os
+import random
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL))
+ZIEL = WURZEL / "docs" / "anleitung" / "bilder"
+PW = "demo1234"
+BREITE, HOEHE = 1600, 888
+
+
+def chrome_pfad():
+    for k in (os.environ.get("CHROME"), "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
+        if k and shutil.which(k):
+            return shutil.which(k)
+    return None
+
+
+# --------------------------------------------------------------------------- Testdaten
+def testdaten(dbdatei: Path, sprache: str):
+    os.environ["ZEIT_CONFIG"] = str(dbdatei.with_suffix(".ini"))
+    from werkzeug.security import generate_password_hash
+    from zeit import db, i18n
+    i18n.setze_standard(sprache)
+    t = i18n.t
+    con = db.connect(dbdatei)
+    db.init(con)
+    for k, v in (("firma", t("demo.firma")), ("sprache", sprache), ("bundesland", "BY")):
+        db.set_setting(con, k, v)
+    heute = date.today()
+    start = heute.replace(day=1) - timedelta(days=62)
+    pw = generate_password_hash(PW)
+    leute = [("9000", "Anna", "Admin", "admin", "admin", None),
+             ("1001", "Max", "Mustermann", "max", "mitarbeiter", "04A1B2C3"),
+             ("1002", "Erika", "Musterfrau", "erika", "mitarbeiter", "04D5E6F7"),
+             ("1003", "Jonas", "Becker", "jonas", "mitarbeiter", "04C0FFEE"),
+             ("1004", "Lena", "Berger", "lena", "selbst", "04BEEF01"),
+             ("1005", "Tim", "Schneider", "tim", "mitarbeiter", None),
+             ("2001", "Hanna", "Personal", "hr", "hr", "0499AABB")]
+    for nr, vn, nn, un, rolle, uid in leute:
+        con.execute("INSERT INTO users(personalnr, vorname, nachname, username, pw_hash, role, rfid_uid, eintritt, "
+                    "pw_aendern, soll_woche_min) VALUES (?,?,?,?,?,?,?,?,0,?)",
+                    (nr, vn, nn, un, pw, rolle, uid, start.isoformat(), 1200 if un == "erika" else 2400))
+    con.execute("UPDATE users SET arbeitstage='1,2,3' WHERE username='erika'")
+    ids = {r["username"]: r["id"] for r in con.execute("SELECT id, username FROM users")}
+    random.seed(7)
+    jetzt = datetime.now()
+    for un in ("max", "erika", "jonas", "lena", "tim", "hr"):
+        u = con.execute("SELECT * FROM users WHERE username=?", (un,)).fetchone()
+        tage = [int(x) for x in u["arbeitstage"].split(",")]
+        d = start
+        while d <= heute:
+            if d.isoweekday() in tage and random.random() > 0.04:
+                k = datetime.combine(d, datetime.min.time()) + timedelta(hours=7, minutes=random.randint(25, 70))
+                g = k + timedelta(hours=8, minutes=random.randint(20, 80)) if un != "erika" else \
+                    k + timedelta(hours=6, minutes=random.randint(30, 60))
+                paare = [(k, "in"), (g, "out")]
+                if random.random() < 0.3:
+                    p = k + timedelta(hours=4, minutes=10)
+                    paare = [(k, "in"), (p, "out"), (p + timedelta(minutes=35), "in"), (g + timedelta(minutes=20), "out")]
+                for ts, typ in paare:
+                    if ts > jetzt:
+                        continue
+                    if d == heute and un in ("tim",):
+                        continue
+                    quelle, validiert, notiz = "terminal", 1, None
+                    if un == "lena" and d >= heute - timedelta(days=4):
+                        quelle, validiert, notiz = "selbst", 0, t("demo.kunde") if typ == "in" else t("demo.homeoffice")
+                    con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz, validiert) "
+                                "VALUES (?,?,?,?,?,?,?)", (u["id"], ts.strftime("%Y-%m-%d %H:%M:%S"), typ, quelle,
+                                                           t("demo.terminal_eingang") if quelle == "terminal" else None,
+                                                           notiz, validiert))
+            d += timedelta(days=1)
+    # Max: ein vergessenes Gehen, eine Korrektur, ein offline nachgereichter Eintrag
+    mo = heute.replace(day=1)
+    if (heute - mo).days < 5:                  # Monatsanfang: Beispiele in den Vormonat legen
+        mo = (mo - timedelta(days=1)).replace(day=1)
+    while mo.weekday() != 1:
+        mo += timedelta(days=1)
+    if mo < heute:
+        con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=? AND typ='out'", (ids["max"], mo.isoformat()))
+    tag2 = mo + timedelta(days=1)
+    if tag2 < heute:
+        b = con.execute("SELECT * FROM bookings WHERE user_id=? AND substr(ts,1,10)=? AND typ='out'",
+                        (ids["max"], tag2.isoformat())).fetchone()
+        if b:
+            con.execute("UPDATE bookings SET geloescht=1 WHERE id=?", (b["id"],))
+            con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by) VALUES (?,?,?,?,?,?)",
+                        (ids["max"], b["ts"][:11] + "16:30:00", "out", "korrektur", t("demo.vergessen"), ids["hr"]))
+    tag3 = mo + timedelta(days=2)
+    if tag3 < heute:
+        con.execute("UPDATE bookings SET notiz=?, terminal=? WHERE user_id=? AND substr(ts,1,10)=? AND typ='in'",
+                    (t("notiz.offline"), t("demo.terminal_werkstatt"), ids["max"], tag3.isoformat()))
+    # Abwesenheiten, Feiertage, Anträge
+    for d in range(3):
+        tag = heute.replace(day=1) - timedelta(days=20 - d)
+        if tag.weekday() < 5:
+            con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=?", (ids["max"], tag.isoformat()))
+            con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'urlaub')", (ids["max"], tag.isoformat()))
+    krank = heute - timedelta(days=heute.weekday() + 7)
+    con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=?", (ids["jonas"], krank.isoformat()))
+    con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'krank')", (ids["jonas"], krank.isoformat()))
+    con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'urlaub')", (ids["tim"], heute.isoformat()))
+    j = heute.year
+    con.execute("INSERT OR REPLACE INTO holidays(datum, name, halbtag) VALUES (?,?,1)", (f"{j}-12-24", t("demo.heiligabend")))
+    con.execute("INSERT OR REPLACE INTO holidays(datum, name, halbtag) VALUES (?,?,1)", (f"{j}-12-31", t("demo.silvester")))
+    gestern = heute - timedelta(days=1 if heute.weekday() else 3)
+    con.execute("INSERT INTO requests(user_id, art, datum, zeit, typ, begruendung) VALUES (?,?,?,?,?,?)",
+                (ids["max"], "buchung", gestern.isoformat(), "07:40", "in", t("demo.karte_vergessen")))
+    urlaub = heute + timedelta(days=30)
+    con.execute("INSERT INTO requests(user_id, art, datum, datum_bis, typ, begruendung) VALUES (?,?,?,?,?,?)",
+                (ids["max"], "abwesenheit", urlaub.isoformat(), (urlaub + timedelta(days=9)).isoformat(), "urlaub",
+                 t("demo.urlaub")))
+    con.execute("INSERT INTO requests(user_id, art, datum, datum_bis, typ, begruendung, status, bearbeiter_id, "
+                "bearbeitet_am, antwort) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (ids["max"], "abwesenheit", (heute - timedelta(days=25)).isoformat(),
+                 (heute - timedelta(days=23)).isoformat(), "urlaub", "", "genehmigt", ids["hr"],
+                 (heute - timedelta(days=40)).strftime("%Y-%m-%d 10:12:00"), t("demo.genehmigt")))
+    con.execute("INSERT INTO requests(user_id, art, datum, zeit, typ, begruendung) VALUES (?,?,?,?,?,?)",
+                (ids["erika"], "buchung", gestern.isoformat(), "13:05", "out", t("demo.arzt")))
+    # unbekannte Karten, Terminals, Protokoll
+    con.execute("INSERT INTO unknown_cards(uid, last_seen, terminal) VALUES ('04E1A2B3C4', ?, ?)",
+                (jetzt.strftime("%Y-%m-%d %H:%M:%S"), t("demo.terminal_eingang")))
+    con.execute("INSERT INTO unknown_cards(uid, last_seen, terminal) VALUES ('0477A1B2', ?, ?)",
+                ((jetzt - timedelta(hours=3)).strftime("%Y-%m-%d %H:%M:%S"), t("demo.terminal_werkstatt")))
+    db.terminal_anlegen(con, t("demo.terminal_lager"))
+    con.execute("UPDATE terminals SET last_seen=?, ip='192.168.178.61', info='v2.0 terminal-lager'",
+                ((jetzt - timedelta(seconds=40)).strftime("%Y-%m-%d %H:%M:%S"),))
+    for aktion, details, wer in (("login", "", "hr"), ("buchung_geaendert", "MA 2: out -> out 16:30", "hr"),
+                                 ("export", "pdf Mustermann_Max", "max"), ("antrag_genehmigt", "#3 MA 2", "hr"),
+                                 ("karte_zugeordnet", "04D5E6F7 -> MA 3", "hr"), ("einstellungen", "firma, sprache", "admin"),
+                                 ("backup", "", "admin"), ("login", "", "admin")):
+        db.audit(con, ids[wer], aktion, details)
+    con.commit()
+    con.close()
+    ids["_korrektur"] = tag2.isoformat()
+    return ids
+
+
+# --------------------------------------------------------------------------- Server
+def freier_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def server_starten(dbdatei: Path, port: int):
+    ini = dbdatei.with_suffix(".ini")
+    ini.write_text(f"[allgemein]\ndatenbank = {dbdatei}\n[web]\nhttps = nein\nsecret_key = screenshots\n",
+                   encoding="utf-8")
+    env = dict(os.environ, ZEIT_CONFIG=str(ini), PYTHONPATH=str(WURZEL))
+    proc = subprocess.Popen([sys.executable, "-c", f"from web.app import app; app.run(port={port})"],
+                            cwd=WURZEL, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        try:
+            socket.create_connection(("127.0.0.1", port), 0.2).close()
+            return proc
+        except OSError:
+            time.sleep(0.2)
+    proc.kill()
+    sys.exit("Weboberfläche startet nicht")
+
+
+# --------------------------------------------------------------------------- Terminal-Bilder (nachgestellt)
+TERMINAL_CSS = """
+body{margin:0;font-family:'DejaVu Sans',sans-serif;background:#fff}
+.t{width:800px;height:480px;position:relative;background:#10161d;color:#e8edf2;overflow:hidden}
+.kopf{position:absolute;top:14px;left:24px;right:24px;display:flex;justify-content:space-between;color:#8fa1b3;font-size:18px}
+.uhr{position:absolute;top:110px;width:100%;text-align:center;font-size:120px;font-weight:300;color:#fff}
+.datum{position:absolute;top:262px;width:100%;text-align:center;font-size:28px;color:#b9c6d3}
+.hinweis{position:absolute;top:360px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:26px;color:#fff;
+ background:#1f6feb;border-radius:14px;padding:12px 24px}
+.status{position:absolute;bottom:12px;width:100%;text-align:center;font-size:15px;color:#6f8193}
+.m{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px;box-sizing:border-box}
+.kommen{background:#1a7f37}.gehen{background:#9a6700}.fehler{background:#b42318}.info{background:#1f4f8a}.offline{background:#5b3e96}
+.mt{font-size:36px;font-weight:600}.mg{font-size:72px;font-weight:700;margin:6px 0}.mx{font-size:26px;white-space:pre-line}
+.raster{display:grid;grid-template-columns:400px 400px;gap:6px;width:806px}
+.raster .t{width:400px;height:240px}.raster .mt{font-size:18px}.raster .mg{font-size:30px;margin:3px 0;white-space:nowrap}.raster .mx{font-size:13px}
+.lcds{display:grid;grid-template-columns:repeat(2,auto);gap:18px 22px;padding:14px;width:max-content}
+.lcd{background:#0b3f8f;border:10px solid #1c2633;border-radius:6px;padding:8px 10px;font-family:'DejaVu Sans Mono',monospace;
+ color:#e6f1ff;font-size:26px;line-height:1.25;letter-spacing:4px;white-space:pre;box-shadow:inset 0 0 18px #00153a}
+.cap{font-size:13px;color:#555;margin-top:5px;font-family:'DejaVu Sans',sans-serif;letter-spacing:0}
+"""
+
+
+def _e(s):
+    return html.escape(str(s))
+
+
+def terminal_seiten(sprache):
+    from terminal import kern
+    from zeit import i18n
+    i18n.zuruecksetzen()
+    i18n.setze_standard(sprache)
+    t = i18n.t
+    n = datetime.now().replace(hour=7, minute=42, second=8)
+    firma, name = t("demo.firma"), t("demo.terminal_eingang")
+
+    def ruhe(status):
+        return (f'<div class="t"><div class="kopf"><span>{_e(firma)}</span><span>{_e(name)}  ·  tapGrid</span></div>'
+                f'<div class="uhr">{n:%H:%M:%S}</div><div class="datum">{_e(i18n.wochentag(n.weekday(), True))}, '
+                f'{_e(i18n.datum(n))}</div><div class="hinweis">▼  {_e(t("terminal.karte_vorhalten"))}  ▼</div>'
+                f'<div class="status">{_e(status)}</div></div>')
+
+    def meldung(m, cls=""):
+        return (f'<div class="t m {m.art} {cls}"><div class="mt">{_e(m.titel)}</div><div class="mg">{_e(m.gross)}</div>'
+                f'<div class="mx">{_e(m.text)}</div></div>')
+
+    erg = {"name": "Max Mustermann", "heute_min": 0, "saldo_min": 361}
+    m_k = kern.meldung_aus_ergebnis(dict(erg, status="ok", typ="in", ts="2026-01-01 07:42:00"))
+    m_g = kern.meldung_aus_ergebnis(dict(erg, status="ok", typ="out", ts="2026-01-01 16:31:00", heute_min=484, saldo_min=365))
+    m_s = kern.meldung_aus_ergebnis(dict(erg, status="gesperrt", typ="in", ts="2026-01-01 07:42:00"))
+    m_u = kern.meldung_aus_ergebnis({"status": "unbekannt", "uid": "04E1A2B3C4"})
+    m_o = kern.meldung_aus_ergebnis({"status": "offline", "ts": "2026-01-01 07:42:00", "uid": "04A1B2C3"})
+    bereit = t("terminal.leser_bereit", version="0x92") + " · " + t("terminal.status_lokal")
+    offline = t("terminal.leser_bereit", version="0x92") + " · " + t("terminal.status_offline", n=1, fehler="URLError")
+    lcd_ruhe = (kern._lcd_zeile(f"{i18n.wochentag(n.weekday())} {i18n.datum(n, 'datum_kurz')}", f"{n:%H:%M}"),
+                t("lcd.karte_vorhalten"))
+    lcd_off = (lcd_ruhe[0], t("lcd.server_offline_kurz"))
+    lcd = [(lcd_ruhe, "lcd.cap.ruhe"), (m_k.lcd[0], "lcd.cap.kommen1"), (m_k.lcd[1], "lcd.cap.kommen2"),
+           (m_o.lcd[0], "lcd.cap.offline"), (m_u.lcd[0], "lcd.cap.unbekannt"), (lcd_off, "lcd.cap.server_offline")]
+    lcd_html = "".join(f'<div><div class="lcd">{_e(a[:16].ljust(16))}\n{_e(b[:16].ljust(16))}</div>'
+                       f'<div class="cap">{_e(t(c))}</div></div>' for (a, b), c in lcd)
+    return {
+        "bild02": ruhe(bereit),
+        "bild03": f'<div class="raster">{meldung(m_k)}{meldung(m_g)}{meldung(m_s)}{meldung(m_u)}</div>',
+        "bild3a": meldung(m_o),
+        "bild3b": f'<div class="lcds">{lcd_html}</div>',
+        "_bild02_offline": ruhe(offline),
+    }
+
+
+# --------------------------------------------------------------------------- Fotografieren
+def fotografieren(sprache: str, ziel: Path):
+    from playwright.sync_api import sync_playwright
+    from zeit import i18n
+    tmp = Path(tempfile.mkdtemp())
+    dbdatei = tmp / "screens.db"
+    ids = testdaten(dbdatei, sprache)
+    port = freier_port()
+    proc = server_starten(dbdatei, port)
+    basis = f"http://127.0.0.1:{port}"
+    heute = date.today()
+    monat = heute.strftime("%Y-%m")
+    ziel.mkdir(parents=True, exist_ok=True)
+    loc = i18n.t("sprache.code_html", sprache)
+    try:
+        with sync_playwright() as p:
+            kw = {"executable_path": chrome_pfad()} if chrome_pfad() else {}
+            b = p.chromium.launch(args=["--no-sandbox"], **kw)
+            ctx = b.new_context(viewport={"width": BREITE, "height": HOEHE}, locale=loc)
+            pg = ctx.new_page()
+
+            def foto(name, url=None, voll=False, max_h=1100, element=None):
+                if url:
+                    pg.goto(basis + url)
+                pg.wait_for_load_state("networkidle")
+                pfad = ziel / f"{name}.png"
+                if element:
+                    pg.locator(element).first.screenshot(path=str(pfad))
+                elif voll:
+                    h = min(max_h, pg.evaluate("document.documentElement.scrollHeight"))
+                    pg.set_viewport_size({"width": BREITE, "height": h})
+                    pg.screenshot(path=str(pfad))
+                    pg.set_viewport_size({"width": BREITE, "height": HOEHE})
+                else:
+                    pg.screenshot(path=str(pfad))
+                print("  ", pfad)
+
+            def anmelden(name):
+                pg.goto(basis + "/logout")
+                pg.goto(basis + f"/sprache/{sprache}")
+                pg.fill("input[name=username]", name)
+                pg.fill("input[name=password]", PW)
+                pg.click("button")
+                pg.goto(basis + f"/sprache/{sprache}?next=/")
+
+            pg.goto(basis + f"/sprache/{sprache}?next=/login")
+            foto("bild01", "/login", voll=True, max_h=711)
+            anmelden("max")
+            foto("bild04", "/", voll=True, max_h=700)
+            foto("bild05", f"/zeiten?monat={ids['_korrektur'][:7]}")
+            foto("bild06", element="form[action$='/export']")
+            foto("bild07", "/antraege", voll=True, max_h=900)
+            foto("bild08", "/passwort", voll=True, max_h=640)
+            anmelden("lena")
+            foto("bild8a", "/erfassen", voll=True, max_h=1000)
+            anmelden("hr")
+            foto("bild09", "/")
+            foto("bild10", "/v/anwesenheit")
+            foto("bild11", "/v/mitarbeiter")
+            foto("bild12", "/v/mitarbeiter/neu")
+            foto("bild13", "/v/karten")
+            foto("bild14", f"/zeiten?user={ids['erika']}&monat={monat}", voll=True, max_h=711)
+            foto("bild15", f"/v/tag/{ids['max']}/{ids['_korrektur']}", voll=True, max_h=1020)
+            foto("bild16", "/v/antraege")
+            foto("bild17", f"/v/feiertage?jahr={heute.year}", voll=True, max_h=960)
+            foto("bild17a", "/v/validierung", voll=True, max_h=930)
+            anmelden("admin")
+            foto("bild18", f"/v/mitarbeiter/{ids['hr']}")
+            foto("bild19", "/v/mitarbeiter")
+            foto("bild20", "/a/einstellungen")
+            foto("bild21", "/a/protokoll", voll=True, max_h=577)
+            pg.goto(basis + "/a/terminals")
+            pg.fill("input[name=name]", i18n.t("demo.terminal_werkstatt", sprache))
+            pg.click("button[value=neu]")
+            foto("bild21a")
+            # Terminal-Bilder (1,5-fache Auflösung: 800 × 480 -> 1200 × 720)
+            pg = b.new_context(device_scale_factor=1.5, locale=loc).new_page()
+            seiten = terminal_seiten(sprache)
+            for name, inhalt in seiten.items():
+                if name.startswith("_"):
+                    continue
+                pg.set_content(f"<html><head><style>{TERMINAL_CSS}</style></head><body>"
+                               f"<div id='x' style='display:inline-block'>{inhalt}</div></body></html>")
+                pg.locator("#x").screenshot(path=str(ziel / f"{name}.png"), scale="device")
+                print("  ", ziel / f"{name}.png")
+            b.close()
+    finally:
+        proc.terminate()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    from zeit import i18n
+    sprachen = sys.argv[1:] or [s for s in i18n.sprachen()]
+    for s in sprachen:
+        if not i18n.gueltig(s):
+            sys.exit(f"Sprache {s} gibt es nicht in i18n/texte.csv")
+        print(f"Sprache {s}:")
+        fotografieren(s, ZIEL / s)
+
+
+if __name__ == "__main__":
+    main()

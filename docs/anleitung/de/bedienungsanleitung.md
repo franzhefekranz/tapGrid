@@ -28,7 +28,11 @@ Die Verbindung ist verschlüsselt (HTTPS). Meldet der Browser beim ersten Aufruf
 
 Nach 30 Minuten ohne Aktivität werden Sie automatisch abgemeldet. Nach drei falschen Passwörtern wird die Anmeldung kurz gesperrt; die Wartezeit steigt mit jedem weiteren Fehlversuch (höchstens 5 Minuten).
 
-![Bild 1: Anmeldeseite](bilder/bild01.png)
+![Bild 1: Anmeldeseite](../bilder/de/bild01.png)
+
+### Sprache
+
+Ganz unten auf jeder Seite stehen die verfügbaren Sprachen, z. B. „Deutsch · English“. Ein Klick schaltet die Weboberfläche um; angemeldete Benutzer behalten die Wahl dauerhaft. Ohne eigene Wahl richtet sich tapGrid nach der Spracheinstellung des Browsers und sonst nach der Standardsprache, die der Administrator festlegt. Exporte (PDF, Excel, CSV) erscheinen in der gewählten Sprache, auch Datumsformat und Dezimalzeichen passen sich an. Die Sprache der Terminals stellt der Administrator ein (Abschnitt 5.3).
 
 ## 2. Terminal: Stempeln
 
@@ -36,11 +40,11 @@ Zum Stempeln halten Sie Ihre Karte oder Ihren Schlüsselanhänger flach auf das 
 
 Im Ruhezustand zeigt das Terminal Uhrzeit, Datum und den Hinweis „Bitte Karte vorhalten“. Die Pfeile zeigen nach unten zum Kartensymbol.
 
-![Bild 2: Terminal im Ruhezustand](bilder/bild02.png)
+![Bild 2: Terminal im Ruhezustand](../bilder/de/bild02.png)
 
 Nach dem Vorhalten erscheint für etwa 5 Sekunden eine farbige Meldung mit Ihrem Namen, der gebuchten Uhrzeit, Ihrer Arbeitszeit von heute und Ihrem Gleitzeitsaldo. Tippen auf den Bildschirm schließt die Meldung sofort.
 
-![Bild 3: Meldungen am Terminal (Kommen, Gehen, Schon gebucht, Karte unbekannt)](bilder/bild03.png)
+![Bild 3: Meldungen am Terminal (Kommen, Gehen, Schon gebucht, Karte unbekannt)](../bilder/de/bild03.png)
 
 | Farbe | Meldung | Ton | LED | Bedeutung |
 | --- | --- | --- | --- | --- |
@@ -66,7 +70,7 @@ Haben Sie morgens oder abends nicht gestempelt, beantragen Sie die fehlende Buch
 
 Weitere Terminals (z. B. in Werkstatt oder Lager) buchen über das Netzwerk beim zentralen Server. Ist die Verbindung kurz unterbrochen, zeigt das Terminal eine lila Meldung „GESPEICHERT“: Die Buchung wird zwischengespeichert und automatisch nachgereicht, sobald der Server wieder erreichbar ist. Ob es „Kommen“ oder „Gehen“ wird, entscheidet dann der Server. In der Monatsansicht erscheint die Buchung violett mit dem Hinweis „offline nachgereicht“.
 
-![Bild 3a: Terminal ohne Serververbindung](bilder/bild3a.png)
+![Bild 3a: Terminal ohne Serververbindung](../bilder/de/bild3a.png)
 
 Solange die Verbindung fehlt, steht im Ruhebildschirm unten „Server NICHT erreichbar“. Bitte bei längeren Störungen die IT informieren: Zwischengespeicherte Buchungen gehen bei einem Stromausfall des Terminals verloren und müssen dann per Antrag nachgetragen werden.
 
@@ -74,7 +78,7 @@ Solange die Verbindung fehlt, steht im Ruhebildschirm unten „Server NICHT erre
 
 Manche Terminals haben statt des Touch-Bildschirms ein kleines zweizeiliges Display. Bedienung, Farben der LEDs und Töne sind gleich. Nach dem Vorhalten der Karte zeigt das Display zwei Seiten nacheinander (je 2,5 Sekunden): zuerst Art, Uhrzeit und Name, dann die Arbeitszeit von heute und den Saldo.
 
-![Bild 3b: Anzeigen am LCD-Terminal](bilder/bild3b.png)
+![Bild 3b: Anzeigen am LCD-Terminal](../bilder/de/bild3b.png)
 
 ## 3. Mitarbeiter
 
@@ -84,7 +88,7 @@ Als Mitarbeiter sehen Sie oben drei Menüpunkte: **Übersicht**, **Meine Zeiten*
 
 Die Startseite zeigt auf einen Blick, wo Sie stehen.
 
-![Bild 4: Übersicht eines Mitarbeiters](bilder/bild04.png)
+![Bild 4: Übersicht eines Mitarbeiters](../bilder/de/bild04.png)
 
 | Kachel | Inhalt |
 | --- | --- |
@@ -101,7 +105,7 @@ Fehlen Buchungen im aktuellen Monat, erscheint ein gelber Hinweis mit Link zu de
 
 Diese Seite zeigt einen Monat Tag für Tag. Mit ◀ und ▶ blättern Sie, über das Monatsfeld springen Sie direkt.
 
-![Bild 5: Monatsansicht „Meine Zeiten“](bilder/bild05.png)
+![Bild 5: Monatsansicht „Meine Zeiten“](../bilder/de/bild05.png)
 
 | Spalte | Bedeutung |
 | --- | --- |
@@ -120,7 +124,7 @@ Wochenenden sind grau, Feiertage hellblau, der heutige Tag hat links einen blaue
 
 Der Export steht direkt über der Monatstabelle.
 
-![Bild 6: Export-Leiste](bilder/bild06.png)
+![Bild 6: Export-Leiste](../bilder/de/bild06.png)
 
 1. **Von** und **Bis** wählen (vorbelegt mit dem angezeigten Monat, höchstens 400 Tage).
 2. **Format** wählen:
@@ -135,7 +139,7 @@ Der Export steht direkt über der Monatstabelle.
 
 Auf der Seite **Anträge** beantragen Sie fehlende Buchungen und Abwesenheiten. HR entscheidet darüber; erst nach der Genehmigung wird gebucht.
 
-![Bild 7: Anträge stellen und Status verfolgen](bilder/bild07.png)
+![Bild 7: Anträge stellen und Status verfolgen](../bilder/de/bild07.png)
 
 **Buchung nachtragen** (links), z. B. wenn Sie das Gehen vergessen haben:
 
@@ -150,17 +154,19 @@ Auf der Seite **Anträge** beantragen Sie fehlende Buchungen und Abwesenheiten. 
 
 Krankmeldungen trägt HR ein. Unten in **Meine Anträge** sehen Sie den Status (offen, genehmigt, abgelehnt) mit Bearbeiter und Antwort. Offene Anträge können Sie mit **Zurückziehen** löschen.
 
-### 3.5 Passwort ändern
+### 3.5 Passwort und Sprache ändern
 
 Oben rechts auf **Passwort** klicken, das aktuelle und zweimal das neue Passwort (mindestens 8 Zeichen) eingeben, **Speichern**. Passwort vergessen: HR oder Administrator setzt ein neues Startpasswort; beim nächsten Anmelden wählen Sie wieder ein eigenes.
 
-![Bild 8: Passwort ändern](bilder/bild08.png)
+Darunter legen Sie Ihre **Sprache** fest. „Wie Browser / Systemstandard“ entfernt die eigene Wahl wieder.
+
+![Bild 8: Passwort und Sprache ändern](../bilder/de/bild08.png)
 
 ### 3.6 Zeiten selbst erfassen (Rolle „Selbsterfassung“)
 
 Mitarbeiter mit der Rolle **Mitarbeiter mit Selbsterfassung** haben zusätzlich den Menüpunkt **Erfassen**. Dort tragen sie ihre Zeiten selbst ein, ohne Antrag, z. B. im Außendienst, auf Montage oder im Homeoffice. Am Terminal stempeln können sie weiterhin ganz normal.
 
-![Bild 8a: Zeiten erfassen](bilder/bild8a.png)
+![Bild 8a: Zeiten erfassen](../bilder/de/bild8a.png)
 
 - **Jetzt stempeln** (nur für heute): optional eine Notiz eingeben und **Kommen** bzw. **Gehen** klicken. Die Uhrzeit kommt vom Server.
 - **Nachtragen**: Tag mit ◀ ▶ oder dem Datumsfeld wählen, Uhrzeit, Art und Notiz eingeben, **Hinzufügen**. Tage in der Zukunft sind gesperrt.
@@ -174,33 +180,33 @@ HR hat alle Funktionen der Mitarbeiter (für die eigenen Zeiten) und zusätzlich
 
 ### 4.1 Übersicht
 
-Unter den eigenen Kacheln steht der Bereich **Verwaltung** mit drei Zählern: wie viele Mitarbeiter gerade anwesend sind, wie viele Anträge offen sind und wie viele unbekannte Karten am Terminal gelesen wurden. Ein Klick führt jeweils zur passenden Seite.
+Unter den eigenen Kacheln steht der Bereich **Verwaltung** mit Zählern: wie viele Mitarbeiter gerade anwesend sind, wie viele Anträge offen sind, wie viele Einträge auf Validierung warten und wie viele unbekannte Karten am Terminal gelesen wurden. Ein Klick führt jeweils zur passenden Seite.
 
-![Bild 9: Übersicht für HR mit Verwaltungszählern](bilder/bild09.png)
+![Bild 9: Übersicht für HR mit Verwaltungszählern](../bilder/de/bild09.png)
 
 ### 4.2 Anwesenheit
 
 Die Liste zeigt alle aktiven Mitarbeiter mit Status (grüner Punkt = anwesend), letzter Buchung und einer heutigen Abwesenheit. Mit **aktualisieren** laden Sie den aktuellen Stand, etwa für eine Evakuierungsliste. Ein Klick auf den Namen öffnet dessen Zeiten.
 
-![Bild 10: Anwesenheitsliste](bilder/bild10.png)
+![Bild 10: Anwesenheitsliste](../bilder/de/bild10.png)
 
 ### 4.3 Mitarbeiter verwalten
 
 **Mitarbeiter** listet alle Benutzer mit Personalnummer, Rolle, Karte, Wochensoll und aktuellem Saldo. Inaktive erscheinen grau.
 
-![Bild 11: Mitarbeiterliste](bilder/bild11.png)
+![Bild 11: Mitarbeiterliste](../bilder/de/bild11.png)
 
 Neuen Mitarbeiter anlegen:
 
 1. **+ Neuer Mitarbeiter** klicken.
 2. Vorname, Nachname, Benutzername (Login) und ein Startpasswort (mindestens 8 Zeichen) eingeben. Der Mitarbeiter muss es bei der ersten Anmeldung ändern.
-3. Rolle wählen: HR kann **Mitarbeiter** oder **Personalabteilung** vergeben.
+3. Rolle wählen: HR kann **Mitarbeiter**, **Mitarbeiter mit Selbsterfassung** oder **Personalabteilung** vergeben.
 4. **Eintritt / Saldo-Start**: ab diesem Tag zählt das Soll.
 5. **Sollstunden pro Woche**, **Urlaubstage pro Jahr** und **Arbeitstage** setzen. Das Tagessoll ist Wochenstunden ÷ Arbeitstage (z. B. 20 h an Mo–Mi = 6:40 pro Tag).
 6. **Übertrag Gleitzeit**: Stunden aus einem alten System, z. B. `12,5` oder `-3`.
-7. Karte zuordnen (Abschnitt 4.4) und **Speichern**.
+7. Optional eine **Sprache** wählen (sonst gilt der Systemstandard), Karte zuordnen (Abschnitt 4.4) und **Speichern**.
 
-![Bild 12: Neuen Mitarbeiter anlegen, unten die zuletzt gelesenen unbekannten Karten](bilder/bild12.png)
+![Bild 12: Neuen Mitarbeiter anlegen, unten die zuletzt gelesenen unbekannten Karten](../bilder/de/bild12.png)
 
 Zum Bearbeiten in der Liste auf **bearbeiten** klicken. Ein neues Passwort setzen Sie, indem Sie es eintragen; leer lassen = unverändert. Wer **aktiv** abwählt, sperrt den Zugang und die Karte, die Zeiten bleiben erhalten.
 
@@ -212,7 +218,7 @@ Neue Karten werden ohne Eintippen der Nummer eingelernt:
 2. In der Weboberfläche **Karten** öffnen. Die Karte steht unter **Unbekannte Karten** mit Uhrzeit und Terminal.
 3. Mitarbeiter in der Auswahl wählen und **Zuordnen** klicken. Die nächste Buchung mit dieser Karte zählt sofort.
 
-![Bild 13: Unbekannte und vergebene Karten](bilder/bild13.png)
+![Bild 13: Unbekannte und vergebene Karten](../bilder/de/bild13.png)
 
 Alternativ beim Anlegen oder Bearbeiten eines Mitarbeiters unten auf eine der zuletzt gelesenen Karten klicken; die UID wird ins Feld übernommen. **Verwerfen** entfernt versehentlich gelesene Fremdkarten aus der Liste. Verlorene Karte: beim Mitarbeiter das UID-Feld leeren und speichern, dann neue Karte zuordnen.
 
@@ -220,13 +226,13 @@ Alternativ beim Anlegen oder Bearbeiten eines Mitarbeiters unten auf eine der zu
 
 In **Meine Zeiten** erscheint für HR rechts oben eine Auswahl aller Mitarbeiter. In jeder Zeile steht rechts **bearbeiten** für die Tageskorrektur. Zusätzlich gibt es den Knopf **Alle Mitarbeiter exportieren** (ein PDF mit einer Seite je Mitarbeiter, eine Excel-Datei mit einem Blatt je Mitarbeiter oder eine gemeinsame CSV) und eine Zeile zum Eintragen von Abwesenheiten.
 
-![Bild 14: Monatsansicht eines Mitarbeiters aus Sicht von HR](bilder/bild14.png)
+![Bild 14: Monatsansicht eines Mitarbeiters aus Sicht von HR](../bilder/de/bild14.png)
 
 ### 4.6 Buchungen korrigieren
 
 Über **bearbeiten** in der Monatsansicht öffnen Sie einen einzelnen Tag. Oben stehen Netto, Soll und Differenz, darunter alle Buchungen.
 
-![Bild 15: Tag bearbeiten – die ersetzte Buchung bleibt durchgestrichen sichtbar](bilder/bild15.png)
+![Bild 15: Tag bearbeiten – die ersetzte Buchung bleibt durchgestrichen sichtbar](../bilder/de/bild15.png)
 
 - **Ändern**: Uhrzeit oder Art anpassen, Grund eingeben, **Ändern** klicken.
 - **Löschen**: Grund eingeben, **Löschen** klicken (z. B. bei einer Doppelbuchung).
@@ -251,7 +257,7 @@ Der Grund ist immer Pflicht. Nichts wird überschrieben: Die ursprüngliche Buch
 
 **Anträge prüfen** listet alle offenen Anträge mit Mitarbeiter, Inhalt und Begründung. Der Name führt zum betroffenen Monat, damit Sie den Antrag vorher prüfen können.
 
-![Bild 16: Offene und zuletzt bearbeitete Anträge](bilder/bild16.png)
+![Bild 16: Offene und zuletzt bearbeitete Anträge](../bilder/de/bild16.png)
 
 1. Optional eine Antwort eintragen (sieht der Mitarbeiter).
 2. **Genehmigen**: Eine Buchung wird mit Quelle „antrag“ eingetragen, ein Urlaub für alle Arbeitstage des Zeitraums.
@@ -261,13 +267,13 @@ Der Grund ist immer Pflicht. Nichts wird überschrieben: Die ursprüngliche Buch
 
 Gesetzliche Feiertage werden für das eingestellte Bundesland automatisch berechnet. Ergänzen Sie hier regionale Feiertage (z. B. Mariä Himmelfahrt in katholischen Gemeinden Bayerns), Betriebsurlaub oder halbe Tage wie Heiligabend und Silvester. An einem halben Feiertag gilt das halbe Tagessoll. Manuelle Einträge lassen sich mit **entfernen** löschen.
 
-![Bild 17: Feiertage 2026 mit manuellen Einträgen für Heiligabend und Silvester](bilder/bild17.png)
+![Bild 17: Feiertage mit manuellen Einträgen für Heiligabend und Silvester](../bilder/de/bild17.png)
 
 ### 4.10 Selbst erfasste Zeiten validieren
 
 Unter **Validierung** stehen alle Einträge von Mitarbeitern mit Selbsterfassung, die noch niemand geprüft hat, je Mitarbeiter und Tag in einem Kasten. Darin sehen Sie alle Buchungen des Tages (offene gestrichelt), Notizen, Netto, Soll und Differenz. Die Zahl der offenen Einträge steht auch in der Übersicht unter **Zu validieren**.
 
-![Bild 17a: Selbst erfasste Zeiten validieren](bilder/bild17a.png)
+![Bild 17a: Selbst erfasste Zeiten validieren](../bilder/de/bild17a.png)
 
 1. Mit **Monat** bei Bedarf die Umgebung prüfen (z. B. ob ein Gehen fehlt).
 2. Häkchen bei den Einträgen setzen, die geprüft werden sollen (vorausgewählt: alle offenen des Tages).
@@ -280,33 +286,34 @@ Die Rolle **Mitarbeiter mit Selbsterfassung** vergeben Sie im Mitarbeiterformula
 
 ## 5. Administrator
 
-Der Administrator darf alles, was HR darf, und hat zusätzlich die Menüpunkte **Einstellungen** und **Protokoll**. Legen Sie mindestens zwei Administratoren an, damit der Zugang nicht an einer Person hängt.
+Der Administrator darf alles, was HR darf, und hat zusätzlich die Menüpunkte **Einstellungen**, **Terminals** und **Protokoll**. Legen Sie mindestens zwei Administratoren an, damit der Zugang nicht an einer Person hängt.
 
 ### 5.1 Rollen vergeben und Administratoren verwalten
 
 Im Mitarbeiterformular stehen dem Administrator alle Rollen zur Auswahl, also auch **Administrator**. Er kann außerdem andere Administratoren bearbeiten und ihr Passwort zurücksetzen. Die eigene Rolle lässt sich nicht ändern, damit sich niemand versehentlich aussperrt.
 
-![Bild 18: Mitarbeiter bearbeiten als Administrator, die Rollenauswahl enthält zusätzlich „Administrator“](bilder/bild18.png)
+![Bild 18: Mitarbeiter bearbeiten als Administrator, die Rollenauswahl enthält zusätzlich „Administrator“](../bilder/de/bild18.png)
 
 ### 5.2 Mitarbeiter deaktivieren
 
 In der Mitarbeiterliste steht für Administratoren hinter jedem aktiven Mitarbeiter **deaktivieren**. Nach einer Bestätigung wird der Zugang gesperrt und die Karte freigegeben, sodass sie neu vergeben werden kann. Die Zeitdaten werden nicht gelöscht, weil Arbeitszeitnachweise aufbewahrt werden müssen (mindestens 2 Jahre).
 
-![Bild 19: Mitarbeiterliste mit „deaktivieren“](bilder/bild19.png)
+![Bild 19: Mitarbeiterliste mit „deaktivieren“](../bilder/de/bild19.png)
 
 ### 5.3 Einstellungen
 
-![Bild 20: Einstellungen und Datensicherung](bilder/bild20.png)
+![Bild 20: Einstellungen und Datensicherung](../bilder/de/bild20.png)
 
 | Einstellung | Wirkung |
 | --- | --- |
 | Firmenname | erscheint im Kopf der Weboberfläche, im PDF-Nachweis und am Terminal |
 | Bundesland | bestimmt die automatisch berechneten Feiertage |
-| Begrüßung am Terminal | Text im blauen Hinweis des Ruhebildschirms |
+| Standardsprache | Sprache der Terminals, der Exporte und der Weboberfläche für Benutzer ohne eigene Wahl |
+| Begrüßung am Terminal | Text im blauen Hinweis des Ruhebildschirms; leer lassen, dann zeigt jedes Terminal „Bitte Karte vorhalten“ in seiner Sprache |
 | „Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen | Standard 16; bei Nachtschichten länger als 16 h entsprechend erhöhen |
 | Gesetzliche Pausen automatisch abziehen | an: Abzug nach § 4 ArbZG; aus: es zählen nur gestempelte Pausen |
 
-Firmenname und Begrüßung übernimmt das Terminal nach einem Neustart.
+Firmenname, Begrüßung und Sprache übernehmen die Terminals spätestens nach einer Minute. Ein einzelnes Terminal kann eine eigene Sprache haben (Eintrag `sprache` in seiner `config.ini`, siehe Einrichtungsanleitung). Wie weitere Sprachen hinzukommen, beschreibt die Einrichtungsanleitung im Kapitel „Sprachen“.
 
 ### 5.4 Datensicherung
 
@@ -316,13 +323,13 @@ Unter **Einstellungen → Backup herunterladen** erhalten Sie eine vollständige
 
 **Protokoll** zeigt die letzten 500 Aktionen mit Zeit, Benutzer und Details: Anmeldungen, Exporte, angelegte und geänderte Mitarbeiter (mit Liste der geänderten Felder), Buchungskorrekturen mit altem und neuem Wert und Grund, Abwesenheiten, Kartenzuordnungen, Antragsentscheidungen, Einstellungen und Backups.
 
-![Bild 21: Protokoll](bilder/bild21.png)
+![Bild 21: Protokoll](../bilder/de/bild21.png)
 
 ### 5.6 Terminals verwalten
 
 Neben dem Terminal am Server können beliebig viele weitere Terminals buchen. Jedes meldet sich mit einem eigenen Zugangsschlüssel (Token) beim Server an. Unter **Terminals** sehen Sie alle Terminals mit Status: **online** heißt, das Terminal hat sich in den letzten 3 Minuten gemeldet. Außerdem stehen dort Zeitpunkt der letzten Meldung, IP-Adresse und Softwareversion.
 
-![Bild 21a: Terminals, direkt nach dem Anlegen eines neuen Terminals](bilder/bild21a.png)
+![Bild 21a: Terminals, direkt nach dem Anlegen eines neuen Terminals](../bilder/de/bild21a.png)
 
 Neues Terminal anlegen:
 
@@ -363,5 +370,6 @@ In den **Einstellungen** gilt die neue **Sperrzeit gleiche Karte** für alle Ter
 | „Ungültiges Formular-Token“ | Seite lag zu lange offen, Sitzung abgelaufen | Seite neu laden, ggf. neu anmelden |
 | Anmeldung gesperrt | mehrere falsche Passwörter | kurz warten; bei vergessenem Passwort HR fragen |
 | Browser meldet „Verbindung nicht privat“ | Stammzertifikat auf dem PC fehlt | IT richtet das Zertifikat ein; nicht einfach bestätigen |
+| Weboberfläche in der falschen Sprache | Browsersprache oder gespeicherte Auswahl | unten auf der Seite die Sprache wählen oder unter **Passwort** festlegen |
 
 *Die Screenshots stammen aus einer Testinstallation mit erfundenen Mitarbeitern. Die Bilder des Touch-Terminals und des LCD-Displays sind im Design des Terminal-Programms nachgestellt; auf dem echten Display können Schrift und Abstände leicht abweichen.*

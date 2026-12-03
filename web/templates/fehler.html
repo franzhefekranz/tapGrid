@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block title %}Fehler {{ code }}{% endblock %}
+{% extends "base.html" %}{% block title %}{{ _('fehler.titel', code=code) }}{% endblock %}
 {% block inhalt %}
-<div class="box"><h1>Fehler {{ code }}</h1><p>{{ text }}</p><p><a href="{{ url_for('index') }}">Zur Übersicht</a></p></div>
+<div class="box"><h1>{{ _('fehler.titel', code=code) }}</h1><p>{{ text }}</p><p><a href="{{ url_for('index') }}">{{ _('fehler.zur_uebersicht') }}</a></p></div>
 {% endblock %}

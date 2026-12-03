@@ -6,7 +6,7 @@
   size: A4;
   margin: 18mm 17mm 20mm 17mm;
   /* @bottom-left setzt tools/anleitungen_pdf.py mit dem Titel des Dokuments */
-  @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt "DejaVu Sans", Arial, sans-serif; color: #7a8694; }
+  /* @bottom-right (Seitenzahl) setzt tools/anleitungen_pdf.py in der Sprache des Dokuments */
 }
 @page :first {
   @bottom-left { content: none; }
@@ -30,7 +30,7 @@ body { margin: 0; }
 
 /* ---------- Inhaltsverzeichnis ---------- */
 nav#TOC { break-after: page; }
-nav#TOC::before { content: "Inhalt"; display: block; font-size: 16pt; font-weight: bold; color: var(--blau); margin-bottom: 4mm; }
+nav#TOC::before { display: block; font-size: 16pt; font-weight: bold; color: var(--blau); margin-bottom: 4mm; }
 nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
 nav#TOC ul ul { padding-left: 6mm; }
 nav#TOC > ul > li { margin-top: 2mm; font-weight: bold; }

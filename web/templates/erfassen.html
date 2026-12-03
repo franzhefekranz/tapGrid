@@ -1,54 +1,54 @@
-{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}Zeiten erfassen{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}{{ _('erf.titel') }}{% endblock %}
 {% block inhalt %}
 <div class="zeile">
-  <h1 style="margin:0;flex:1">Zeiten erfassen – {{ tag.wt }} {{ d.strftime('%d.%m.%Y') }}</h1>
+  <h1 style="margin:0;flex:1">{{ _('erf.titel') }} – {{ tag.wt }} {{ d|datum }}</h1>
   <a class="btn sek" href="{{ url_for('erfassen', datum=vor) }}">◀</a>
   <form class="inline"><input type="date" name="datum" value="{{ d.isoformat() }}" max="{{ heute.isoformat() }}" onchange="this.form.submit()"></form>
   <a class="btn sek" href="{{ url_for('erfassen', datum=nach) }}">▶</a>
 </div>
-<p class="muted">Ihre Einträge zählen sofort in den Summen, sind aber bis zur Prüfung durch die Personalabteilung als <span class="tag-chip chip-unv">nicht validiert</span> markiert. Solange sie nicht validiert sind, können Sie sie ändern oder löschen.</p>
+<p class="muted">{{ _('erf.info_1') }} <span class="tag-chip chip-unv">{{ _('erf.nicht_validiert') }}</span> {{ _('erf.info_2') }}</p>
 
 {% if d == heute %}
 <form class="box zeile" method="post">{{ csrf() }}
-  <div style="flex:1"><strong>Jetzt stempeln</strong><div class="muted">Status: {{ 'anwesend' if anwesend else 'abwesend' }} · Uhrzeit wird vom Server übernommen</div></div>
-  <input name="notiz" placeholder="Notiz, z. B. Homeoffice">
-  <button name="aktion" value="jetzt_in" {{ 'class=sek' if anwesend }}>▶ Kommen</button>
-  <button name="aktion" value="jetzt_out" {{ 'class=sek' if not anwesend }}>■ Gehen</button>
+  <div style="flex:1"><strong>{{ _('erf.jetzt') }}</strong><div class="muted">{{ _('allg.status') }}: {{ _('erf.anwesend') if anwesend else _('erf.abwesend') }} · {{ _('erf.serverzeit') }}</div></div>
+  <input name="notiz" placeholder="{{ _('erf.notiz_beispiel') }}">
+  <button name="aktion" value="jetzt_in" {{ 'class=sek' if anwesend }}>▶ {{ _('typ.in') }}</button>
+  <button name="aktion" value="jetzt_out" {{ 'class=sek' if not anwesend }}>■ {{ _('typ.out') }}</button>
 </form>
 {% endif %}
 
 <div class="karten">
-  <div class="karte"><div class="t">Netto</div><div class="w">{{ fmt(tag.netto) }}</div><div class="s">Brutto {{ fmt(tag.brutto) }} · Pause {{ fmt(tag.pause) }} · Abzug {{ fmt(tag.abzug) }}</div></div>
-  <div class="karte"><div class="t">Soll</div><div class="w">{{ fmt(tag.soll) }}</div><div class="s">{{ tag.feiertag }}{{ tag.abwesenheit }}</div></div>
-  <div class="karte"><div class="t">Differenz</div><div class="w">{{ diff(tag.diff) or '0:00' }}</div><div class="s">{% for f in tag.fehler %}⚠ {{ f }} {% endfor %}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.netto') }}</div><div class="w">{{ fmt(tag.netto) }}</div><div class="s">{{ _('spalte.brutto') }} {{ fmt(tag.brutto) }} · {{ _('spalte.pause') }} {{ fmt(tag.pause) }} · {{ _('spalte.abzug') }} {{ fmt(tag.abzug) }}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.soll') }}</div><div class="w">{{ fmt(tag.soll) }}</div><div class="s">{{ tag.feiertag }}{{ tag.abwesenheit }}</div></div>
+  <div class="karte"><div class="t">{{ _('spalte.differenz') }}</div><div class="w">{{ diff(tag.diff) or '0:00' }}</div><div class="s">{% for f in tag.fehler %}⚠ {{ f }} {% endfor %}</div></div>
 </div>
 
 <table>
-  <tr><th>Zeit</th><th>Art</th><th>Quelle</th><th>Status</th><th>Ändern</th></tr>
+  <tr><th>{{ _('allg.zeit') }}</th><th>{{ _('allg.art') }}</th><th>{{ _('allg.quelle') }}</th><th>{{ _('allg.status') }}</th><th>{{ _('allg.aendern') }}</th></tr>
   {% for b in buchungen %}
-  <tr><td>{{ b.ts[11:16] }}</td><td>{{ 'Kommen' if b.typ=='in' else 'Gehen' }}</td><td>{{ b.quelle }}{{ ' · ' ~ b.notiz if b.notiz }}</td>
-    <td>{% if b.validiert %}validiert{{ ' von ' ~ b.validierer if b.validierer }}{% else %}<span class="tag-chip chip-unv">nicht validiert</span>{% endif %}</td>
+  <tr><td>{{ b.ts[11:16] }}</td><td>{{ _('typ.' ~ b.typ) }}</td><td>{{ quelle(b.quelle) }}{{ ' · ' ~ b.notiz if b.notiz }}</td>
+    <td>{% if b.validiert %}{{ _('erf.validiert_von', name=b.validierer) if b.validierer else _('erf.validiert') }}{% else %}<span class="tag-chip chip-unv">{{ _('erf.nicht_validiert') }}</span>{% endif %}</td>
     <td>{% if b.quelle == 'selbst' and not b.validiert %}
       <form class="zeile" method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="bid" value="{{ b.id }}">
         <input type="time" name="zeit" value="{{ b.ts[11:16] }}">
-        <select name="typ"><option value="in" {{ 'selected' if b.typ=='in' }}>Kommen</option><option value="out" {{ 'selected' if b.typ=='out' }}>Gehen</option></select>
-        <input name="notiz" value="{{ b.notiz or '' }}" placeholder="Notiz">
-        <button name="aktion" value="aendern">Ändern</button>
-        <button name="aktion" value="loeschen" class="rot">Löschen</button></form>{% endif %}</td></tr>
-  {% else %}<tr><td colspan="5" class="muted">Keine Buchungen an diesem Tag.</td></tr>{% endfor %}
+        <select name="typ"><option value="in" {{ 'selected' if b.typ=='in' }}>{{ _('typ.in') }}</option><option value="out" {{ 'selected' if b.typ=='out' }}>{{ _('typ.out') }}</option></select>
+        <input name="notiz" value="{{ b.notiz or '' }}" placeholder="{{ _('allg.notiz') }}">
+        <button name="aktion" value="aendern">{{ _('allg.aendern') }}</button>
+        <button name="aktion" value="loeschen" class="rot">{{ _('allg.loeschen') }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ _('erf.keine_buchungen') }}</td></tr>{% endfor %}
 </table>
 
 <form class="box zeile" method="post" style="margin-top:12px">{{ csrf() }}<input type="hidden" name="datum" value="{{ d.isoformat() }}">
-  <div><label>Uhrzeit</label><input type="time" name="zeit" required></div>
-  <div><label>Art</label><select name="typ"><option value="in">Kommen</option><option value="out">Gehen</option></select></div>
-  <div style="flex:1"><label>Notiz (z. B. Außentermin, Homeoffice)</label><input name="notiz" style="width:100%"></div>
-  <button name="aktion" value="neu">Hinzufügen</button>
+  <div><label>{{ _('allg.uhrzeit') }}</label><input type="time" name="zeit" required></div>
+  <div><label>{{ _('allg.art') }}</label><select name="typ"><option value="in">{{ _('typ.in') }}</option><option value="out">{{ _('typ.out') }}</option></select></div>
+  <div style="flex:1"><label>{{ _('erf.notiz_label') }}</label><input name="notiz" style="width:100%"></div>
+  <button name="aktion" value="neu">{{ _('allg.hinzufuegen') }}</button>
 </form>
 
-<h2>Alle noch nicht validierten Einträge ({{ offen|length }})</h2>
+<h2>{{ _('erf.alle_offen', n=offen|length) }}</h2>
 <table>
-  <tr><th>Datum</th><th>Zeit</th><th>Art</th><th>Notiz</th></tr>
-  {% for b in offen %}<tr><td><a href="{{ url_for('erfassen', datum=b.ts[:10]) }}">{{ b.ts|dt('%d.%m.%Y') }}</a></td><td>{{ b.ts[11:16] }}</td><td>{{ 'Kommen' if b.typ=='in' else 'Gehen' }}</td><td>{{ b.notiz or '' }}</td></tr>
-  {% else %}<tr><td colspan="4" class="muted">Alles validiert.</td></tr>{% endfor %}
+  <tr><th>{{ _('spalte.datum') }}</th><th>{{ _('allg.zeit') }}</th><th>{{ _('allg.art') }}</th><th>{{ _('allg.notiz') }}</th></tr>
+  {% for b in offen %}<tr><td><a href="{{ url_for('erfassen', datum=b.ts[:10]) }}">{{ b.ts[:10]|datum }}</a></td><td>{{ b.ts[11:16] }}</td><td>{{ _('typ.' ~ b.typ) }}</td><td>{{ b.notiz or '' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">{{ _('erf.alles_validiert') }}</td></tr>{% endfor %}
 </table>
 {% endblock %}

@@ -1,0 +1,531 @@
+﻿id;typ;de;en
+a55b7afcd29;titel;tapGrid – Einrichtung Server und Terminals;tapGrid – Setting up server and terminals
+ac449aac164;titel;Server, Terminals, Hardware und Betrieb;Server, terminals, hardware and operation
+a606caa631d;ueberschrift;0. Aufbau: ein Server, beliebig viele Terminals;0. Structure: one server, any number of terminals
+ad85816d4d8;absatz;Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS bereit und nimmt die Buchungen aller Terminals an. Die **Client-Terminals** speichern selbst nichts: Sie buchen per HTTPS beim Server, ihre SD-Karte ist nach der Einrichtung schreibgeschützt. Optional überträgt der Server jede Änderung in Echtzeit in eine externe Datenbank.;A **server** holds the only database, provides the web interface via HTTPS and receives the entries of all terminals. The **client terminals** store nothing themselves: they send entries to the server via HTTPS, and their SD card is write-protected after setup. Optionally the server copies every change in real time to an external database.
+a4e5420bbd7;bild;Bild 0: Aufbau von tapGrid;Figure 0: Structure of tapGrid
+aec59a983ed;tabelle;| Gerät | Hardware | Betriebssystem | Abschnitte |;| Device | Hardware | Operating system | Sections |
+ab0e1fad41c;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Display + RC522 als eigenes Terminal | Raspberry Pi OS (64-bit), von SSD | 1–5, 7, 8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally display + RC522 as its own terminal | Raspberry Pi OS (64-bit), from SSD | 1–5, 7, 8 |"
+a0d7f17e71f;tabelle;| Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |;| Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
+a5832ff29be;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6 |"
+aa118bbacf1;tabelle;| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |;| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |
+aae8b8c62dc;absatz;Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.;Order: first set up the server completely (including HTTPS), then create each terminal in the web interface and set up the client.
+a44c9507934;ueberschrift;1. Überblick;1. Overview
+ae76827bf50;absatz;Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-Karte (oder SSD) beschreiben → Hardware verdrahten → System konfigurieren → Software installieren → testen → Autostart einrichten → ins Gehäuse einbauen. Alle Befehle werden auf dem Pi ausgeführt, entweder direkt im Terminalfenster oder per SSH von einem PC.;Setup takes about 1–2 hours in this order: write the SD card (or SSD) → wire the hardware → configure the system → install the software → test → set up autostart → mount in the enclosure. All commands are run on the Pi, either directly in a terminal window or via SSH from a PC.
+aa6eebf6a69;tabelle;| Teil | für | Hinweis |;| Part | for | Note |
+ac60cabee8b;tabelle;| Raspberry Pi 4 (2 GB reicht) | Server, Client | Clients mit LCD auch Pi Zero 2 W oder Pi 3 |;| Raspberry Pi 4 (2 GB is enough) | server, client | clients with LCD also Pi Zero 2 W or Pi 3 |
+ac7bb4b89ea;tabelle;| Netzteil USB-C, 5 V / 3 A (Pi 5: 5 V / 5 A) | alle | offizielles Netzteil empfohlen |;| USB-C power supply, 5 V / 3 A (Pi 5: 5 V / 5 A) | all | official power supply recommended |
+ae9e490e7af;tabelle;| M.2-NVMe-SSD + GeeekPi-M.2-Adapterplatine (USB 3) | Server | System und Datenbank auf SSD statt SD-Karte |;| M.2 NVMe SSD + GeeekPi M.2 adapter board (USB 3) | server | system and database on SSD instead of SD card |
+a307ce889cf;tabelle;| DS3231-RTC-Modul + Knopfzelle | Server | richtige Uhrzeit auch ohne Internet |;| DS3231 RTC module + coin cell | server | correct time even without internet |
+a0bd0817e2c;tabelle;| microSD-Karte ab 16 GB (A1/A2) | Clients | wird nach der Einrichtung schreibgeschützt |;| microSD card, 16 GB or more (A1/A2) | clients | write-protected after setup |
+a9f93384370;tabelle;| Waveshare 4.3inch DSI LCD (800 × 480, Touch) | Touch-Clients, optional Server | mit DSI-Flachbandkabel |;| Waveshare 4.3inch DSI LCD (800 × 480, touch) | touch clients, optionally server | with DSI ribbon cable |
+ad2e5a6ec00;tabelle;| LCD 1602 mit I²C-Adapter (PCF8574) | LCD-Clients | Adresse meist 0x27, sonst 0x3F |;| LCD 1602 with I²C adapter (PCF8574) | LCD clients | address usually 0x27, otherwise 0x3F |
+ae5306c6ba1;tabelle;| RC522 RFID-Modul 13,56 MHz | jedes Terminal | dazu MIFARE-Karten oder Schlüsselanhänger |;| RC522 RFID module 13.56 MHz | every terminal | plus MIFARE cards or key fobs |
+a19bb006929;tabelle;| LED 5 mm grün und rot, 2× 330 Ω | jedes Terminal |  |;| LED 5 mm green and red, 2× 330 Ω | every terminal |  |
+a79c6e83504;tabelle;| Aktiver Summer 5 V, BC547, 1 kΩ | jedes Terminal |  |;| Active buzzer 5 V, BC547, 1 kΩ | every terminal |  |
+a449b449ed4;tabelle;| Dupont-Kabel Buchse–Buchse | alle | ca. 15 je Terminal |;| Dupont cables female–female | all | about 15 per terminal |
+a7aa4c7c3f2;tabelle;| M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display bzw. an der Rückwand |;| M2.5 standoffs and screws | all | Pi on the display or on the back panel |
+a43151254db;tabelle;| Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |;| Enclosure (laser cut, 2 mm plywood) | terminals | touch or LCD variant from `gehaeuse/` |
+af74398d356;absatz;Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (das Projekt kommt von GitHub).;You also need a PC with an SD card reader or a USB port for the SSD, and internet access on the Pi (the project comes from GitHub).
+ae939c5b914;ueberschrift;2. Betriebssystem installieren;2. Installing the operating system
+aae018755ab;absatz;Das Terminal braucht **Raspberry Pi OS (64-bit) mit Desktop**. Die Lite-Version reicht nicht, weil die Terminal-Oberfläche einen Desktop braucht.;The terminal needs **Raspberry Pi OS (64-bit) with desktop**. The Lite version is not enough, because the terminal interface needs a desktop.
+aa80937b20c;liste;Auf dem PC den **Raspberry Pi Imager** von raspberrypi.com installieren und starten.;Install and start the **Raspberry Pi Imager** from raspberrypi.com on the PC.
+a24d7e874e1;liste;**Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS (64-bit). **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.;**Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit). **Storage**: the SD card or the SSD in the USB adapter.
+a9e7206da89;liste;Bei der Frage nach Anpassungen **Einstellungen bearbeiten** wählen und eintragen:;When asked about customisation, choose **Edit settings** and enter:
+a22a2fcc740;liste;Hostname: `tapgrid` (dann ist die Weboberfläche später unter `https://tapgrid.local` erreichbar);Hostname: `tapgrid` (the web interface will then be reachable at `https://tapgrid.local`)
+aa4d73108bf;liste;Benutzername `pi` und ein sicheres Passwort. Ein anderer Name geht auch, dann in allen Pfaden dieser Anleitung `pi` ersetzen.;"Username `pi` and a secure password. Another name works too; then replace `pi` in all paths in this guide."
+ad412347857;liste;WLAN (falls kein Netzwerkkabel), WLAN-Land `DE`;Wi-Fi (if there is no network cable), Wi-Fi country, e.g. `DE` or `GB`
+ae6506f76e4;liste;Zeitzone `Europe/Berlin`, Tastatur `de`;Time zone, e.g. `Europe/Berlin`, keyboard layout
+a18a99d7fe6;liste;Reiter **Dienste**: SSH aktivieren (Passwort-Authentifizierung);**Services** tab: enable SSH (password authentication)
+a75db1911a5;liste;Schreiben, Karte in den Pi stecken. Noch nicht einschalten, zuerst die Hardware anschließen (Abschnitt 3).;"Write, insert the card into the Pi. Do not switch on yet; connect the hardware first (section 3)."
+a8a768558da;absatz;"Netzwerkkabel ist für ein fest montiertes Terminal zuverlässiger als WLAN. Im Gehäuse ist dafür kein Ausschnitt vorgesehen; das Kabel läuft dann wie das Netzteilkabel durch den Kabeldurchlass in der Rückwand.";"A network cable is more reliable than Wi-Fi for a permanently mounted terminal. The enclosure has no cut-out for it; the cable then runs through the cable passage in the back panel like the power cable."
+ae7da8b4617;absatz;Anmelden per SSH vom PC (nach dem ersten Start):;Log in via SSH from the PC (after the first start):
+a7f14b1c7a1;code;ssh pi@tapgrid.local;ssh pi@tapgrid.local
+ac63c6faf08;ueberschrift;2.1 Server: System auf der SSD;2.1 Server: system on the SSD
+a285e7ae14d;absatz;"Der Server läuft dauerhaft und schreibt ständig in die Datenbank; eine SSD hält das deutlich länger aus als eine SD-Karte.";"The server runs permanently and writes to the database all the time; an SSD lasts much longer than an SD card."
+af3d48a4bc1;liste;SSD in die GeeekPi-M.2-Adapterplatine einsetzen und mit einem USB-Adapter (oder direkt über die Platine am Pi) an den PC anschließen.;Insert the SSD into the GeeekPi M.2 adapter board and connect it to the PC with a USB adapter (or directly via the board on the Pi).
+a42e984d100;liste;Im Raspberry Pi Imager als **Speicher** die SSD wählen und wie oben beschreiben (Hostname `tapgrid`).;In the Raspberry Pi Imager choose the SSD as **Storage** and write it as described above (hostname `tapgrid`).
+af9b6726e8b;liste;Platine mit dem U-Verbinder an einen **blauen USB-3-Anschluss** des Pi stecken, keine SD-Karte einlegen, einschalten.;Connect the board with the U connector to a **blue USB 3 port** of the Pi, insert no SD card, switch on.
+ac143e043ad;absatz;Neuere Pi 4 starten ohne SD-Karte automatisch von USB. Startet er nicht: einmal mit einer SD-Karte booten und `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot** wählen, dann ohne Karte neu starten. Prüfen, dass das System wirklich auf der SSD läuft:;Newer Pi 4 boards boot from USB automatically without an SD card. If it does not start: boot once with an SD card and choose `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot**, then restart without the card. Check that the system really runs from the SSD:
+ad47beff09b;code;findmnt /            # erwartet: /dev/sda2 (SSD), nicht /dev/mmcblk0p2 (SD-Karte);findmnt /            # expected: /dev/sda2 (SSD), not /dev/mmcblk0p2 (SD card)
+a7d59734832;ueberschrift;2.2 Client mit LCD: Lite genügt;2.2 Client with LCD: Lite is enough
+a98951615f1;absatz;Für ein Terminal mit LCD 1602 im Imager **Raspberry Pi OS Lite (64-bit)** wählen (unter „Raspberry Pi OS (other)“). Es braucht keinen Desktop, startet schneller und läuft auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`.;For a terminal with LCD 1602, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster and also runs on a Pi Zero 2 W. Give every terminal a unique hostname, e.g. `terminal-workshop`.
+a7d501eee7b;ueberschrift;3. Hardware anschließen;3. Connecting the hardware
+ac0b8a07f34;absatz;Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physischen Nummern der 40-poligen Leiste: Pin 1 (3V3) ist die Ecke neben dem SD-Kartenschlitz, ungerade Pins innen, gerade Pins am Platinenrand.;Only wire with the power switched off. The pin numbers are the physical numbers of the 40-pin header: pin 1 (3V3) is the corner next to the SD card slot, odd pins on the inside, even pins at the board edge.
+a66f7d7b993;bild;Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`);Figure 1: Circuit diagram with pin assignment (from `schaltplan/schaltplan_uebersicht.png`, as Fritzing file `tapgrid.fzz`)
+a399e6f32a0;ueberschrift;3.1 Display;3.1 Display
+ad147bd8ed8;liste;Flachbandkabel in den DSI-Anschluss des Pi stecken: Verriegelung hochziehen, Kabel bis zum Anschlag einschieben (Kontakte zur Platine), Verriegelung herunterdrücken. Beim Pi 5 den Anschluss DSI1 verwenden und das mitgelieferte 22-polige Kabel.;Insert the ribbon cable into the DSI connector of the Pi: lift the latch, push the cable in as far as it goes (contacts towards the board), press the latch down. On the Pi 5 use the DSI1 connector and the supplied 22-pin cable.
+adab9831704;liste;Pi mit M2,5-Abstandsbolzen auf die Rückseite des Displays schrauben.;Screw the Pi onto the back of the display with M2.5 standoffs.
+ac52dd63352;liste;"Stromversorgung: Laut Waveshare-Wiki wird das 4.3inch DSI LCD über die DSI-Schnittstelle versorgt (ca. 1,2 W). Hat deine Display-Revision zusätzlich 5V/GND-Pins oder Pogo-Pins, diese an Pin 2 (5 V) und Pin 6 (GND) anschließen; sonst entfallen diese beiden Leitungen im Schaltplan.";"Power supply: according to the Waveshare wiki, the 4.3inch DSI LCD is powered via the DSI interface (about 1.2 W). If your display revision also has 5V/GND pins or pogo pins, connect them to pin 2 (5 V) and pin 6 (GND); otherwise these two wires in the diagram are omitted."
+a1b1406127a;ueberschrift;3.2 RFID-Leser RC522;3.2 RFID reader RC522
+a18fafb79db;tabelle;| RC522 | Pi-Pin | Funktion |;| RC522 | Pi pin | Function |
+ae6ef8cd035;tabelle;| 3.3V | 17 | Versorgung – **niemals an 5 V** |;| 3.3V | 17 | supply – **never to 5 V** |
+af4d121d683;tabelle;| RST | 22 | GPIO25 |;| RST | 22 | GPIO25 |
+a05a86f4e6d;tabelle;| GND | 20 | Masse |;| GND | 20 | ground |
+aa61b586e6e;tabelle;| IRQ | – | nicht anschließen |;| IRQ | – | do not connect |
+ad530e82f8d;tabelle;| MISO | 21 | GPIO9 (SPI MISO) |;| MISO | 21 | GPIO9 (SPI MISO) |
+aa554e6c0eb;tabelle;| MOSI | 19 | GPIO10 (SPI MOSI) |;| MOSI | 19 | GPIO10 (SPI MOSI) |
+a834b9b0851;tabelle;| SCK | 23 | GPIO11 (SPI SCLK) |;| SCK | 23 | GPIO11 (SPI SCLK) |
+a4eaaa4ae81;tabelle;| SDA | 24 | GPIO8 (SPI CE0) |;| SDA | 24 | GPIO8 (SPI CE0) |
+a569bbba6e8;absatz;Die Stiftleiste des RC522 nach hinten zeigen lassen (weg von der Front), damit die Antenne flach hinter dem Holz liegt.;Let the pin header of the RC522 point backwards (away from the front) so that the antenna lies flat behind the wood.
+a1430749a51;ueberschrift;3.3 LEDs und Summer;3.3 LEDs and buzzer
+a49cde6a73a;tabelle;| Bauteil | Verdrahtung |;| Part | Wiring |
+a402a181f16;tabelle;"| LED grün | Pin 16 (GPIO23) → 330 Ω → Anode (langes Bein); Kathode (kurzes Bein, abgeflachte Seite) → Pin 25 (GND) |";"| LED green | pin 16 (GPIO23) → 330 Ω → anode (long leg); cathode (short leg, flat side) → pin 25 (GND) |"
+afce68134eb;tabelle;"| LED rot | Pin 18 (GPIO24) → 330 Ω → Anode; Kathode → Pin 30 (GND) |";"| LED red | pin 18 (GPIO24) → 330 Ω → anode; cathode → pin 30 (GND) |"
+af8ddbd4851;tabelle;"| Summer | Pin 12 (GPIO18) → 1 kΩ → Basis BC547; Emitter → Pin 14 (GND); Kollektor → Summer −; Summer + → Pin 4 (5 V) |";"| Buzzer | pin 12 (GPIO18) → 1 kΩ → base BC547; emitter → pin 14 (GND); collector → buzzer −; buzzer + → pin 4 (5 V) |"
+adcd8f5e9b9;absatz;"BC547 von vorne (flache Seite mit Schrift zu dir, Beine nach unten): links Kollektor, Mitte Basis, rechts Emitter. Bei einem magnetischen Summer (mit Spule) zusätzlich eine Diode 1N4148 antiparallel zum Summer löten (Ring zur 5-V-Seite); Piezo-Summer brauchen keine.";"BC547 seen from the front (flat side with lettering towards you, legs down): left collector, middle base, right emitter. With a magnetic buzzer (with coil) also solder a 1N4148 diode antiparallel to the buzzer (ring towards the 5 V side); piezo buzzers do not need one."
+a530df8b912;absatz;Hinweis: Waveshare nutzt GPIO18 nur dann für die Helligkeitssteuerung per PWM, wenn das Display dafür umgebaut wurde. Wer das macht, legt den Summer auf einen anderen freien GPIO und ändert `summer_gpio` in der `config.ini`.;Note: Waveshare only uses GPIO18 for PWM brightness control if the display has been modified for it. If you do that, move the buzzer to another free GPIO and change `summer_gpio` in `config.ini`.
+a59772ab6fc;ueberschrift;3.4 Optional: LCD 1602 (I²C);3.4 Optional: LCD 1602 (I²C)
+ab2973e8cb7;absatz;Das zweizeilige Display hängt über den I²C-Adapter an vier Leitungen. Es ersetzt bei LCD-Clients das Touch-Display, kann aber auch zusätzlich betrieben werden.;The two-line display is connected through the I²C adapter with four wires. On LCD clients it replaces the touch display, but it can also run in addition to it.
+a7e4f4011c3;tabelle;| LCD-Adapter | Pi-Pin | Funktion |;| LCD adapter | Pi pin | Function |
+a741f1aa4b1;tabelle;| GND | 39 | Masse |;| GND | 39 | ground |
+ac1379e5b05;tabelle;| VCC | 4 | 5 V (teilt sich den Pin mit dem Summer) |;| VCC | 4 | 5 V (shares the pin with the buzzer) |
+a2a7aabd6fc;tabelle;| SDA | 3 | GPIO2 (I²C SDA) |;| SDA | 3 | GPIO2 (I²C SDA) |
+aa89cd5a355;tabelle;| SCL | 5 | GPIO3 (I²C SCL) |;| SCL | 5 | GPIO3 (I²C SCL) |
+a209a34fe40;absatz;"Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertragen eigentlich nur 3,3 V. In der Praxis funktioniert das meist; wer sicher gehen will, entfernt die beiden Pull-up-Widerstände auf dem Adapter oder setzt einen Pegelwandler dazwischen. Den Kontrast stellt das blaue Potentiometer auf dem Adapter ein: ohne Einstellung zeigt das Display oft nur leere oder volle Kästchen.";"The adapter pulls SDA and SCL up to 5 V with resistors; the Pi's pins are actually only rated for 3.3 V. In practice this usually works; to be safe, remove the two pull-up resistors on the adapter or use a level shifter. The blue potentiometer on the adapter sets the contrast: without adjustment the display often shows only empty or filled boxes."
+a4b52315750;ueberschrift;3.5 Server: Echtzeituhr DS3231;3.5 Server: real-time clock DS3231
+a2f190773f1;tabelle;| DS3231 | Pi-Pin | Funktion |;| DS3231 | Pi pin | Function |
+a90e4e50e62;tabelle;| VCC | 1 | 3,3 V (nicht 5 V) |;| VCC | 1 | 3.3 V (not 5 V) |
+aabb4b4f7c0;tabelle;| GND | 9 | Masse |;| GND | 9 | ground |
+adff56da28d;absatz;Die verbreiteten Module ZS-042 haben eine Ladeschaltung für einen Akku (LIR2032). Mit einer normalen Batterie CR2032 die Ladeschaltung abklemmen (Diode oder 200-Ω-Widerstand neben dem Batteriehalter auslöten), sonst kann die Batterie auslaufen. LCD und DS3231 können gleichzeitig am selben I²C-Bus hängen (Adressen 0x27/0x3F und 0x68).;The common ZS-042 modules have a charging circuit for a rechargeable cell (LIR2032). With a normal CR2032 battery, disconnect the charging circuit (desolder the diode or the 200 Ω resistor next to the battery holder), otherwise the battery may leak. LCD and DS3231 can share the same I²C bus (addresses 0x27/0x3F and 0x68).
+a2f8086ceeb;bild;Bild 1a: Gehäuse-Zuschnitt der LCD-Variante (110 × 135 × 44 mm), Pi auf der Rückwand;Figure 1a: Cutting layout of the LCD variant (110 × 135 × 44 mm), Pi on the back panel
+ae2c295c1c1;ueberschrift;3.6 Vor dem ersten Einschalten prüfen;3.6 Check before switching on for the first time
+a1e4f9c6c00;liste;RC522 an 3,3 V (Pin 17), nicht an 5 V;RC522 on 3.3 V (pin 17), not on 5 V
+a74f99c32f1;liste;Kein Kabel verrutscht (häufigster Fehler: eine Reihe versetzt);No cable shifted (most common mistake: one row off)
+adc4a5c1026;liste;LEDs richtig herum;LEDs the right way round
+a0774bbf182;liste;DSI-Kabel richtig herum und verriegelt;DSI cable the right way round and latched
+afad195bf19;ueberschrift;4. System konfigurieren;4. Configuring the system
+a9d435e6f65;absatz;"Pi einschalten. Das Display bleibt beim ersten Start eventuell schwarz, bis Abschnitt 4.1 erledigt ist; die Einrichtung geht dann per SSH (oder mit HDMI-Monitor). Zuerst das System aktualisieren:";"Switch on the Pi. The display may stay black at the first start until section 4.1 is done; the setup then continues via SSH (or with an HDMI monitor). First update the system:"
+a0f8cb88b9d;code;sudo apt update && sudo apt full-upgrade -y;sudo apt update && sudo apt full-upgrade -y
+abc8e537cbd;ueberschrift;4.1 Display-Treiber;4.1 Display driver
+a3887808976;absatz;Die Datei `/boot/firmware/config.txt` öffnen:;Open the file `/boot/firmware/config.txt`:
+a1854b23bd7;code;sudo nano /boot/firmware/config.txt;sudo nano /boot/firmware/config.txt
+ad434f72c50;absatz;Am Ende unter `[all]` eintragen (die Zeile `dtoverlay=vc4-kms-v3d` steht meist schon in der Datei, dann nicht doppelt):;"Add at the end under `[all]` (the line `dtoverlay=vc4-kms-v3d` is usually already in the file; then do not add it twice):"
+ac89d6cdacc;code;"dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-7inch";"dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-7inch"
+a94c5826c8a;absatz;"Das ist die Angabe aus dem Waveshare-Wiki für das 4,3""-DSI-Display mit 800 × 480 ([Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS)). Am Pi 5 ist DSI1 der empfohlene Anschluss; nur wenn das Display an DSI0 hängt, lautet die zweite Zeile `dtoverlay=vc4-kms-dsi-7inch,dsi0`. Speichern (Strg+O, Enter, Strg+X) und neu starten: `sudo reboot`. Touch funktioniert danach ohne weiteren Treiber.";"This is the setting from the Waveshare wiki for the 4.3"" DSI display with 800 × 480 ([Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS)). On the Pi 5, DSI1 is the recommended connector; only if the display is connected to DSI0 is the second line `dtoverlay=vc4-kms-dsi-7inch,dsi0`. Save (Ctrl+O, Enter, Ctrl+X) and restart: `sudo reboot`. Touch then works without any further driver."
+aa28ee49f20;absatz;Neuere Waveshare-Modelle mit der Bezeichnung **4.3-DSI-TOUCH-A** (480 × 800, Hochformat) brauchen einen anderen Treiber. Steht diese Bezeichnung auf deinem Display, gilt die [Anleitung für 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) statt der beiden Zeilen oben.;Newer Waveshare models labelled **4.3-DSI-TOUCH-A** (480 × 800, portrait) need a different driver. If your display carries this label, follow the [guide for 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) instead of the two lines above.
+aa766bd4429;ueberschrift;4.2 SPI, Desktop-Autologin und Bildschirmschoner;4.2 SPI, desktop autologin and screen blanking
+a4734924abb;code;"sudo raspi-config nonint do_spi 0          # SPI einschalten (für den RC522)
+sudo raspi-config nonint do_boot_behaviour B4   # Desktop mit automatischer Anmeldung
+sudo raspi-config nonint do_blanking 1     # Bildschirmabschaltung aus";"sudo raspi-config nonint do_spi 0          # enable SPI (for the RC522)
+sudo raspi-config nonint do_boot_behaviour B4   # desktop with automatic login
+sudo raspi-config nonint do_blanking 1     # screen blanking off"
+a6c37354313;absatz;Dasselbe geht interaktiv mit `sudo raspi-config` unter **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** und **Display Options → Screen Blanking → No**. Ohne diese Einstellung geht das Display nach etwa zehn Minuten ohne Berührung aus, und Mitarbeiter sehen beim Stempeln nichts. Danach neu starten.;The same can be done interactively with `sudo raspi-config` under **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** and **Display Options → Screen Blanking → No**. Without this setting the display switches off after about ten minutes without touch, and employees see nothing when clocking. Restart afterwards.
+acfec5d3ed3;absatz;Prüfen, ob SPI aktiv ist:;Check whether SPI is active:
+ad64a94bcda;code;ls /dev/spidev0.*        # erwartet: /dev/spidev0.0  /dev/spidev0.1;ls /dev/spidev0.*        # expected: /dev/spidev0.0  /dev/spidev0.1
+ab037a4f2fe;absatz;Mit LCD 1602 oder DS3231 zusätzlich I²C einschalten und die Geräte suchen:;With LCD 1602 or DS3231, also enable I²C and search for the devices:
+ac34427a926;code;"sudo raspi-config nonint do_i2c 0
+sudo apt install -y i2c-tools
+i2cdetect -y 1          # erwartet: 27 (oder 3f) für das LCD, 68 für die DS3231";"sudo raspi-config nonint do_i2c 0
+sudo apt install -y i2c-tools
+i2cdetect -y 1          # expected: 27 (or 3f) for the LCD, 68 for the DS3231"
+a7554636619;absatz;Beim LCD-Client (Lite, ohne Desktop) entfallen Desktop-Autologin, Bildschirmabschaltung und 4.1/4.3.;On the LCD client (Lite, without desktop), desktop autologin, screen blanking and 4.1/4.3 do not apply.
+a25edb5cf40;ueberschrift;4.3 Bildschirm drehen (nur bei Bedarf);4.3 Rotating the screen (only if needed)
+afbde3784c7;absatz;Steht das Bild nach dem Einbau auf dem Kopf: im Desktop **Menü → Einstellungen → Screen Configuration → Screen → DSI-1 → Orientation** wählen und **Apply**. Unter Bookworm wird der Touch dabei automatisch mitgedreht, wenn im Layout-Editor **Touchscreen** angehakt ist.;If the picture is upside down after mounting: on the desktop choose **Menu → Preferences → Screen Configuration → Screen → DSI-1 → Orientation** and **Apply**. Under Bookworm the touch input is rotated as well if **Touchscreen** is ticked in the layout editor.
+abcdefa3edc;ueberschrift;4.4 Feste Adresse im Netzwerk;4.4 Fixed address in the network
+a0adaeeeb7e;absatz;Damit die Weboberfläche immer unter derselben Adresse erreichbar ist, am einfachsten im Router (z. B. FRITZ!Box: Heimnetz → Netzwerk → Gerät → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“) eine feste Adresse für `tapgrid` vergeben. Alternativ direkt am Pi mit NetworkManager (Adressen an das eigene Netz anpassen):;To make the web interface always reachable at the same address, the easiest way is to assign a fixed address for `tapgrid` in the router (e.g. FRITZ!Box: Home Network → Network → device → “Always assign this network device the same IPv4 address”). Alternatively directly on the Pi with NetworkManager (adapt the addresses to your network):
+a0fc8819dc7;code;"nmcli con show                         # Namen der Verbindung ermitteln, z. B. ""Wired connection 1""
+sudo nmcli con mod ""Wired connection 1"" ipv4.method manual \
+  ipv4.addresses 192.168.178.50/24 ipv4.gateway 192.168.178.1 ipv4.dns 192.168.178.1
+sudo nmcli con up ""Wired connection 1""";"nmcli con show                         # find the name of the connection, e.g. ""Wired connection 1""
+sudo nmcli con mod ""Wired connection 1"" ipv4.method manual \
+  ipv4.addresses 192.168.178.50/24 ipv4.gateway 192.168.178.1 ipv4.dns 192.168.178.1
+sudo nmcli con up ""Wired connection 1"""
+ab72484ffb3;ueberschrift;4.5 Uhrzeit;4.5 Time
+a2b1e5d8ef9;absatz;"Die Buchungen sind nur so genau wie die Uhr des Pi. Mit Netzwerk stellt der Pi die Zeit automatisch über das Internet; kontrollieren mit:";"Entries are only as accurate as the clock of the Pi. With a network connection the Pi sets the time automatically via the internet; check with:"
+a40330f47f4;code;timedatectl          # erwartet: Time zone: Europe/Berlin, System clock synchronized: yes;timedatectl          # expected: your time zone, System clock synchronized: yes
+a41cd1cb9bf;absatz;Ein Raspberry Pi 4 hat keine eigene Uhr mit Batterie. Startet er ohne Internet, stimmt die Zeit nicht, und alle Buchungen bis zur Synchronisation wären falsch. Deshalb bekommt der Server die DS3231 (4.6) und gibt seine Zeit an die Terminals weiter (4.7).;A Raspberry Pi 4 has no clock with a battery of its own. If it starts without internet, the time is wrong, and all entries until synchronisation would be wrong. That is why the server gets the DS3231 (4.6) and passes its time on to the terminals (4.7).
+a30911b99bf;ueberschrift;4.6 Server: DS3231 einrichten und Zeitquelle für die Terminals;4.6 Server: setting up the DS3231 and time source for the terminals
+ad801fac2d3;absatz;In `/boot/firmware/config.txt` unter `[all]` ergänzen und neu starten:;Add to `/boot/firmware/config.txt` under `[all]` and restart:
+af781c520cf;code;dtoverlay=i2c-rtc,ds3231;dtoverlay=i2c-rtc,ds3231
+a266ea59353;absatz;Danach steht bei `i2cdetect -y 1` an Adresse 68 „UU“ (vom Treiber belegt). Die Ersatzuhr von Raspberry Pi OS entfernen und die Uhr beim Start auslesen lassen:;Afterwards `i2cdetect -y 1` shows “UU” at address 68 (used by the driver). Remove the substitute clock of Raspberry Pi OS and let the clock be read at startup:
+ad83449cc1d;code;"sudo apt purge -y fake-hwclock
+sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # Block 'if [ -e /run/systemd/system ]' auskommentieren
+sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
+sudo hwclock -r        # prüfen";"sudo apt purge -y fake-hwclock
+sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # comment out the block 'if [ -e /run/systemd/system ]'
+sudo hwclock -w        # write the current (internet) time to the RTC
+sudo hwclock -r        # check"
+a3e17d3d8d5;absatz;chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt:;chrony sets the time from the internet, writes it to the RTC regularly and passes it on to the terminals in the network, even if the internet fails:
+ac0c0edf865;code;"sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc tracking       # Leap status: Normal";"sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc tracking       # Leap status: Normal"
+a5b50355b5f;absatz;In `chrony-server.conf` die `allow`-Zeilen auf das eigene Netz begrenzen, z. B. `allow 192.168.178.0/24`.;In `chrony-server.conf` restrict the `allow` lines to your own network, e.g. `allow 192.168.178.0/24`.
+a6a1f47754a;ueberschrift;4.7 Client: Uhrzeit vom Server;4.7 Client: time from the server
+a17a9233346;code;"sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc sources        # Zeile mit ^* zeigt auf den Server";"sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc sources        # the line with ^* points to the server"
+a06587985e5;absatz;"In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige.";"`chrony-client.conf` contains `tapgrid.local`; adapt it for another name or a fixed IP. Live entries are recorded by the server with its own time anyway; the client's clock only matters for entries it buffers during a network failure, and for the display."
+ae2c20e401a;ueberschrift;5. Software installieren;5. Installing the software
+a6cb035d11b;ueberschrift;5.1 Pakete;5.1 Packages
+a65486681c0;absatz;Alle benötigten Bibliotheken kommen aus den Raspberry-Pi-OS-Paketquellen, `pip` ist nicht nötig:;"All required libraries come from the Raspberry Pi OS package sources; `pip` is not needed:"
+af4201c7263;code;"# Server (Pi oder VM)
+sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
+                    nginx chrony sqlite3 unzip
+# Server zusätzlich, wenn er selbst ein Terminal ist
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# Client mit Touch-Display
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
+# Client mit LCD 1602 (Lite)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus chrony unzip";"# Server (Pi or VM)
+sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
+                    nginx chrony sqlite3 unzip
+# Server in addition, if it is a terminal itself
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# Client with touch display
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
+# Client with LCD 1602 (Lite)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus chrony unzip"
+af6461ad223;ueberschrift;5.2 Projekt auf den Pi kopieren;5.2 Copying the project to the Pi
+a0f3a12e682;absatz;Das Projekt liegt öffentlich auf GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). Auf dem Pi (bzw. in der VM):;The project is publicly available on GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). On the Pi (or in the VM):
+aad1cad140c;code;"sudo apt install -y git
+cd ~
+git clone https://github.com/franzhefekranz/tapGrid.git tapgrid      # ergibt /home/pi/tapgrid";"sudo apt install -y git
+cd ~
+git clone https://github.com/franzhefekranz/tapGrid.git tapgrid      # results in /home/pi/tapgrid"
+a667512ed2f;absatz;Ohne Internet am Pi: auf dem PC unter GitHub **Code → Download ZIP**, per WinSCP oder USB-Stick auf den Pi kopieren und dort nach `/home/pi/tapgrid` entpacken. Dann:;Without internet on the Pi: on the PC choose **Code → Download ZIP** on GitHub, copy it to the Pi with WinSCP or a USB stick and unpack it to `/home/pi/tapgrid`. Then:
+ae96f833c31;code;"cd ~/tapgrid
+mkdir -p daten
+cp config.example.ini config.ini";"cd ~/tapgrid
+mkdir -p daten
+cp config.example.ini config.ini"
+a5f5162bf04;ueberschrift;5.3 config.ini anpassen;5.3 Adapting config.ini
+a196975021c;code;nano config.ini;nano config.ini
+a93bb0e65ee;tabelle;| Abschnitt | Schlüssel | Wert | Bedeutung |;| Section | Key | Value | Meaning |
+a1129f3d28f;tabelle;"| allgemein | datenbank | `/home/pi/tapgrid/daten/tapgrid.db` | Speicherort der Daten; bei anderem Benutzernamen anpassen |";"| allgemein | datenbank | `/home/pi/tapgrid/daten/tapgrid.db` | location of the data; adapt for another username |"
+a4669262d89;tabelle;| terminal | name | z. B. `Eingang` | erscheint am Terminal und im Buchungsprotokoll |;| terminal | name | e.g. `Eingang` | appears on the terminal and in the entry log |
+a2166b0fd0b;tabelle;| terminal | leser | `rc522` | `tastatur` für USB-Leser, die wie eine Tastatur tippen |;| terminal | leser | `rc522` | `tastatur` for USB readers that type like a keyboard |
+a53cb64927b;tabelle;| terminal | sperrzeit\_sekunden | `60` | gleiche Karte so lange nicht erneut buchen |;| terminal | sperrzeit\_sekunden | `60` | do not record the same card again within this time |
+a56248c7f83;tabelle;"| terminal | sprache | leer | Sprache des Terminals (`de`, `en` …); leer = Standardsprache des Servers (Kapitel 11) |";"| terminal | sprache | empty | language of the terminal (`de`, `en` …); empty = default language of the server (chapter 11) |"
+a1106caa555;tabelle;| web | port | `8080` | Port der Weboberfläche |;| web | port | `8080` | port of the web interface |
+add98cc0f9f;tabelle;| web | session\_minuten | `30` | automatische Abmeldung |;| web | session\_minuten | `30` | automatic logout |
+a988ddd5f57;tabelle;| hardware | rst\_gpio, summer\_gpio, led\_gruen\_gpio, led\_rot\_gpio | `25`, `18`, `23`, `24` | nur ändern, wenn anders verdrahtet |;| hardware | rst\_gpio, summer\_gpio, led\_gruen\_gpio, led\_rot\_gpio | `25`, `18`, `23`, `24` | only change if wired differently |
+a0121c644fc;absatz;Zusätzliche Schlüssel für Server und Clients:;Additional keys for server and clients:
+a8173195f2a;tabelle;| Abschnitt | Schlüssel | Server | Client |;| Section | Key | Server | Client |
+a8b55189a61;tabelle;| allgemein | modus | `server` | `client` |;| allgemein | modus | `server` | `client` |
+ae7214ff47d;tabelle;| client | server\_url, token, ca\_datei | – | aus der Weboberfläche (5.6) |;| client | server\_url, token, ca\_datei | – | from the web interface (5.6) |
+a7c7110ef78;tabelle;| terminal | anzeige | `dsi`, falls der Server ein Terminal ist | `dsi` (Touch) oder `lcd1602` |;| terminal | anzeige | `dsi`, if the server is a terminal | `dsi` (touch) or `lcd1602` |
+a2c8ce87339;tabelle;"| terminal | lcd, lcd\_adresse | – | `lcd = ja` für LCD zusätzlich zum Touch-Display; Adresse aus `i2cdetect` |";"| terminal | lcd, lcd\_adresse | – | `lcd = ja` for an LCD in addition to the touch display; address from `i2cdetect` |"
+ac618d6eab6;tabelle;| web | https | `ja` (hinter nginx) | – |;| web | https | `ja` (behind nginx) | – |
+a06f6abd83d;tabelle;| spiegel | aktiv, typ, … | optional (5.7) | – |;| spiegel | aktiv, typ, … | optional (5.7) | – |
+a80bfe1ca96;absatz;Auf den Clients bleibt der Abschnitt `[allgemein] datenbank` unbenutzt: Clients haben keine Datenbank.;On the clients the `[allgemein] datenbank` key stays unused: clients have no database.
+a0034e1260d;ueberschrift;5.4 Datenbank und ersten Administrator anlegen;5.4 Creating the database and the first administrator
+aaed1a1622c;code;python3 tools/init_db.py;python3 tools/init_db.py
+a213293e372;absatz;Das Skript fragt nach Benutzername (Vorgabe `admin`) und Passwort (mindestens 8 Zeichen). Mit diesem Konto meldet sich der Administrator später in der Weboberfläche an und legt dort Firma, Bundesland und die Mitarbeiter an. Den Schalter `--demo` hier **nicht** verwenden, er legt erfundene Testdaten an.;"The script asks for a username (default `admin`) and a password (at least 8 characters). The administrator later logs in to the web interface with this account and enters the company, federal state and employees there. Do **not** use the `--demo` switch here; it creates fictitious test data."
+af2bb49f949;absatz;Dieser Schritt nur auf dem **Server**.;This step only on the **server**.
+a3c73262161;ueberschrift;5.5 HTTPS einrichten (Server);5.5 Setting up HTTPS (server)
+aa319288f46;absatz;"Die Weboberfläche und die Terminals verbinden sich nur verschlüsselt. Das Skript erzeugt eine eigene Zertifizierungsstelle (CA) und damit ein Zertifikat für den Server; nginx nimmt die Verbindungen an Port 443 an und leitet sie an die Anwendung weiter, die nur noch lokal lauscht.";"The web interface and the terminals only connect encrypted. The script creates your own certificate authority (CA) and with it a certificate for the server; nginx accepts the connections on port 443 and forwards them to the application, which now only listens locally."
+aaa1d3bf4ac;code;"cd ~/tapgrid
+sudo sh tools/zertifikat.sh tapgrid 192.168.178.50     # Hostname und feste IP des Servers
+sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
+sudo ln -sf /etc/nginx/sites-available/tapgrid /etc/nginx/sites-enabled/tapgrid
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx";"cd ~/tapgrid
+sudo sh tools/zertifikat.sh tapgrid 192.168.178.50     # hostname and fixed IP of the server
+sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
+sudo ln -sf /etc/nginx/sites-available/tapgrid /etc/nginx/sites-enabled/tapgrid
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx"
+a1cf4b55e16;absatz;"Das Server-Zertifikat gilt 825 Tage, die CA 10 Jahre. Zum Verlängern das Skript einfach erneut ausführen und nginx neu laden; Clients und PCs müssen nichts ändern.";"The server certificate is valid for 825 days, the CA for 10 years. To renew, simply run the script again and reload nginx; clients and PCs do not need to change anything."
+a83dbc25511;absatz;"Damit Browser keine Warnung zeigen, die Datei `/etc/tapgrid/tls/ca.crt` auf jedem Büro-PC als vertrauenswürdige Stammzertifizierungsstelle importieren (Windows: Doppelklick → Zertifikat installieren → Lokaler Computer → „Vertrauenswürdige Stammzertifizierungsstellen“; Firefox: Einstellungen → Zertifikate → Importieren). Die Datei `ca.key` bleibt auf dem Server und wird nie weitergegeben.";"So that browsers show no warning, import the file `/etc/tapgrid/tls/ca.crt` on every office PC as a trusted root certification authority (Windows: double-click → Install certificate → Local machine → “Trusted Root Certification Authorities”; Firefox: Settings → Certificates → Import). The file `ca.key` stays on the server and is never passed on."
+a345a9d7194;ueberschrift;5.6 Client beim Server anmelden;5.6 Registering a client with the server
+a8a3443a139;liste;Auf dem Server in der Weboberfläche als Administrator **Terminals** öffnen, Namen eingeben (z. B. „Werkstatt“), **Anlegen**.;On the server, open **Terminals** in the web interface as administrator, enter a name (e.g. “Workshop”), **Create**.
+aeb59fc0306;liste;Die angezeigten Zeilen (Serveradresse und Token) kopieren. Das Token erscheint nur einmal.;Copy the lines shown (server address and token). The token is shown only once.
+aa3c70a096c;liste;Auf dem Client in `config.ini` eintragen und die CA vom Server holen:;Enter them in `config.ini` on the client and fetch the CA from the server:
+aac1a1ea730;code;"cd ~/tapgrid
+scp pi@tapgrid.local:/etc/tapgrid/tls/ca.crt ca.crt
+nano config.ini";"cd ~/tapgrid
+scp pi@tapgrid.local:/etc/tapgrid/tls/ca.crt ca.crt
+nano config.ini"
+ab33f8d7f2a;code;"[allgemein]
+modus = client
+
+[client]
+server_url = https://tapgrid.local
+token = <Token aus der Weboberfläche>
+ca_datei = /home/pi/tapgrid/ca.crt
+
+[terminal]
+name = Werkstatt
+anzeige = lcd1602        # oder dsi";"[allgemein]
+modus = client
+
+[client]
+server_url = https://tapgrid.local
+token = <token from the web interface>
+ca_datei = /home/pi/tapgrid/ca.crt
+
+[terminal]
+name = Workshop
+anzeige = lcd1602        # or dsi"
+a1f744a6d53;absatz;Verbindung testen (erwartet: die Antwort mit dem Terminalnamen):;Test the connection (expected: the response with the terminal name):
+a5768aaf869;code;"curl --cacert ca.crt -H ""Authorization: Bearer <Token>"" https://tapgrid.local/api/v1/ping";"curl --cacert ca.crt -H ""Authorization: Bearer <token>"" https://tapgrid.local/api/v1/ping"
+a2f8d7b0a0c;ueberschrift;5.7 Optional: Spiegelung in eine externe Datenbank (Server);5.7 Optional: mirroring to an external database (server)
+a4458df9202;absatz;Der Server arbeitet weiter mit seiner lokalen Datenbank. Der Dienst `tapgrid-spiegel` überträgt jede Änderung in etwa einer Sekunde in eine externe Datenbank, zum Auswerten oder als laufende Sicherung. Änderungen werden in SQLite protokolliert, auch wenn das Ziel gerade nicht erreichbar ist, und später nachgeholt. Passwort-Hashes, Terminal-Token und der Sitzungsschlüssel werden nicht übertragen. In der externen Datenbank geänderte Werte fließen nicht zurück.;The server continues to work with its local database. The `tapgrid-spiegel` service transfers every change to an external database within about one second, for analysis or as a running backup. Changes are logged in SQLite even if the target is currently unreachable and are transferred later. Password hashes, terminal tokens and the session key are not transferred. Values changed in the external database do not flow back.
+a552001f6cb;absatz;PostgreSQL vorbereiten (auf dem Datenbankserver):;Preparing PostgreSQL (on the database server):
+aeb82711a5f;code;"sudo -u postgres psql -c ""CREATE USER tapgrid_spiegel PASSWORD 'geheim';""
+sudo -u postgres psql -c ""CREATE DATABASE tapgrid OWNER tapgrid_spiegel;""";"sudo -u postgres psql -c ""CREATE USER tapgrid_spiegel PASSWORD 'geheim';""
+sudo -u postgres psql -c ""CREATE DATABASE tapgrid OWNER tapgrid_spiegel;"""
+a50fbabbbdf;absatz;"Für MariaDB entsprechend `CREATE DATABASE tapgrid; CREATE USER 'tapgrid_spiegel'@'%' IDENTIFIED BY 'geheim'; GRANT ALL ON tapgrid.* TO 'tapgrid_spiegel'@'%';`. Die Tabellen legt der Dienst selbst an.";"For MariaDB accordingly `CREATE DATABASE tapgrid; CREATE USER 'tapgrid_spiegel'@'%' IDENTIFIED BY 'geheim'; GRANT ALL ON tapgrid.* TO 'tapgrid_spiegel'@'%';`. The service creates the tables itself."
+a14544b6c12;absatz;Auf dem tapGrid-Server:;On the tapGrid server:
+a8e5ff3f3f4;code;"sudo apt install -y python3-psycopg2      # für MariaDB: python3-pymysql
+nano ~/tapgrid/config.ini           # Abschnitt [spiegel]: aktiv = ja, typ, host, benutzer, passwort
+python3 -m zeit.spiegel --voll            # Erstübertragung, zeigt die Zahl der Datensätze
+python3 -m zeit.spiegel --status";"sudo apt install -y python3-psycopg2      # for MariaDB: python3-pymysql
+nano ~/tapgrid/config.ini           # section [spiegel]: aktiv = ja, typ, host, benutzer, passwort
+python3 -m zeit.spiegel --voll            # initial transfer, shows the number of records
+python3 -m zeit.spiegel --status"
+a68ee7e05f3;absatz;"Als Ziel geht auch eine SQLite-Datei auf einem eingehängten NAS-Laufwerk (`typ = sqlite`, `datei = /mnt/nas/tapgrid_spiegel.db`). Getestet ist die Spiegelung mit PostgreSQL 16 und SQLite; MariaDB ist umgesetzt, aber noch nicht gegen einen echten Server geprüft.";"An SQLite file on a mounted NAS drive also works as a target (`typ = sqlite`, `datei = /mnt/nas/tapgrid_spiegel.db`). Mirroring has been tested with PostgreSQL 16 and SQLite; MariaDB is implemented but not yet tested against a real server."
+a1b6e116b82;ueberschrift;6. Testen;6. Testing
+a43ea389595;absatz;Alle Befehle im Ordner `~/tapgrid` ausführen.;Run all commands in the `~/tapgrid` folder.
+afc1ed5a8ff;ueberschrift;6.1 RFID-Leser;6.1 RFID reader
+a9b8d0077f4;code;python3 -m zeit.rfid_mfrc522;python3 -m zeit.rfid_mfrc522
+afc183370d6;absatz;"Erwartet: `RC522 Version: 0x92 – Karte vorhalten`. Originale Chips melden 0x91 oder 0x92, Nachbauten oft 0x12, 0x88 oder 0xB2; das funktioniert ebenfalls. Beim Vorhalten einer Karte erscheint `UID: 04A1B2C3` o. ä. **Diese UIDs notieren**, falls du Karten vorab zuordnen willst. Beenden mit Strg+C.";"Expected: `RC522 Version: 0x92 – Karte vorhalten`. Original chips report 0x91 or 0x92, clones often 0x12, 0x88 or 0xB2; these work too. When you hold a card, `UID: 04A1B2C3` or similar appears. **Note these UIDs** if you want to assign cards in advance. Quit with Ctrl+C."
+a1ff0ef38f8;tabelle;| Ausgabe | Ursache |;| Output | Cause |
+a512039a4e0;tabelle;| `RC522 antwortet nicht (VersionReg=0x00)` oder `0xFF` | Verdrahtung (meist MISO/MOSI vertauscht oder 3,3 V fehlt) |;| `RC522 antwortet nicht (VersionReg=0x00)` or `0xFF` | wiring (usually MISO/MOSI swapped or 3.3 V missing) |
+a9aa667fdcb;tabelle;| `No such file or directory: /dev/spidev0.0` | SPI nicht aktiviert (4.2) oder kein Neustart |;| `No such file or directory: /dev/spidev0.0` | SPI not enabled (4.2) or no restart |
+aa1d4924795;tabelle;| Version ok, aber keine UID | Karte ist kein 13,56-MHz-Typ (z. B. 125-kHz-Karte) oder zu weit entfernt |;| Version ok, but no UID | the card is not a 13.56 MHz type (e.g. 125 kHz card) or too far away |
+a9ba5949f37;ueberschrift;6.2 Terminal;6.2 Terminal
+a6c154e1f0b;absatz;Im Terminalfenster **auf dem Desktop des Pi** (nicht per SSH) starten:;Start it in a terminal window **on the desktop of the Pi** (not via SSH):
+a3a61374813;code;"cd ~/tapgrid
+python3 -m terminal.terminal";"cd ~/tapgrid
+python3 -m terminal.terminal"
+ad60e408862;absatz;Das Terminal startet im Vollbild mit Uhr und dem Hinweis „Bitte Karte vorhalten“. Unten steht „RFID-Leser bereit“. Eine noch nicht zugeordnete Karte vorhalten: Der Bildschirm wird rot („Karte unbekannt“), die rote LED leuchtet, der Summer gibt einen langen Ton. Beenden: 5× schnell oben links tippen oder Strg+Q.;The terminal starts in full screen with a clock and the hint “Please hold your card here”. At the bottom it says “RFID reader ready”. Hold a card that is not yet assigned: the screen turns red (“Unknown card”), the red LED lights up and the buzzer gives a long tone. To quit: tap the top left 5× quickly or press Ctrl+Q.
+ad02abea6fd;bild;Bild 2: Terminal nach dem Start;Figure 2: Terminal after starting
+ab4da42b3af;absatz;**LCD-Client:** statt des Touch-Terminals `python3 -m terminal.headless` starten (geht auch per SSH). Das Display zeigt „tapGrid startet“, dann Datum, Uhrzeit und „Karte vorhalten“. Bleibt es leer oder zeigt nur Kästchen: Kontrast am Potentiometer drehen und `lcd_adresse` prüfen. Steht in Zeile 2 „! Server offline“, stimmen Adresse, Token oder `ca.crt` nicht (Meldung in der Konsole). Beenden mit Strg+C.;**LCD client:** instead of the touch terminal start `python3 -m terminal.headless` (also works via SSH). The display shows “tapGrid starting”, then date, time and “Hold card here”. If it stays empty or shows only boxes: turn the contrast potentiometer and check `lcd_adresse`. If line 2 says “! Server offline”, the address, token or `ca.crt` is wrong (message in the console). Quit with Ctrl+C.
+a7fea812b02;ueberschrift;6.3 Weboberfläche;6.3 Web interface
+a2d45d37175;code;"# auf dem Server: Anwendung im Vordergrund starten (nginx läuft bereits, 5.5)
+cd ~/tapgrid && python3 -m waitress --listen=127.0.0.1:8080 web.app:app";"# on the server: start the application in the foreground (nginx is already running, 5.5)
+cd ~/tapgrid && python3 -m waitress --listen=127.0.0.1:8080 web.app:app"
+a1f1331be0e;absatz;Im Browser am PC `https://tapgrid.local` (oder die IP-Adresse) öffnen und mit dem Admin-Konto anmelden. Dann in dieser Reihenfolge:;Open `https://tapgrid.local` (or the IP address) in the browser on the PC and log in with the admin account. Then in this order:
+a589dcaa30b;liste;**Einstellungen**: Firmenname, Bundesland und Standardsprache eintragen, speichern.;**Settings**: enter company name, federal state and default language, save.
+a2db34f9dd0;liste;**Mitarbeiter → + Neuer Mitarbeiter**: sich selbst als Test anlegen.;**Employees → + New employee**: create yourself as a test.
+a0eafee321e;liste;**Karten**: die in 6.2 gelesene unbekannte Karte dem Testmitarbeiter zuordnen.;**Cards**: assign the unknown card read in 6.2 to the test employee.
+a1c81e59cd2;liste;Terminal erneut starten, Karte vorhalten: grün „KOMMEN“.;Start the terminal again, hold the card: green “CLOCK IN”.
+aa8032c7768;liste;In der Weboberfläche unter **Meine Zeiten** des Testmitarbeiters die Buchung prüfen.;Check the entry in the web interface under **My times** of the test employee.
+a4f671210e3;absatz;"Beide Programme danach mit Strg+C bzw. Strg+Q beenden; den Dauerbetrieb übernimmt der Autostart.";"Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanent operation."
+a7117fdbaa6;ueberschrift;7. Autostart einrichten;7. Setting up autostart
+ade6cc19da0;absatz;Nach diesem Schritt startet beides nach jedem Einschalten von selbst: die Weboberfläche als Systemdienst und das Terminal nach der automatischen Desktop-Anmeldung.;After this step both start by themselves after every power-on: the web interface as a system service and the terminal after the automatic desktop login.
+aa8edf66c47;ueberschrift;7.1 Weboberfläche als Dienst;7.1 Web interface as a service
+a67b3d080be;code;"sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-web
+systemctl status tapgrid-web        # erwartet: active (running)";"sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-web
+systemctl status tapgrid-web        # expected: active (running)"
+a72cf673761;absatz;Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet nach einem Absturz nach 3 Sekunden neu. Fehlermeldungen ansehen: `journalctl -u tapgrid-web -n 50`.;For a username other than `pi`, adapt `User=` and `WorkingDirectory=` in the file first. After a crash the service restarts after 3 seconds. Show error messages: `journalctl -u tapgrid-web -n 50`.
+a5cd233aa52;ueberschrift;7.2 Terminal nach dem Login;7.2 Terminal after login
+a7c7dcd21eb;absatz;Zuerst ein Startskript anlegen, das das Terminal nach einem Absturz neu startet:;First create a start script that restarts the terminal after a crash:
+af06462b829;code;"cat > ~/tapgrid/start_terminal.sh <<'EOF'
+#!/bin/sh
+cd /home/pi/tapgrid
+sleep 5
+while true; do
+  python3 -m terminal.terminal >> daten/terminal.log 2>&1
+  sleep 3
+done
+EOF
+chmod +x ~/tapgrid/start_terminal.sh";"cat > ~/tapgrid/start_terminal.sh <<'EOF'
+#!/bin/sh
+cd /home/pi/tapgrid
+sleep 5
+while true; do
+  python3 -m terminal.terminal >> daten/terminal.log 2>&1
+  sleep 3
+done
+EOF
+chmod +x ~/tapgrid/start_terminal.sh"
+a33a7bafe36;absatz;Dann den Autostart-Eintrag anlegen:;Then create the autostart entry:
+ae55d876d60;code;"mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=tapGrid Terminal
+Exec=/home/pi/tapgrid/start_terminal.sh
+EOF
+sudo reboot";"mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=tapGrid Terminal
+Exec=/home/pi/tapgrid/start_terminal.sh
+EOF
+sudo reboot"
+aa907e736b4;absatz;Nach dem Neustart erscheint das Terminal im Vollbild. Startet es nicht, nutzt die Installation den labwc-Autostart. Dann so einrichten (die erste Zeile übernimmt die Standardeinträge des Desktops, damit Taskleiste und Hintergrund erhalten bleiben):;After the restart the terminal appears in full screen. If it does not start, the installation uses the labwc autostart. Then set it up like this (the first line takes over the desktop's default entries so that the taskbar and background are kept):
+adc41f9e5e2;code;"mkdir -p ~/.config/labwc
+[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
+echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart";"mkdir -p ~/.config/labwc
+[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
+echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart"
+a4dca3e7518;absatz;Der Ort `~/.config/labwc/autostart` ist laut [Arch-Wiki zu labwc](https://wiki.archlinux.org/title/Labwc) der vorgesehene Platz für Programme, die mit dem Desktop starten sollen.;According to the [Arch wiki on labwc](https://wiki.archlinux.org/title/Labwc), `~/.config/labwc/autostart` is the intended place for programs that should start with the desktop.
+af3491e5d7b;ueberschrift;7.3 Wartung am Terminal;7.3 Maintenance on the terminal
+aa7dfe44790;absatz;Wegen der Neustart-Schleife öffnet sich das Terminal nach dem Beenden (5× oben links tippen) nach 3 Sekunden wieder. Für Wartung per SSH stoppen:;Because of the restart loop, the terminal opens again 3 seconds after being closed (tap the top left 5×). For maintenance via SSH, stop it:
+ae85d23f621;code;"pkill -f start_terminal.sh; pkill -f terminal.terminal";"pkill -f start_terminal.sh; pkill -f terminal.terminal"
+ad73b93cc65;absatz;Nach der Wartung `sudo reboot` oder das Skript wieder starten. Das Protokoll des Terminals steht in `~/tapgrid/daten/terminal.log`.;After maintenance run `sudo reboot` or start the script again. The terminal's log is in `~/tapgrid/daten/terminal.log`.
+a0633941ba1;ueberschrift;7.4 LCD-Client: Terminal als Dienst;7.4 LCD client: terminal as a service
+aa2a385fc62;code;"sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal-lcd
+journalctl -u tapgrid-terminal-lcd -f        # Meldungen live ansehen";"sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal-lcd
+journalctl -u tapgrid-terminal-lcd -f        # watch messages live"
+a4a68f24de4;absatz;Der Dienst startet nach einem Absturz von selbst neu und schreibt keine Protokolldateien auf die SD-Karte.;The service restarts by itself after a crash and writes no log files to the SD card.
+a301922e05c;ueberschrift;7.5 Server: Spiegel-Dienst (nur mit 5.7);7.5 Server: mirror service (only with 5.7)
+ad83a906fb6;code;"sudo cp ~/tapgrid/systemd/tapgrid-spiegel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-spiegel";"sudo cp ~/tapgrid/systemd/tapgrid-spiegel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-spiegel"
+a5bd0db244d;absatz;Der Zustand steht in der Weboberfläche unter **Einstellungen → Spiegelung in externe Datenbank**: grün „Synchron“ mit Rückstand 0, rot mit Fehlermeldung, wenn das Ziel nicht erreichbar ist. Spiegelung abschalten: `python3 -m zeit.spiegel --aus` und den Dienst deaktivieren.;The state is shown in the web interface under **Settings → Mirroring to an external database**: green “In sync” with backlog 0, red with an error message if the target is unreachable. To switch off mirroring: `python3 -m zeit.spiegel --aus` and disable the service.
+a72bfc59ab9;ueberschrift;7.6 Client: SD-Karte schreibschützen;7.6 Client: write-protecting the SD card
+aa5e22d82fa;absatz;"Wenn der Client fertig eingerichtet und getestet ist, das Overlay-Dateisystem einschalten. Danach schreibt der Pi nichts mehr auf die SD-Karte; alle Änderungen landen im Arbeitsspeicher und sind nach einem Neustart weg. Stromausfälle können die Karte dann nicht mehr beschädigen.";"When the client is completely set up and tested, switch on the overlay file system. After that the Pi no longer writes to the SD card; all changes go to RAM and are gone after a restart. Power failures can then no longer damage the card."
+a7efc395d5b;code;"sudo raspi-config     # Performance Options → Overlay File System → Ja, Boot-Partition schreibgeschützt → Ja
+sudo reboot";"sudo raspi-config     # Performance Options → Overlay File System → Yes, boot partition write-protected → Yes
+sudo reboot"
+a4d01aa68fd;absatz;"Prüfen: `findmnt /` zeigt danach `overlay`. Der Offline-Puffer liegt ohnehin nur im Arbeitsspeicher (`/dev/shm`); Buchungen während eines Netzausfalls gehen also bei einem Stromausfall des Clients verloren.";"Check: `findmnt /` then shows `overlay`. The offline buffer is in RAM anyway (`/dev/shm`); entries made during a network failure are therefore lost if the client loses power."
+a5a7af8a41f;absatz;Änderungen später (Updates, neues Token, andere Serveradresse): Overlay im selben Menü ausschalten, neu starten, ändern, Overlay wieder einschalten, neu starten.;Changes later (updates, new token, other server address): switch off the overlay in the same menu, restart, make the change, switch the overlay on again, restart.
+a499347e50e;ueberschrift;8. Betrieb;8. Operation
+af5737a1c19;ueberschrift;8.1 Automatische Datensicherung;8.1 Automatic backup
+a1880447c67;absatz;Nur auf dem Server. Zusätzlich zum Backup-Knopf in der Weboberfläche (und zur Spiegelung, falls eingerichtet) sichert ein nächtlicher Auftrag die Datenbank und hält 30 Tage vor:;Only on the server. In addition to the backup button in the web interface (and mirroring, if set up), a nightly job backs up the database and keeps 30 days:
+af5efe68285;code;"mkdir -p ~/tapgrid/daten/backup
+crontab -e";"mkdir -p ~/tapgrid/daten/backup
+crontab -e"
+af6f6a79fab;absatz;Am Ende eintragen (eine Zeile):;Add at the end (one line):
+aa7209175cb;code;"15 2 * * * sqlite3 /home/pi/tapgrid/daten/tapgrid.db "".backup '/home/pi/tapgrid/daten/backup/z_$(date +\%F).db'"" && find /home/pi/tapgrid/daten/backup -name 'z_*.db' -mtime +30 -delete";"15 2 * * * sqlite3 /home/pi/tapgrid/daten/tapgrid.db "".backup '/home/pi/tapgrid/daten/backup/z_$(date +\%F).db'"" && find /home/pi/tapgrid/daten/backup -name 'z_*.db' -mtime +30 -delete"
+a17fc70b655;absatz;Diese Sicherung liegt auf derselben Karte wie die Daten. Mindestens einmal pro Woche eine Kopie außerhalb des Pi ablegen (Backup-Knopf, NAS oder USB-Stick).;This backup is on the same drive as the data. At least once a week, keep a copy outside the Pi (backup button, NAS or USB stick).
+a116404545b;ueberschrift;8.2 Updates;8.2 Updates
+ae4cf59a845;absatz;Einmal im Monat außerhalb der Arbeitszeit:;Once a month outside working hours:
+a009ea36f37;code;sudo apt update && sudo apt full-upgrade -y && sudo reboot;sudo apt update && sudo apt full-upgrade -y && sudo reboot
+a85a8e65279;absatz;Neue Versionen von tapGrid: Ordner `tapgrid` mit der neuen Version überschreiben, dabei `config.ini` und den Ordner `daten` behalten, dann `sudo systemctl restart tapgrid-web` und Neustart.;New versions of tapGrid: overwrite the `tapgrid` folder with the new version, keeping `config.ini` and the `daten` folder, then `sudo systemctl restart tapgrid-web` and restart.
+a3280d65104;ueberschrift;8.3 Zugriff absichern;8.3 Securing access
+abd6a90d7d9;absatz;"Weboberfläche und Terminals sind per HTTPS verschlüsselt (5.5), die Clients prüfen das Zertifikat des Servers gegen die eigene CA. Den Port 443 trotzdem nie im Router ins Internet freigeben; für Zugriff von außen ein VPN verwenden (z. B. FRITZ!Box-VPN oder WireGuard). Ein verlorenes oder gestohlenes Terminal unter **Terminals** sofort sperren.";"The web interface and terminals are encrypted via HTTPS (5.5); the clients check the server certificate against your own CA. Still, never open port 443 to the internet in the router; for access from outside use a VPN (e.g. FRITZ!Box VPN or WireGuard). Block a lost or stolen terminal immediately under **Terminals**."
+ae36959507a;absatz;SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung per Schlüssel statt Passwort.;Protect SSH access: a secure password for `pi`, and if possible key-based login instead of a password.
+ae46c0fc3ff;ueberschrift;8.4 Ins Gehäuse einbauen;8.4 Mounting in the enclosure
+ac6854a08f8;bild;Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren, Logo in seinen Grautönen);Figure 3: Cutting layout of the enclosure (red = cut, blue = engrave, logo in its original grey tones)
+a248642e6d2;liste;"Displayrahmen hinter die Front leimen, sodass die sichtbare Fläche des Displays mittig im Fenster sitzt; Display einlegen.";"Glue the display frame behind the front so that the visible area of the display sits centred in the window; insert the display."
+a0e3328b074;liste;RFID-Rahmen hinter das gravierte Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen und mit Heißkleber oder Klebepad fixieren.;Glue the RFID frame behind the engraved card symbol, insert the RC522 with the antenna facing forward and fix it with hot glue or an adhesive pad.
+a3d46397ed0;liste;LEDs von innen in die Löcher der Front drücken (grün links bei „OK“, rot rechts bei „FEHLER“).;Press the LEDs into the holes in the front from the inside (green on the left at “OK”, red on the right at “FEHLER”).
+a07d52ee8e8;liste;"Seiten, Deckel und Boden einstecken; Deckel und Boden haben die Lüftungslöcher.";"Insert sides, lid and bottom; lid and bottom have the ventilation holes."
+aa69ddf7f62;liste;Netzteil- und ggf. Netzwerkkabel durch den Durchlass in der Rückwand führen, Rückwand über die Langlöcher an die Abstandsbolzen schrauben und aufstecken.;Pass the power cable and, if used, the network cable through the passage in the back panel, screw the back panel to the standoffs via the slots and fit it.
+a23883fd6b9;liste;Zwei Schrauben im Abstand von 80 mm waagerecht in die Wand setzen (Kopf ca. 3 mm vorstehen lassen), Gehäuse mit den Schlüssellöchern einhängen und nach unten ziehen.;Put two screws horizontally into the wall 80 mm apart (let the heads stick out about 3 mm), hang the enclosure on the keyholes and pull it down.
+ae72c3ad68a;absatz;Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter Sonne und nicht über einem Heizkörper.;Mounting height: card symbol about 110–130 cm above the floor, not in direct sunlight and not above a radiator.
+a4db1846106;absatz;**LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt mit Abstandsbolzen auf der Rückwand (Langlöcher), RFID-Rahmen und LEDs wie oben.;"**LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi sits on the back panel with standoffs (slots); RFID frame and LEDs as above."
+ab575d97882;ueberschrift;8.5 Abnahme-Checkliste;8.5 Acceptance checklist
+a53cf0524eb;liste;Pi startet nach Stromunterbrechung ohne Eingriff, Terminal erscheint im Vollbild;Pi starts without intervention after a power interruption, terminal appears in full screen
+afbdb0dcaaf;liste;Display geht auch nach 15 Minuten ohne Berührung nicht aus;Display does not switch off even after 15 minutes without touch
+a859b53b755;liste;Uhrzeit am Terminal stimmt (`timedatectl`: synchronized yes);Time on the terminal is correct (`timedatectl`: synchronized yes)
+a3d8e86698e;liste;Karte durch das Holz lesbar: grün „KOMMEN“, zweites Vorhalten nach 60 s orange „GEHEN“;Card readable through the wood: green “CLOCK IN”, holding it again after 60 s orange “CLOCK OUT”
+a58c564fde8;liste;LEDs und Summer reagieren;LEDs and buzzer respond
+a24e21daf4e;liste;Unbekannte Karte erscheint unter **Karten** in der Weboberfläche;Unknown card appears under **Cards** in the web interface
+a8a24a1a33d;liste;Weboberfläche von einem Büro-PC erreichbar, Anmeldung als Admin klappt;Web interface reachable from an office PC, login as admin works
+a66eb914ed3;liste;Firma, Bundesland, Sprache und Feiertage eingestellt, alle Mitarbeiter angelegt und Karten zugeordnet;Company, federal state, language and holidays set, all employees created and cards assigned
+ab4036f99f8;liste;Zweites Admin-Konto angelegt;Second admin account created
+a1a423d162c;liste;Nächtliches Backup läuft (am Folgetag Datei in `daten/backup` prüfen), erste Kopie außerhalb des Pi abgelegt;Nightly backup runs (check the file in `daten/backup` the next day), first copy stored outside the Pi
+ac0aaa361c6;liste;Testbuchungen gelöscht bzw. Testmitarbeiter deaktiviert;Test entries deleted or test employee deactivated
+ace8cd391c6;absatz;Zusätzlich bei Server und Clients:;Additionally for server and clients:
+a9a526e6ac4;liste;Server läuft von der SSD (`findmnt /` zeigt `/dev/sda2`);Server runs from the SSD (`findmnt /` shows `/dev/sda2`)
+acaf4fc2034;liste;"`sudo hwclock -r` liefert die richtige Zeit; nach Neustart ohne Netzwerkkabel stimmt die Uhr";"`sudo hwclock -r` returns the correct time; after a restart without network cable the clock is right"
+a5862f2c3c9;liste;"Weboberfläche nur noch per `https://` erreichbar, `http://` leitet um; kein Zertifikatsfehler auf den Büro-PCs";"Web interface only reachable via `https://`, `http://` redirects; no certificate error on the office PCs"
+a7661de01f0;liste;Jeder Client erscheint unter **Terminals** als online;Every client appears as online under **Terminals**
+ae2a31866f0;liste;"Netzwerkkabel am Client ziehen, Karte vorhalten: lila „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche";"Unplug the network cable on the client, hold a card: purple “SAVED”; plug the cable back in: the entry appears in the web interface within 30 s"
+a03a860692d;liste;Clients: `findmnt /` zeigt `overlay`;Clients: `findmnt /` shows `overlay`
+af9a0d94b1f;liste;Spiegelung (falls eingerichtet): Einstellungen zeigen „Synchron“, neue Buchung ist in der externen Datenbank sichtbar;Mirroring (if set up): settings show “In sync”, a new entry is visible in the external database
+a0eef0fcf9d;ueberschrift;9. Fehlerbehebung;9. Troubleshooting
+a742f3e7973;ueberschrift;Terminal und Hardware;Terminal and hardware
+a42803a4810;tabelle;| Problem | Prüfen / Lösung |;| Problem | Check / solution |
+a4d5783c85c;tabelle;"| Display bleibt schwarz | Zeilen in `config.txt` (4.1), DSI-Kabel richtig herum und verriegelt; beim Pi 5 DSI1 bzw. `,dsi0` |";"| Display stays black | lines in `config.txt` (4.1), DSI cable the right way round and latched; on the Pi 5 DSI1 or `,dsi0` |"
+a1dbd998309;tabelle;"| Display zeigt Bild, Touch geht nicht | Displaymodell prüfen (4.3-DSI-TOUCH-A braucht eigenen Treiber); Neustart |";"| Display shows a picture, touch does not work | check the display model (4.3-DSI-TOUCH-A needs its own driver); restart |"
+aa86d5e6203;tabelle;| Display geht nach einigen Minuten aus | Bildschirmabschaltung aus (4.2), Neustart |;| Display switches off after a few minutes | screen blanking off (4.2), restart |
+ad404cc3cbf;tabelle;"| Terminal startet nicht automatisch | `~/tapgrid/daten/terminal.log` lesen; Autostart-Variante labwc probieren (7.2); Desktop-Autologin aktiv? |";"| Terminal does not start automatically | read `~/tapgrid/daten/terminal.log`; try the labwc autostart variant (7.2); desktop autologin active? |"
+ab6be0159ed;tabelle;"| „RFID-Leser Fehler“ am Terminal | `python3 -m zeit.rfid_mfrc522` ausführen (6.1); Terminal vorher stoppen (7.3), sonst ist der Leser belegt |";"| “RFID reader error” on the terminal | run `python3 -m zeit.rfid_mfrc522` (6.1); stop the terminal first (7.3), otherwise the reader is busy |"
+a5b6215b965;tabelle;| Karte wird durch das Holz nicht gelesen | RC522 direkt an der Front-Innenseite? Metall in der Nähe? Karte flach und mittig halten |;| Card is not read through the wood | RC522 directly on the inside of the front? Metal nearby? Hold the card flat and centred |
+a54795acf81;tabelle;"| Summer/LEDs ohne Funktion | Polung der LEDs, BC547-Anschlüsse; in `terminal.log` nach „GPIO-Rückmeldung deaktiviert“ suchen |";"| Buzzer/LEDs not working | polarity of the LEDs, BC547 connections; search `terminal.log` for “GPIO-Rückmeldung deaktiviert” |"
+ab19bd545d7;tabelle;"| Weboberfläche nicht erreichbar | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; IP-Adresse mit `hostname -I` prüfen; `.local`-Namen funktionieren nicht in jedem Netz, dann die IP verwenden |";"| Web interface not reachable | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; check the IP address with `hostname -I`; `.local` names do not work in every network, then use the IP |"
+a79f161d079;tabelle;"| Uhrzeit falsch | `timedatectl`; Internetzugang; Pi 4 ohne Internet: RTC-Modul (4.5) |";"| Wrong time | `timedatectl`; internet access; Pi 4 without internet: RTC module (4.5) |"
+a659b8b7b01;tabelle;"| Admin-Passwort vergessen | per SSH: `python3 -c ""import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\""update users set pw_hash=?,pw_aendern=1 where username='admin'\"",(h('NeuesPasswort1'),));c.commit()""` im Ordner `~/tapgrid` |";"| Admin password forgotten | via SSH: `python3 -c ""import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\""update users set pw_hash=?,pw_aendern=1 where username='admin'\"",(h('NeuesPasswort1'),));c.commit()""` in the `~/tapgrid` folder |"
+a6a063ff4aa;ueberschrift;Server, Clients und Netzwerk;Server, clients and network
+aee0254ffad;tabelle;"| Client: „Server NICHT erreichbar – Zertifikat ungültig“ | `ca.crt` fehlt oder stammt von einer anderen CA; Serveradresse muss zum Zertifikat passen (Name oder IP aus 5.5) |";"| Client: “Server NOT reachable – Certificate invalid” | `ca.crt` missing or from another CA; the server address must match the certificate (name or IP from 5.5) |"
+a5a0a2109f0;tabelle;| Client: „Terminal am Server nicht freigegeben“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |;| Client: “Terminal not authorised on the server” | wrong token or terminal blocked (web interface → **Terminals**) |
+a28ff71d8a8;tabelle;"| Client puffert, obwohl der Server läuft | `curl`-Test aus 5.6; nginx läuft? (`systemctl status nginx`) |";"| Client buffers although the server is running | `curl` test from 5.6; is nginx running? (`systemctl status nginx`) |"
+ae2fc39a2ef;tabelle;"| Änderungen am Client weg nach Neustart | Overlay ist an (gewollt); zum Ändern ausschalten (7.6) |";"| Changes on the client gone after restart | overlay is on (intended); switch it off to make changes (7.6) |"
+a67526f44f8;tabelle;| LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |;| LCD stays empty | contrast potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
+a030c554b25;tabelle;| `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |;| `hwclock: Cannot access the Hardware Clock` | line `dtoverlay=i2c-rtc,ds3231` missing or I²C wiring |
+ae942e18295;tabelle;| Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |;| Mirroring red in the settings | credentials in `[spiegel]`, firewall/port of the external database, `journalctl -u tapgrid-spiegel -n 50` |
+a3cf2389e2c;tabelle;| Browser zeigt „502 Bad Gateway“ | nginx läuft, die Anwendung nicht: `systemctl status tapgrid-web` |;| Browser shows “502 Bad Gateway” | nginx runs, the application does not: `systemctl status tapgrid-web` |
+ace277881e7;absatz;Nützliche Befehle:;Useful commands:
+aae11243410;code;"hostname -I                               # IP-Adresse des Pi
+vcgencmd measure_temp                     # Temperatur (im Gehäuse unter 70 °C)
+vcgencmd get_throttled                    # 0x0 = Stromversorgung in Ordnung
+tail -f ~/tapgrid/daten/terminal.log";"hostname -I                               # IP address of the Pi
+vcgencmd measure_temp                     # temperature (below 70 °C in the enclosure)
+vcgencmd get_throttled                    # 0x0 = power supply ok
+tail -f ~/tapgrid/daten/terminal.log"
+a01c5664031;absatz;Quellen für die Display-Einrichtung: [Waveshare-Wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).;Sources for the display setup: [Waveshare wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).
+a20210f7aa8;ueberschrift;10. Server in einer Linux-VM (VirtualBox);10. Server in a Linux VM (VirtualBox)
+aa4e93b0ecd;absatz;"Der Server-Teil braucht keine Pi-Hardware und läuft genauso in einer Linux-VM, z. B. auf einem vorhandenen Windows- oder Linux-Rechner mit VirtualBox. Die Terminals bleiben Raspberry Pis. In der VM entfallen DS3231, Display und Kartenleser; sie kann kein eigenes Terminal sein.";"The server part needs no Pi hardware and runs just the same in a Linux VM, e.g. on an existing Windows or Linux computer with VirtualBox. The terminals remain Raspberry Pis. In the VM, the DS3231, display and card reader are omitted; it cannot be a terminal itself."
+a44d9e16fc0;liste;**VM anlegen**: Debian 12 oder 13 (64-bit) als ISO von debian.org, 1 CPU, 1–2 GB RAM, 16 GB Festplatte. Bei der Installation nur „SSH-Server“ und „Standard-Systemwerkzeuge“ auswählen, Benutzer `pi` anlegen (sonst die Pfade in den Dienstdateien anpassen).;**Create the VM**: Debian 12 or 13 (64-bit) as ISO from debian.org, 1 CPU, 1–2 GB RAM, 16 GB disk. During installation select only “SSH server” and “standard system utilities”, create the user `pi` (otherwise adapt the paths in the service files).
+a791df094de;liste;**Netzwerk**: in VirtualBox unter **Ändern → Netzwerk → Angeschlossen an: Netzwerkbrücke** wählen. Mit der Standardeinstellung „NAT“ erreichen die Terminals die VM nicht. Im Router eine feste Adresse für die VM vergeben.;**Network**: in VirtualBox choose **Settings → Network → Attached to: Bridged Adapter**. With the default setting “NAT” the terminals cannot reach the VM. Assign a fixed address for the VM in the router.
+a7400fc4ce0;liste;**Uhrzeit**: In VirtualBox die Gasterweiterungen installieren oder nur chrony verwenden. Die VM holt die Zeit aus dem Internet und gibt sie per chrony an die Terminals weiter (`chrony-server.conf` wie in 4.6, ohne den DS3231-Teil). Ohne Internet läuft die Uhr der VM mit der Uhr des Wirtsrechners weiter.;**Time**: install the VirtualBox Guest Additions or use chrony only. The VM gets the time from the internet and passes it on to the terminals via chrony (`chrony-server.conf` as in 4.6, without the DS3231 part). Without internet the VM's clock continues with the clock of the host.
+ac3858307ac;liste;"**Software**: Abschnitte 5.1 `(Pakete „Server“)`, 5.2–5.5, 5.7 und 7.1, 7.5 wie beim Pi. Hostname in der VM mit `sudo hostnamectl set-hostname tapgrid` setzen; damit `tapgrid.local` im Netz funktioniert, `sudo apt install avahi-daemon`.";"**Software**: sections 5.1 `(packages “Server”)`, 5.2–5.5, 5.7 and 7.1, 7.5 as on the Pi. Set the hostname in the VM with `sudo hostnamectl set-hostname tapgrid`; for `tapgrid.local` to work in the network, `sudo apt install avahi-daemon`."
+a17205969df;liste;**Firewall** (falls aktiv, z. B. `ufw`): Ports 80, 443 (HTTPS) und 123/UDP (Zeit für die Terminals) freigeben.;**Firewall** (if active, e.g. `ufw`): open ports 80, 443 (HTTPS) and 123/UDP (time for the terminals).
+ac7244cff04;liste;"**Sicherung**: zusätzlich zu 8.1 die VM regelmäßig exportieren oder Snapshots anlegen (VirtualBox: **Maschine → Sicherungspunkt erstellen**). Die VM muss dauerhaft laufen, solange gestempelt wird; im Wirtsrechner Energiesparmodus und automatische Neustarts für Updates entsprechend einstellen.";"**Backup**: in addition to 8.1, export the VM regularly or create snapshots (VirtualBox: **Machine → Take Snapshot**). The VM must run permanently while people clock; set the host's power saving mode and automatic restarts for updates accordingly."
+a3942478b7d;absatz;Vorteil der VM: Datensicherung und Hardware-Ausfall sind über die vorhandene IT abgedeckt. Nachteil: Fällt der Wirtsrechner aus, puffern die Terminals nur im Arbeitsspeicher.;Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host fails, the terminals buffer only in RAM.
+ab04a5e5911;ueberschrift;11. Sprachen;11. Languages
+a7440c1d2c1;absatz;tapGrid ist vollständig übersetzbar: Weboberfläche, Terminal (Touch und LCD), Exporte und diese Anleitungen. Mitgeliefert sind Deutsch und Englisch. Weitere Sprachen lassen sich ohne Programmierkenntnisse ergänzen, auch mit einem Online-Übersetzer.;tapGrid can be fully translated: web interface, terminal (touch and LCD), exports and these guides. German and English are included. Further languages can be added without programming knowledge, also with an online translator.
+a28ccffe594;ueberschrift;11.1 Sprache einstellen;11.1 Setting the language
+a264c3f7c80;tabelle;| Wo | Einstellung |;| Where | Setting |
+a47b3a23e37;tabelle;"| Weboberfläche | Sprachauswahl unten auf jeder Seite oder unter **Passwort**; ohne eigene Wahl die Browsersprache, sonst die Standardsprache |";"| Web interface | language selection at the bottom of every page or under **Password**; without a choice of your own the browser language, otherwise the default language |"
+ad2c6525740;tabelle;| Standardsprache | Weboberfläche → **Einstellungen → Standardsprache** |;| Default language | web interface → **Settings → Default language** |
+a106b2d5188;tabelle;"| Terminal | folgt der Standardsprache des Servers; eigene Sprache mit `sprache = en` im Abschnitt `[terminal]` der `config.ini` |";"| Terminal | follows the default language of the server; its own language with `sprache = en` in the `[terminal]` section of `config.ini` |"
+a50b4033ca9;tabelle;| Exporte | in der Sprache der Person, die exportiert |;| Exports | in the language of the person exporting |
+a5d26f69166;ueberschrift;11.2 Wo die Texte stehen;11.2 Where the texts are
+ab1f840180b;absatz;Alle Texte liegen als Tabellen im Ordner `i18n/`: eine Zeile je Text, eine Spalte je Sprache. Die Dateien sind CSV (UTF-8, Semikolon) und lassen sich direkt mit Excel oder LibreOffice Calc öffnen und speichern.;All texts are stored as tables in the `i18n/` folder: one row per text, one column per language. The files are CSV (UTF-8, semicolon) and can be opened and saved directly with Excel or LibreOffice Calc.
+a8ce91c9e01;tabelle;| Datei | Inhalt |;| File | Content |
+aaa25885614;tabelle;"| `i18n/texte.csv` | Weboberfläche, Terminal, LCD und Exporte; Spalten `schluessel`, `bereich`, `max`, `hinweis`, danach je Sprache eine Spalte |";"| `i18n/texte.csv` | web interface, terminal, LCD and exports; columns `schluessel`, `bereich`, `max`, `hinweis`, followed by one column per language |"
+ad378d51dc9;tabelle;| `i18n/anleitung_bedienung.csv` | Bedienungsanleitung, ein Absatz, Listenpunkt oder eine Tabellenzeile je Zeile |;| `i18n/anleitung_bedienung.csv` | user guide, one paragraph, list item or table row per row |
+ae8b6d1861b;tabelle;| `i18n/anleitung_einrichtung.csv` | Einrichtungsanleitung |;| `i18n/anleitung_einrichtung.csv` | setup guide |
+a5484c643f5;absatz;Regeln für Übersetzungen:;Rules for translations:
+af7fe3922f3;liste;"Text in geschweiften Klammern wie `{name}` oder `{n}` ist ein Platzhalter und bleibt unverändert; `\n` ist ein Zeilenumbruch.";"Text in curly braces such as `{name}` or `{n}` is a placeholder and stays unchanged; `\n` is a line break."
+a22688f9b28;liste;Spalte `max`: höchstens so viele Zeichen (das LCD 1602 hat 16 Zeichen je Zeile).;Column `max`: at most this many characters (the LCD 1602 has 16 characters per line).
+ae63387a1cd;liste;Zeilen mit dem Bereich `format` sind Datums- und Zahlenformate wie `%d.%m.%Y`: nur Reihenfolge und Trennzeichen anpassen.;Rows with the area `format` are date and number formats such as `%d.%m.%Y`: only adapt the order and separators.
+aebec41c033;liste;"In den Anleitungen bleiben Markdown-Zeichen erhalten: `**fett**`, `` `Code` `` und Links `[Text](Adresse)`; übersetzt wird nur der Text.";"In the guides, Markdown characters are kept: `**bold**`, `` `code` `` and links `[text](address)`; only the text is translated."
+af3639cb743;liste;Leere Zellen zeigen den deutschen Text.;Empty cells show the German text.
+a4414e7b68b;ueberschrift;11.3 Neue Sprache mit einem Online-Übersetzer;11.3 New language with an online translator
+aab23d06689;absatz;Beispiel Französisch. Auf einem PC mit Python 3 und `openpyxl` oder direkt auf dem Server im Projektordner:;Example French. On a PC with Python 3 and `openpyxl`, or directly on the server in the project folder:
+a392d499fea;liste;"Sprache anlegen: `python3 tools/sprachen.py neu fr ""Français""`. Das fügt in allen Tabellen die Spalte `fr` hinzu.";"Create the language: `python3 tools/sprachen.py neu fr ""Français""`. This adds the column `fr` to all tables."
+a90148b3e9e;liste;Zu übersetzende Texte exportieren: `python3 tools/sprachen.py export fr`. Es entstehen `uebersetzung/fr.xlsx` (nur Spalte A mit den deutschen Texten, ohne Schlüssel) und `uebersetzung/fr.zuordnung.json`.;Export the texts to be translated: `python3 tools/sprachen.py export fr`. This creates `uebersetzung/fr.xlsx` (only column A with the German texts, without keys) and `uebersetzung/fr.zuordnung.json`.
+a581cf8c64c;liste;`fr.xlsx` bei einem Online-Übersetzer hochladen, z. B. DeepL (**Dateien übersetzen**) oder Google Übersetzer (**Dokumente**), Zielsprache wählen und die übersetzte Datei herunterladen. Zeilen dabei nicht umsortieren oder löschen.;Upload `fr.xlsx` to an online translator, e.g. DeepL (**Translate files**) or Google Translate (**Documents**), choose the target language and download the translated file. Do not re-sort or delete any rows.
+a24d42b7e91;liste;Zurückholen: `python3 tools/sprachen.py import fr uebersetzung/fr_uebersetzt.xlsx`. Das Werkzeug schreibt die Texte in die Spalte `fr` und warnt, wenn ein Platzhalter verändert wurde.;Bring it back: `python3 tools/sprachen.py import fr uebersetzung/fr_uebersetzt.xlsx`. The tool writes the texts into the column `fr` and warns if a placeholder was changed.
+accb941008c;liste;Prüfen: `python3 tools/sprachen.py pruefen --ausfuehrlich`. Gemeldete Zellen (kaputte Platzhalter, zu lange LCD-Texte) in Excel von Hand korrigieren.;Check: `python3 tools/sprachen.py pruefen --ausfuehrlich`. Correct the reported cells (broken placeholders, LCD texts that are too long) by hand in Excel.
+a025755750b;liste;In `texte.csv` die Zeilen `format.*` für die Sprache anpassen, z. B. `%d/%m/%Y` und `,` als Dezimalzeichen.;In `texte.csv`, adapt the rows `format.*` for the language, e.g. `%d/%m/%Y` and `,` as decimal separator.
+adb0a90a87c;liste;Anleitungen erzeugen: `python3 tools/sprachen.py anleitungen`. Das schreibt `docs/anleitung/fr/`.;Generate the guides: `python3 tools/sprachen.py anleitungen`. This writes `docs/anleitung/fr/`.
+abae4290267;liste;Weboberfläche neu starten (`sudo systemctl restart tapgrid-web`): „Français“ erscheint in der Sprachauswahl. Die neue Version auch auf die Terminals kopieren (8.2).;Restart the web interface (`sudo systemctl restart tapgrid-web`): “Français” appears in the language selection. Also copy the new version to the terminals (8.2).
+a35bce5b38c;absatz;"Befehle in den Codeblöcken der Anleitungen werden nicht maschinell übersetzt; sie erscheinen in der englischen Fassung, bis jemand die Zellen von Hand füllt. Kostenlose Online-Übersetzer begrenzen die Dateigröße; dann mit `--teil texte`, `--teil bedienung` und `--teil einrichtung` einzeln exportieren und importieren. Mit `python3 tools/sprachen.py liste` sehen Sie, wie vollständig jede Sprache ist.";"Commands in the code blocks of the guides are not translated by machine; they appear in the English version until someone fills in the cells by hand. Free online translators limit the file size; in that case export and import separately with `--teil texte`, `--teil bedienung` and `--teil einrichtung`. `python3 tools/sprachen.py liste` shows how complete each language is."
+aeff22fbec6;ueberschrift;11.4 Ohne Werkzeug: direkt in Excel;11.4 Without the tool: directly in Excel
+a12df1b50d1;liste;`i18n/texte.csv` mit Excel öffnen (Doppelklick genügt, Umlaute bleiben erhalten).;Open `i18n/texte.csv` with Excel (a double-click is enough, special characters are kept).
+ac6d8e98ac9;liste;Rechts eine neue Spalte anlegen und in Zeile 1 den Sprachcode eintragen, z. B. `fr`.;Add a new column on the right and enter the language code in row 1, e.g. `fr`.
+a82e8346c39;liste;Spalte `de` markieren, kopieren, in das Textfeld eines Online-Übersetzers einfügen, das Ergebnis kopieren und ab Zeile 2 in die neue Spalte einfügen. Bei sehr vielen Zeilen in Blöcken arbeiten.;Select the `de` column, copy it, paste it into the text field of an online translator, copy the result and paste it into the new column from row 2. With very many rows, work in blocks.
+ade71f3564b;liste;In der Zeile `sprache.name` den Namen der Sprache eintragen (`Français`) und die Zeilen `format.*` anpassen.;Enter the name of the language in the row `sprache.name` (`Français`) and adapt the rows `format.*`.
+ac78ad10a31;liste;Speichern als **CSV UTF-8 (durch Trennzeichen getrennt)**. tapGrid erkennt Semikolon und Komma als Trennzeichen.;Save as **CSV UTF-8 (comma delimited)**. tapGrid recognises semicolon and comma as separators.
+acd4f2ae930;liste;`python3 tools/sprachen.py pruefen` ausführen.;Run `python3 tools/sprachen.py pruefen`.
+a62960958be;absatz;"Bei den Anleitungs-Tabellen geht es genauso; danach `python3 tools/sprachen.py anleitungen`.";"The guide tables work the same way; afterwards run `python3 tools/sprachen.py anleitungen`."
+a38d80519f8;ueberschrift;11.5 Anleitungen, Bilder und PDFs;11.5 Guides, images and PDFs
+a9503623d40;liste;Vorlage sind die deutschen Anleitungen in `docs/anleitung/de/`. Nach Änderungen dort `python3 tools/sprachen.py anleitungen` ausführen: Neue oder geänderte Absätze erscheinen in den Tabellen mit leerer Übersetzung, unveränderte behalten ihre Übersetzung.;The template is the German guides in `docs/anleitung/de/`. After changes there, run `python3 tools/sprachen.py anleitungen`: new or changed paragraphs appear in the tables with an empty translation, unchanged ones keep their translation.
+ace4c53f0bc;liste;Bilder: Liegt ein Bild gleichen Namens in `docs/anleitung/bilder/<sprache>/`, wird es statt des deutschen verwendet. Screenshots der Weboberfläche und die Terminalbilder erzeugt `python3 tools/screenshots.py fr` mit Testdaten in der jeweiligen Sprache (braucht Playwright und Chrome, siehe Kopf der Datei).;Images: if an image with the same name exists in `docs/anleitung/bilder/<language>/`, it is used instead of the German one. `python3 tools/screenshots.py fr` creates the screenshots of the web interface and the terminal images with test data in that language (needs Playwright and Chrome, see the top of the file).
+accae2d5fe9;liste;PDFs: `python3 tools/anleitungen_pdf.py` baut für jede Sprache beide Anleitungen nach `dist/anleitungen/`. Auf GitHub erledigt das der Workflow **Anleitungen als PDF** bei jeder Änderung unter `docs/anleitung/` oder `i18n/`.;PDFs: `python3 tools/anleitungen_pdf.py` builds both guides for every language into `dist/anleitungen/`. On GitHub the workflow **Anleitungen als PDF** does this on every change under `docs/anleitung/` or `i18n/`.
+a054445ab93;ueberschrift;11.6 Grenzen;11.6 Limits
+aec0fb2f0ff;liste;"Das LCD 1602 kennt nur lateinische Buchstaben und deutsche Umlaute; Akzente werden weggelassen (é → e), andere Schriften erscheinen als „?“.";"The LCD 1602 only knows Latin letters and German umlauts; accents are dropped (é → e), other scripts appear as “?”."
+a674ba18aa9;liste;"Der PDF-Export nutzt die Schrift DejaVu Sans, wenn sie installiert ist (Paket `fonts-dejavu-core`, auf Raspberry Pi OS vorhanden). Damit gehen auch Griechisch und Kyrillisch; für Chinesisch, Japanisch oder Arabisch fehlt die Schrift.";"The PDF export uses the DejaVu Sans font if it is installed (package `fonts-dejavu-core`, included in Raspberry Pi OS). This also covers Greek and Cyrillic; for Chinese, Japanese or Arabic the font is missing."
+ad56c38f983;liste;Feiertage und Pausenregeln folgen deutschem Recht, unabhängig von der Sprache.;Holidays and break rules follow German law, regardless of the language.

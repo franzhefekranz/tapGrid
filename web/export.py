@@ -6,47 +6,51 @@ import io
 from pathlib import Path
 from datetime import datetime
 
-from zeit import calc
+from zeit import calc, i18n
+from zeit.i18n import t
 
-KOPF = ["Personalnr", "Name", "Datum", "Tag", "Buchungen", "Brutto", "Pausen", "Pausenabzug",
-        "Netto", "Soll", "Gutschrift", "Differenz", "Abwesenheit", "Feiertag", "Hinweise"]
+# interne Spaltennamen -> Überschrift aus i18n/texte.csv
+SPALTEN = ("persnr", "name", "datum", "tag", "buchungen", "brutto", "pause", "abzug",
+           "netto", "soll", "gutschrift", "differenz", "abwesenheit", "feiertag", "hinweise")
+ZEITSPALTEN = ("brutto", "pause", "abzug", "netto", "soll", "gutschrift", "differenz")
 
 
-def _buchungen_text(t):
-    return " ".join(("K " if b["typ"] == "in" else "G ") + b["ts"][11:16] + ("?" if not b["validiert"] else "")
-                    for b in t["buchungen"])
+def kopf(spalten=SPALTEN):
+    return [t("export.spalte." + k) for k in spalten]
+
+
+def _buchungen_text(tag):
+    return " ".join(t("export.kurz." + b["typ"]) + " " + b["ts"][11:16] + ("?" if not b["validiert"] else "")
+                    for b in tag["buchungen"])
 
 
 def zeilen(aw):
     u = aw["user"]
     name = f"{u['nachname']}, {u['vorname']}"
-    for t in aw["tage"]:
+    for tg in aw["tage"]:
         yield {
-            "Personalnr": u["personalnr"] or "", "Name": name,
-            "Datum": t["datum"].strftime("%d.%m.%Y"), "Tag": t["wt"],
-            "Buchungen": _buchungen_text(t),
-            "Brutto": t["brutto"], "Pausen": t["pause"], "Pausenabzug": t["abzug"],
-            "Netto": t["netto"], "Soll": t["soll"], "Gutschrift": t["gutschrift"],
-            "Differenz": t["diff"], "Abwesenheit": t["abwesenheit"], "Feiertag": t["feiertag"],
-            "Hinweise": "; ".join(t["fehler"] + (["läuft"] if t["laufend"] else [])
-                                  + ([f"{t['unvalidiert']} Buchung(en) nicht validiert"] if t["unvalidiert"] else [])),
+            "persnr": u["personalnr"] or "", "name": name,
+            "datum": i18n.datum(tg["datum"]), "tag": tg["wt"],
+            "buchungen": _buchungen_text(tg),
+            "brutto": tg["brutto"], "pause": tg["pause"], "abzug": tg["abzug"],
+            "netto": tg["netto"], "soll": tg["soll"], "gutschrift": tg["gutschrift"],
+            "differenz": tg["diff"], "abwesenheit": tg["abwesenheit"], "feiertag": tg["feiertag"],
+            "hinweise": "; ".join(tg["fehler"] + ([t("dash.laeuft")] if tg["laufend"] else [])
+                                  + ([t("export.n_nicht_validiert", n=tg["unvalidiert"])] if tg["unvalidiert"] else [])),
         }
-
-
-ZEITSPALTEN = ("Brutto", "Pausen", "Pausenabzug", "Netto", "Soll", "Gutschrift", "Differenz")
 
 
 def als_csv(auswertungen) -> bytes:
     buf = io.StringIO()
-    w = csv.writer(buf, delimiter=";", lineterminator="\r\n")
-    w.writerow(KOPF + ["Netto (dezimal)"])
+    w = csv.writer(buf, delimiter=t("format.csv_trenner") or ";", lineterminator="\r\n")
+    w.writerow(kopf() + [t("export.spalte.netto_dez")])
     for aw in auswertungen:
         for z in zeilen(aw):
-            w.writerow([calc.fmt_min(z[k]) if k in ZEITSPALTEN and z[k] is not None else z[k] for k in KOPF]
-                       + [calc.fmt_dez(z["Netto"])])
+            w.writerow([calc.fmt_min(z[k]) if k in ZEITSPALTEN and z[k] is not None else z[k] for k in SPALTEN]
+                       + [calc.fmt_dez(z["netto"])])
         s = aw["summe"]
         u = aw["user"]
-        w.writerow([u["personalnr"] or "", f"{u['nachname']}, {u['vorname']}", "Summe", "", "",
+        w.writerow([u["personalnr"] or "", f"{u['nachname']}, {u['vorname']}", t("spalte.summe"), "", "",
                     calc.fmt_min(s["brutto"]), calc.fmt_min(s["pause"]), calc.fmt_min(s["abzug"]),
                     calc.fmt_min(s["netto"]), calc.fmt_min(s["soll"]), calc.fmt_min(s["gutschrift"]),
                     calc.fmt_min(s["diff"], True), "", "", "", calc.fmt_dez(s["netto"])])
@@ -67,18 +71,18 @@ def als_xlsx(auswertungen, firma="") -> bytes:
         titel = f"{u['nachname']} {u['vorname']}"[:31].replace("/", "-")
         ws = wb.create_sheet(titel)
         ws.append([firma])
-        ws.append([f"Arbeitszeitnachweis {u['vorname']} {u['nachname']} (Pers.-Nr. {u['personalnr'] or '-'})"])
-        ws.append([f"Zeitraum {aw['von']:%d.%m.%Y} – {aw['bis']:%d.%m.%Y}   (Zeiten in Stunden, dezimal)"])
+        ws.append([t("export.nachweis_name", name=f"{u['vorname']} {u['nachname']}", nr=u['personalnr'] or '-')])
+        ws.append([t("export.zeitraum_dezimal", von=i18n.datum(aw['von']), bis=i18n.datum(aw['bis']))])
         ws["A1"].font = ws["A2"].font = Font(bold=True, size=12)
         ws.append([])
-        spalten = KOPF[2:]
-        ws.append(spalten)
+        spalten = SPALTEN[2:]
+        ws.append(kopf(spalten))
         for c in ws[5]:
             c.font, c.fill = fett, kopf_fill
         for z in zeilen(aw):
             ws.append([round(z[k] / 60, 2) if k in ZEITSPALTEN and z[k] is not None else z[k] for k in spalten])
         s = aw["summe"]
-        ws.append(["Summe", "", ""] + [round(s[k] / 60, 2) for k in
+        ws.append([t("spalte.summe"), "", ""] + [round(s[k] / 60, 2) for k in
                                          ("brutto", "pause", "abzug", "netto", "soll", "gutschrift", "diff")])
         for c in ws[ws.max_row]:
             c.font = fett
@@ -96,6 +100,22 @@ def als_xlsx(auswertungen, firma="") -> bytes:
     return out.getvalue()
 
 
+def _schriften():
+    """DejaVu Sans (auch Griechisch/Kyrillisch), falls installiert, sonst Helvetica (nur westeuropäisch)."""
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    for ordner in ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF"):
+        normal, fett = Path(ordner) / "DejaVuSans.ttf", Path(ordner) / "DejaVuSans-Bold.ttf"
+        if normal.exists() and fett.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("DejaVuSans", str(normal)))
+                pdfmetrics.registerFont(TTFont("DejaVuSans-Bold", str(fett)))
+                return "DejaVuSans", "DejaVuSans-Bold"
+            except Exception:
+                break
+    return "Helvetica", "Helvetica-Bold"
+
+
 def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -106,14 +126,19 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
 
     out = io.BytesIO()
     doc = SimpleDocTemplate(out, pagesize=landscape(A4), leftMargin=12 * mm, rightMargin=12 * mm,
-                            topMargin=12 * mm, bottomMargin=12 * mm, title="Arbeitszeitnachweis")
+                            topMargin=12 * mm, bottomMargin=12 * mm, title=t("export.nachweis"))
     st = getSampleStyleSheet()
+    normal, fett = _schriften()
+    for stil in st.byName.values():
+        if not hasattr(stil, "fontName"):
+            continue
+        stil.fontName = fett if "Bold" in stil.fontName or stil.name.startswith(("Title", "Heading")) else normal
     teile = []
     for i, aw in enumerate(auswertungen):
         u = aw["user"]
         if i:
             teile.append(PageBreak())
-        kopf = Paragraph(f"<b>{firma}</b> – Arbeitszeitnachweis", st["Title"])
+        kopf = Paragraph(f"<b>{firma}</b> – {t('export.nachweis')}", st["Title"])
         logo = Path(__file__).resolve().parent / "static" / "taxis_logo.png"
         if logo.exists():
             # Herstellerlogo rechts oben, Seitentitel links
@@ -121,48 +146,49 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
                          style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT")])
         teile.append(kopf)
         teile.append(Paragraph(
-            f"{u['vorname']} {u['nachname']} &nbsp; (Pers.-Nr. {u['personalnr'] or '-'}) &nbsp;·&nbsp; "
-            f"{aw['von']:%d.%m.%Y} – {aw['bis']:%d.%m.%Y}", st["Normal"]))
+            f"{u['vorname']} {u['nachname']} &nbsp; ({t('ma.persnr_kurz')} {u['personalnr'] or '-'}) &nbsp;·&nbsp; "
+            f"{i18n.datum(aw['von'])} – {i18n.datum(aw['bis'])}", st["Normal"]))
         teile.append(Spacer(1, 4 * mm))
-        daten = [["Datum", "Tag", "Buchungen", "Brutto", "Pause", "Abzug", "Netto", "Soll", "Diff.", "Bemerkung"]]
-        for t in aw["tage"]:
-            bem = ", ".join(x for x in [t["feiertag"], t["abwesenheit"]] + t["fehler"]
-                            + (["nicht validiert"] if t["unvalidiert"] else []) if x)
-            daten.append([t["datum"].strftime("%d.%m."), t["wt"], _buchungen_text(t)[:60],
-                          calc.fmt_min(t["brutto"]) if t["brutto"] else "", calc.fmt_min(t["pause"]) if t["pause"] else "",
-                          calc.fmt_min(t["abzug"]) if t["abzug"] else "", calc.fmt_min(t["netto"]) if t["netto"] else "",
-                          calc.fmt_min(t["soll"]) if t["soll"] else "",
-                          calc.fmt_min(t["diff"], True) if t["diff"] else "", bem[:45]])
+        daten = [[t("spalte." + k) for k in ("datum", "tag", "buchungen", "brutto", "pause", "abzug", "netto", "soll",
+                                              "diff", "bemerkung")]]
+        for tg in aw["tage"]:
+            bem = ", ".join(x for x in [tg["feiertag"], tg["abwesenheit"]] + tg["fehler"]
+                            + ([t("erf.nicht_validiert")] if tg["unvalidiert"] else []) if x)
+            daten.append([i18n.datum(tg["datum"], "datum_kurz"), tg["wt"], _buchungen_text(tg)[:60],
+                          calc.fmt_min(tg["brutto"]) if tg["brutto"] else "", calc.fmt_min(tg["pause"]) if tg["pause"] else "",
+                          calc.fmt_min(tg["abzug"]) if tg["abzug"] else "", calc.fmt_min(tg["netto"]) if tg["netto"] else "",
+                          calc.fmt_min(tg["soll"]) if tg["soll"] else "",
+                          calc.fmt_min(tg["diff"], True) if tg["diff"] else "", bem[:45]])
         s = aw["summe"]
-        daten.append(["Summe", "", "", calc.fmt_min(s["brutto"]), calc.fmt_min(s["pause"]), calc.fmt_min(s["abzug"]),
+        daten.append([t("spalte.summe"), "", "", calc.fmt_min(s["brutto"]), calc.fmt_min(s["pause"]), calc.fmt_min(s["abzug"]),
                       calc.fmt_min(s["netto"]), calc.fmt_min(s["soll"]), calc.fmt_min(s["diff"], True), ""])
         tab = Table(daten, repeatRows=1, colWidths=[16*mm, 9*mm, 78*mm, 17*mm, 15*mm, 15*mm, 17*mm, 17*mm, 17*mm, 70*mm])
-        stil = [("FONT", (0, 0), (-1, -1), "Helvetica", 7.5),
-                ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
-                ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8),
+        stil = [("FONT", (0, 0), (-1, -1), normal, 7.5),
+                ("FONT", (0, 0), (-1, 0), fett, 8),
+                ("FONT", (0, -1), (-1, -1), fett, 8),
                 ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DDE6F0")),
                 ("LINEBELOW", (0, 0), (-1, 0), 0.6, colors.black),
                 ("LINEABOVE", (0, -1), (-1, -1), 0.6, colors.black),
                 ("ALIGN", (3, 0), (8, -1), "RIGHT"),
                 ("TOPPADDING", (0, 0), (-1, -1), 0.6), ("BOTTOMPADDING", (0, 0), (-1, -1), 0.6)]
-        for r, t in enumerate(aw["tage"], start=1):
-            if t["datum"].weekday() >= 5 or t["feiertag"]:
+        for r, tg in enumerate(aw["tage"], start=1):
+            if tg["datum"].weekday() >= 5 or tg["feiertag"]:
                 stil.append(("BACKGROUND", (0, r), (-1, r), colors.HexColor("#F2F2F2")))
-            if t["fehler"]:
+            if tg["fehler"]:
                 stil.append(("TEXTCOLOR", (9, r), (9, r), colors.HexColor("#B42318")))
         tab.setStyle(TableStyle(stil))
         teile.append(tab)
         teile.append(Spacer(1, 4 * mm))
-        zus = f"Urlaubstage: {s['urlaub']:g} &nbsp;·&nbsp; Krankheitstage: {s['krank']:g}"
+        zus = t("export.urlaub_krank", urlaub=f"{s['urlaub']:g}", krank=f"{s['krank']:g}")
         if saldi and u["id"] in saldi:
-            zus += f" &nbsp;·&nbsp; Gleitzeitsaldo zum {aw['bis']:%d.%m.%Y}: <b>{calc.fmt_min(saldi[u['id']], True)} h</b>"
+            zus += " &nbsp;·&nbsp; " + t("export.saldo_zum", datum=i18n.datum(aw['bis'])) + \
+                f": <b>{calc.fmt_min(saldi[u['id']], True)} h</b>"
         teile.append(Paragraph(zus, st["Normal"]))
         teile.append(Spacer(1, 8 * mm))
-        teile.append(Table([["_" * 40, "", "_" * 40], ["Datum, Unterschrift Mitarbeiter/in", "",
-                                                      "Datum, Unterschrift Vorgesetzte/r"]],
+        teile.append(Table([["_" * 40, "", "_" * 40], [t("export.unterschrift_ma"), "", t("export.unterschrift_vg")]],
                            colWidths=[90 * mm, 40 * mm, 90 * mm],
-                           style=[("FONT", (0, 0), (-1, -1), "Helvetica", 8)]))
-        teile.append(Paragraph(f"<font size=6 color='#888888'>Erstellt {datetime.now():%d.%m.%Y %H:%M} mit tapGrid</font>",
+                           style=[("FONT", (0, 0), (-1, -1), normal, 8)]))
+        teile.append(Paragraph(f"<font size=6 color='#888888'>{t('export.erstellt', zeit=i18n.datum(datetime.now(), 'datum_zeit'))}</font>",
                                st["Normal"]))
     doc.build(teile)
     return out.getvalue()

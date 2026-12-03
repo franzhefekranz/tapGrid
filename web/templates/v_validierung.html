@@ -1,31 +1,31 @@
-{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}Validierung{% endblock %}
+{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}{{ _('nav.validierung') }}{% endblock %}
 {% block inhalt %}
-<h1>Selbst erfasste Zeiten validieren</h1>
-<p class="muted">Einträge von Mitarbeitern mit Selbsterfassung. Pro Tag sehen Sie alle Buchungen (offene gestrichelt) und das Ergebnis. Eigene Einträge validiert eine andere Person.</p>
+<h1>{{ _('val.titel') }}</h1>
+<p class="muted">{{ _('val.info') }}</p>
 {% for e in liste %}
 <form class="box" method="post">{{ csrf() }}
   <div class="zeile" style="margin-bottom:6px">
-    <strong style="flex:1">{{ e.ziel.nachname }}, {{ e.ziel.vorname }} – {{ e.tag.wt }} {{ e.tag.datum.strftime('%d.%m.%Y') }}</strong>
-    <span class="muted">Netto {{ fmt(e.tag.netto) }} · Soll {{ fmt(e.tag.soll) }} · Diff. {{ diff(e.tag.diff) or '0:00' }}</span>
-    <a href="{{ url_for('zeiten', user=e.ziel.id, monat=e.tag.datum.strftime('%Y-%m')) }}">Monat</a>
+    <strong style="flex:1">{{ e.ziel.nachname }}, {{ e.ziel.vorname }} – {{ e.tag.wt }} {{ e.tag.datum|datum }}</strong>
+    <span class="muted">{{ _('spalte.netto') }} {{ fmt(e.tag.netto) }} · {{ _('spalte.soll') }} {{ fmt(e.tag.soll) }} · {{ _('spalte.diff') }} {{ diff(e.tag.diff) or '0:00' }}</span>
+    <a href="{{ url_for('zeiten', user=e.ziel.id, monat=e.tag.datum.strftime('%Y-%m')) }}">{{ _('val.monat') }}</a>
   </div>
   <table>
-    <tr><th style="width:30px"></th><th>Zeit</th><th>Art</th><th>Quelle</th><th>Notiz</th></tr>
+    <tr><th style="width:30px"></th><th>{{ _('allg.zeit') }}</th><th>{{ _('allg.art') }}</th><th>{{ _('allg.quelle') }}</th><th>{{ _('allg.notiz') }}</th></tr>
     {% for b in e.alle %}
     <tr><td>{% if not b.validiert and not e.eigen %}<input type="checkbox" name="bid" value="{{ b.id }}" checked>{% endif %}</td>
-      <td>{{ b.ts[11:16] }}</td><td>{{ 'Kommen' if b.typ=='in' else 'Gehen' }}</td>
-      <td>{% if b.validiert %}{{ b.quelle }}{% else %}<span class="tag-chip chip-unv">{{ b.quelle }} · offen</span>{% endif %}</td>
+      <td>{{ b.ts[11:16] }}</td><td>{{ _('typ.' ~ b.typ) }}</td>
+      <td>{% if b.validiert %}{{ quelle(b.quelle) }}{% else %}<span class="tag-chip chip-unv">{{ quelle(b.quelle) }} · {{ _('status.offen') }}</span>{% endif %}</td>
       <td>{{ b.notiz or '' }}</td></tr>
     {% endfor %}
   </table>
   {% for f in e.tag.fehler %}<div class="fehler">⚠ {{ f }}</div>{% endfor %}
-  {% if e.eigen %}<p class="muted">Eigene Einträge bzw. Einträge eines Administrators – Validierung durch eine andere Person.</p>
+  {% if e.eigen %}<p class="muted">{{ _('val.eigen') }}</p>
   {% else %}
   <div class="zeile" style="margin:10px 0 0">
-    <button name="aktion" value="validieren">Markierte validieren</button>
-    <input name="grund" placeholder="Grund (Pflicht bei Ablehnung)" style="flex:1">
-    <button name="aktion" value="ablehnen" class="rot">Markierte ablehnen</button>
+    <button name="aktion" value="validieren">{{ _('val.validieren') }}</button>
+    <input name="grund" placeholder="{{ _('val.grund') }}" style="flex:1">
+    <button name="aktion" value="ablehnen" class="rot">{{ _('val.ablehnen') }}</button>
   </div>{% endif %}
 </form>
-{% else %}<div class="box muted">Keine offenen Einträge.</div>{% endfor %}
+{% else %}<div class="box muted">{{ _('val.keine') }}</div>{% endfor %}
 {% endblock %}

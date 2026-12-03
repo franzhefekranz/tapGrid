@@ -31,7 +31,8 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template, 
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from zeit import calc, config, db
+from zeit import calc, config, db, i18n
+from zeit.i18n import t
 from web import export
 
 cfg = config.load()
@@ -106,7 +107,7 @@ def login_noetig(rolle="mitarbeiter"):
             if u is None:
                 return redirect(url_for("login", next=request.path))
             if u["pw_aendern"] and request.endpoint not in ("passwort", "logout"):
-                flash("Bitte zuerst ein eigenes Passwort festlegen.", "warn")
+                flash(t("meld.pw_festlegen"), "warn")
                 return redirect(url_for("passwort"))
             if ROLLEN_RANG[u["role"]] < ROLLEN_RANG[rolle]:
                 abort(403)
@@ -154,14 +155,26 @@ def csrf_token():
     return session["csrf"]
 
 
+def sprache_ermitteln():
+    """Benutzereinstellung > Auswahl in der Sitzung > Browser > Systemstandard."""
+    u = aktueller_user()
+    for code in ((u["sprache"] if u is not None else None), session.get("sprache"),
+                 i18n.aus_accept_language(request.headers.get("Accept-Language", ""))):
+        if i18n.gueltig(code):
+            return i18n.gueltig(code)
+    return i18n.gueltig(db.get_setting(get_db(), "sprache")) or i18n.QUELLE
+
+
 @app.before_request
 def _vorher():
     session.permanent = True
     if request.path.startswith("/api/"):
+        i18n.setze(db.get_setting(get_db(), "sprache"))
         return None          # API: Token statt Sitzung/CSRF
+    i18n.setze(sprache_ermitteln())
     if request.method == "POST":
         if request.form.get("csrf") != session.get("csrf"):
-            abort(400, "Ungültiges Formular-Token – bitte Seite neu laden.")
+            abort(400, t("meld.csrf"))
 
 
 @app.after_request
@@ -177,27 +190,32 @@ def _sicherheitsheader(resp):
 @app.context_processor
 def _ctx():
     return {"me": aktueller_user(), "csrf_token": csrf_token, "fmt": calc.fmt_min, "rolle_mind": rolle_mind,
-            "ROLLEN": db.ROLLEN_NAMEN, "ABW": db.ABWESENHEITEN, "firma": db.get_setting(get_db(), "firma"),
-            "MONATE": calc.MONATE, "heute": date.today()}
+            "ROLLEN": db.rollen_namen(), "ABW": db.abwesenheiten(), "firma": db.get_setting(get_db(), "firma"),
+            "heute": date.today(), "_": t, "sprache": i18n.aktuell(), "SPRACHEN": i18n.sprachen(),
+            "monat_name": i18n.monat, "wt": i18n.wochentag,
+            "quelle": lambda q: t("quelle." + q) if i18n.hat("quelle." + q) else q,
+            "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a}
 
 
 @app.template_filter("dt")
-def _dt(s, fmt="%d.%m.%Y %H:%M"):
-    if not s:
-        return ""
-    if isinstance(s, str):
-        s = datetime.fromisoformat(s)
-    return s.strftime(fmt)
+def _dt(s, art="datum_zeit"):
+    """Datum mit Uhrzeit im Format der aktuellen Sprache (art = Schlüssel format.<art>)."""
+    return i18n.datum(s, art)
+
+
+@app.template_filter("datum")
+def _datum(s, art="datum"):
+    return i18n.datum(s[:10] if isinstance(s, str) else s, art)
 
 
 @app.errorhandler(403)
 def _403(_e):
-    return render_template("fehler.html", code=403, text="Keine Berechtigung für diese Seite."), 403
+    return render_template("fehler.html", code=403, text=t("meld.keine_berechtigung")), 403
 
 
 @app.errorhandler(404)
 def _404(_e):
-    return render_template("fehler.html", code=404, text="Seite nicht gefunden."), 404
+    return render_template("fehler.html", code=404, text=t("meld.nicht_gefunden")), 404
 
 
 def monat_param():
@@ -223,7 +241,7 @@ def login():
         pw = request.form.get("password", "")
         anz, bis = _fehlversuche.get(name, (0, 0))
         if bis > time.time():
-            flash(f"Zu viele Fehlversuche – bitte {int(bis - time.time())} s warten.", "error")
+            flash(t("meld.fehlversuche", s=int(bis - time.time())), "error")
             return render_template("login.html"), 429
         u = get_db().execute("SELECT * FROM users WHERE lower(username)=?", (name,)).fetchone()
         if u and u["aktiv"] and check_password_hash(u["pw_hash"], pw):
@@ -238,8 +256,22 @@ def login():
             return redirect(ziel if ziel.startswith("/") and not ziel.startswith("//") else url_for("index"))
         anz += 1
         _fehlversuche[name] = (anz, time.time() + min(300, 2 ** anz) if anz >= 3 else 0)
-        flash("Benutzername oder Passwort falsch.", "error")
+        flash(t("meld.login_falsch"), "error")
     return render_template("login.html")
+
+
+@app.route("/sprache/<code>")
+def sprache_waehlen(code):
+    """Sprache umschalten (Fußzeile). Angemeldete Benutzer behalten die Wahl dauerhaft."""
+    code = i18n.gueltig(code)
+    if code:
+        session["sprache"] = code
+        u = aktueller_user()
+        if u is not None:
+            get_db().execute("UPDATE users SET sprache=? WHERE id=?", (code, u["id"]))
+            get_db().commit()
+    ziel = request.args.get("next", "")
+    return redirect(ziel if ziel.startswith("/") and not ziel.startswith("//") else url_for("index"))
 
 
 @app.route("/logout")
@@ -252,20 +284,28 @@ def logout():
 @login_noetig()
 def passwort():
     u = aktueller_user()
+    if request.method == "POST" and request.form.get("aktion") == "sprache":
+        code = i18n.gueltig(request.form.get("sprache"))
+        get_db().execute("UPDATE users SET sprache=? WHERE id=?", (code, u["id"]))
+        get_db().commit()
+        session.pop("sprache", None)
+        i18n.setze(code or sprache_ermitteln())
+        flash(t("pw.gespeichert_sprache"), "ok")
+        return redirect(url_for("passwort"))
     if request.method == "POST":
         alt, neu, neu2 = (request.form.get(k, "") for k in ("alt", "neu", "neu2"))
         if not check_password_hash(u["pw_hash"], alt):
-            flash("Altes Passwort ist falsch.", "error")
+            flash(t("meld.pw_alt_falsch"), "error")
         elif len(neu) < 8:
-            flash("Das neue Passwort muss mindestens 8 Zeichen haben.", "error")
+            flash(t("meld.pw_zu_kurz"), "error")
         elif neu != neu2:
-            flash("Die Passwörter stimmen nicht überein.", "error")
+            flash(t("meld.pw_ungleich"), "error")
         else:
             get_db().execute("UPDATE users SET pw_hash=?, pw_aendern=0 WHERE id=?",
                              (generate_password_hash(neu), u["id"]))
             protokoll("passwort_geaendert")
             get_db().commit()
-            flash("Passwort geändert.", "ok")
+            flash(t("meld.pw_geaendert"), "ok")
             return redirect(url_for("index"))
     return render_template("passwort.html")
 
@@ -281,7 +321,7 @@ def index():
     woche_von = heute - timedelta(days=heute.weekday())
     aw_monat = calc.auswertung(con, u, mon_von, mon_bis)
     aw_woche = calc.auswertung(con, u, woche_von, woche_von + timedelta(days=6))
-    heute_t = next(t for t in aw_monat["tage"] if t["datum"] == heute)
+    heute_t = next(x for x in aw_monat["tage"] if x["datum"] == heute)
     daten = {
         "anwesend": db.ist_anwesend(con, u["id"]),
         "letzte": db.letzte_buchung(con, u["id"]),
@@ -327,18 +367,18 @@ def export_route():
     except (KeyError, ValueError):
         abort(400)
     if bis < von or (bis - von).days > 400:
-        abort(400, "Zeitraum ungültig (max. 400 Tage)")
+        abort(400, t("meld.zeitraum"))
     if request.args.get("user") == "alle":
         if not rolle_mind("hr"):
             abort(403)
         ziele = mitarbeiter_liste()
-        name = "alle"
+        name = t("export.datei_alle")
     else:
         ziele = [ziel_user()]
         name = f"{ziele[0]['nachname']}_{ziele[0]['vorname']}"
     auswertungen = [calc.auswertung(con, z, von, bis) for z in ziele]
     firma = db.get_setting(con, "firma")
-    datei = f"Arbeitszeit_{name}_{von:%Y%m%d}-{bis:%Y%m%d}".replace(" ", "_")
+    datei = f"{t('export.datei')}_{name}_{von:%Y%m%d}-{bis:%Y%m%d}".replace(" ", "_")
     protokoll("export", f"{fmt} {name} {von}..{bis}")
     con.commit()
     if fmt == "xlsx":
@@ -379,11 +419,11 @@ def antraege():
             else:
                 raise ValueError
         except (ValueError, AssertionError, KeyError):
-            flash("Bitte alle Felder korrekt ausfüllen.", "error")
+            flash(t("meld.felder"), "error")
             return redirect(url_for("antraege"))
         protokoll("antrag_gestellt", f"{art} {datum}")
         con.commit()
-        flash("Antrag gestellt. Die Personalabteilung wird ihn bearbeiten.", "ok")
+        flash(t("meld.antrag_gestellt"), "ok")
         return redirect(url_for("antraege"))
     liste = con.execute("SELECT r.*, b.vorname||' '||b.nachname AS bearbeiter FROM requests r "
                         "LEFT JOIN users b ON b.id=r.bearbeiter_id WHERE r.user_id=? ORDER BY r.created_at DESC",
@@ -410,7 +450,7 @@ def anwesenheit():
     for m in mitarbeiter_liste():
         abw = con.execute("SELECT art FROM absences WHERE user_id=? AND datum=?", (m["id"], heute)).fetchone()
         liste.append({"u": m, "da": db.ist_anwesend(con, m["id"]), "letzte": db.letzte_buchung(con, m["id"]),
-                      "abw": db.ABWESENHEITEN.get(abw["art"]) if abw else ""})
+                      "abw": db.abw_name(abw["art"]) if abw else ""})
     return render_template("v_anwesenheit.html", liste=liste)
 
 
@@ -452,21 +492,22 @@ def mitarbeiter_form(mid=None):
                 "urlaub_tage": float(f.get("urlaub_tage", "30").replace(",", ".")),
                 "eintritt": date.fromisoformat(f.get("eintritt") or date.today().isoformat()).isoformat(),
                 "uebertrag_min": int(round(float(f.get("uebertrag", "0").replace(",", ".")) * 60)),
+                "sprache": i18n.gueltig(f.get("sprache")),
             }
             assert daten["vorname"] and daten["nachname"] and daten["username"]
         except (ValueError, KeyError, AssertionError):
-            flash("Eingaben unvollständig oder ungültig.", "error")
+            flash(t("meld.eingaben"), "error")
             return render_template("v_mitarbeiter_form.html", ziel=ziel, rollen=erlaubte_rollen, f=f)
         if daten["role"] not in erlaubte_rollen:
             abort(403)
         if ziel is not None and ziel["id"] == me["id"] and daten["role"] != me["role"]:
-            flash("Die eigene Rolle kann nicht geändert werden.", "error")
+            flash(t("meld.eigene_rolle"), "error")
             return redirect(request.path)
         pw = f.get("passwort", "")
         try:
             if ziel is None:
                 if len(pw) < 8:
-                    flash("Startpasswort mit mindestens 8 Zeichen angeben.", "error")
+                    flash(t("meld.startpasswort"), "error")
                     return render_template("v_mitarbeiter_form.html", ziel=None, rollen=erlaubte_rollen, f=f)
                 daten["pw_hash"] = generate_password_hash(pw)
                 cols = ",".join(daten)
@@ -479,7 +520,7 @@ def mitarbeiter_form(mid=None):
                 con.execute(f"UPDATE users SET {sets} WHERE id=?", list(daten.values()) + [mid])
                 if pw:
                     if len(pw) < 8:
-                        flash("Passwort zu kurz (min. 8 Zeichen).", "error")
+                        flash(t("meld.pw_zu_kurz"), "error")
                         return redirect(request.path)
                     con.execute("UPDATE users SET pw_hash=?, pw_aendern=1 WHERE id=?", (generate_password_hash(pw), mid))
                 aend = [k for k in daten if str(ziel[k]) != str(daten[k])]
@@ -489,10 +530,10 @@ def mitarbeiter_form(mid=None):
             con.commit()
         except sqlite3.IntegrityError as e:
             con.rollback()
-            msg = "Benutzername" if "username" in str(e) else "RFID-Karte" if "rfid" in str(e) else "Eintrag"
-            flash(f"{msg} ist bereits vergeben.", "error")
+            msg = "username" if "username" in str(e) else "karte" if "rfid" in str(e) else "eintrag"
+            flash(t("meld.vergeben_" + msg), "error")
             return render_template("v_mitarbeiter_form.html", ziel=ziel, rollen=erlaubte_rollen, f=f)
-        flash("Gespeichert.", "ok")
+        flash(t("meld.gespeichert"), "ok")
         return redirect(url_for("mitarbeiter"))
     karten = con.execute("SELECT * FROM unknown_cards ORDER BY last_seen DESC LIMIT 10").fetchall()
     return render_template("v_mitarbeiter_form.html", ziel=ziel, rollen=erlaubte_rollen, f={},
@@ -509,7 +550,7 @@ def tag_bearbeiten(mid, datum):
     if not darf_bearbeiten(ziel):
         abort(403)
     if ziel["id"] == aktueller_user()["id"] and aktueller_user()["role"] != "admin":
-        flash("Eigene Buchungen korrigiert eine andere Person (Vier-Augen-Prinzip).", "error")
+        flash(t("meld.vier_augen"), "error")
         return redirect(url_for("zeiten", monat=datum[:7]))
     try:
         d = date.fromisoformat(datum)
@@ -519,16 +560,16 @@ def tag_bearbeiten(mid, datum):
         aktion = request.form.get("aktion")
         grund = request.form.get("grund", "").strip()
         if aktion in ("neu", "aendern", "loeschen") and not grund:
-            flash("Bitte einen Grund für die Korrektur angeben (Nachvollziehbarkeit).", "error")
+            flash(t("meld.grund_korrektur"), "error")
             return redirect(request.path)
         if aktion == "neu":
             try:
-                t = datetime.strptime(request.form["zeit"], "%H:%M").time()
+                uhr = datetime.strptime(request.form["zeit"], "%H:%M").time()
                 typ = request.form["typ"]
                 assert typ in ("in", "out")
             except (ValueError, KeyError, AssertionError):
                 abort(400)
-            ts = datetime.combine(d, t).strftime("%Y-%m-%d %H:%M:%S")
+            ts = datetime.combine(d, uhr).strftime("%Y-%m-%d %H:%M:%S")
             con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by) VALUES (?,?,?,?,?,?)",
                         (mid, ts, typ, "korrektur", grund, aktueller_user()["id"]))
             protokoll("buchung_neu", f"MA {mid}: {typ} {ts} – {grund}")
@@ -541,12 +582,12 @@ def tag_bearbeiten(mid, datum):
             con.execute("UPDATE bookings SET geloescht=1 WHERE id=?", (bid,))
             if aktion == "aendern":
                 try:
-                    t = datetime.strptime(request.form["zeit"], "%H:%M").time()
+                    uhr = datetime.strptime(request.form["zeit"], "%H:%M").time()
                     typ = request.form["typ"]
                     assert typ in ("in", "out")
                 except (ValueError, KeyError, AssertionError):
                     abort(400)
-                ts = datetime.combine(date.fromisoformat(alt["ts"][:10]), t).strftime("%Y-%m-%d %H:%M:%S")
+                ts = datetime.combine(date.fromisoformat(alt["ts"][:10]), uhr).strftime("%Y-%m-%d %H:%M:%S")
                 con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by) VALUES (?,?,?,?,?,?)",
                             (mid, ts, typ, "korrektur", grund, aktueller_user()["id"]))
                 protokoll("buchung_geaendert", f"MA {mid}: {alt['typ']} {alt['ts']} -> {typ} {ts} – {grund}")
@@ -564,7 +605,7 @@ def tag_bearbeiten(mid, datum):
                             "notiz=excluded.notiz", (mid, d.isoformat(), art, halb, grund, aktueller_user()["id"]))
                 protokoll("abwesenheit", f"MA {mid}: {d} {art}{' ½' if halb else ''}")
         con.commit()
-        flash("Gespeichert.", "ok")
+        flash(t("meld.gespeichert"), "ok")
         return redirect(request.path)
     buchungen = con.execute("SELECT b.*, u.vorname||' '||u.nachname AS von FROM bookings b "
                             "LEFT JOIN users u ON u.id=b.created_by WHERE b.user_id=? AND substr(b.ts,1,10)=? "
@@ -591,7 +632,7 @@ def abwesenheit_zeitraum():
         abort(400)
     tage = _abwesenheit_eintragen(con, ziel, von, bis, art, request.form.get("notiz", ""))
     con.commit()
-    flash(f"{db.ABWESENHEITEN[art]}: {tage} Arbeitstag(e) eingetragen.", "ok")
+    flash(t("meld.abw_eingetragen", art=db.abw_name(art), n=tage), "ok")
     return redirect(url_for("zeiten", user=ziel["id"], monat=von.strftime("%Y-%m")))
 
 
@@ -615,23 +656,23 @@ def antraege_bearbeiten():
             abort(404)
         ziel = con.execute("SELECT * FROM users WHERE id=?", (r["user_id"],)).fetchone()
         if not darf_bearbeiten(ziel) or ziel["id"] == aktueller_user()["id"]:
-            flash("Eigene Anträge (oder Anträge von Administratoren) können Sie nicht selbst genehmigen.", "error")
+            flash(t("meld.antrag_eigen"), "error")
             return redirect(url_for("antraege_bearbeiten"))
         entscheidung = "genehmigt" if request.form.get("aktion") == "genehmigen" else "abgelehnt"
         if entscheidung == "genehmigt":
             if r["art"] == "buchung":
                 ts = f"{r['datum']} {r['zeit']}:00"
                 con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by) VALUES (?,?,?,?,?,?)",
-                            (r["user_id"], ts, r["typ"], "antrag", f"Antrag #{r['id']}: {r['begruendung']}",
+                            (r["user_id"], ts, r["typ"], "antrag", t("notiz.antrag", nr=r["id"]) + f": {r['begruendung']}",
                              aktueller_user()["id"]))
             else:
                 _abwesenheit_eintragen(con, ziel, date.fromisoformat(r["datum"]),
-                                       date.fromisoformat(r["datum_bis"] or r["datum"]), r["typ"], f"Antrag #{r['id']}")
+                                       date.fromisoformat(r["datum_bis"] or r["datum"]), r["typ"], t("notiz.antrag", nr=r["id"]))
         con.execute("UPDATE requests SET status=?, bearbeiter_id=?, bearbeitet_am=?, antwort=? WHERE id=?",
                     (entscheidung, aktueller_user()["id"], db.now_str(), request.form.get("antwort", ""), r["id"]))
         protokoll("antrag_" + entscheidung, f"#{r['id']} MA {r['user_id']}")
         con.commit()
-        flash(f"Antrag {entscheidung}.", "ok")
+        flash(t("meld.antrag_" + entscheidung), "ok")
         return redirect(url_for("antraege_bearbeiten"))
     offen = con.execute("SELECT r.*, u.vorname||' '||u.nachname AS name FROM requests r JOIN users u ON u.id=r.user_id "
                         "WHERE status='offen' ORDER BY r.created_at").fetchall()
@@ -669,9 +710,9 @@ def karte_zuordnen():
         con.execute("DELETE FROM unknown_cards WHERE uid=?", (uid,))
         protokoll("karte_zugeordnet", f"{uid} -> MA {ziel['id']}")
         con.commit()
-        flash(f"Karte {uid} an {ziel['vorname']} {ziel['nachname']} vergeben.", "ok")
+        flash(t("meld.karte_vergeben", uid=uid, name=f"{ziel['vorname']} {ziel['nachname']}"), "ok")
     except sqlite3.IntegrityError:
-        flash("Diese Karte ist bereits vergeben.", "error")
+        flash(t("meld.vergeben_karte"), "error")
     return redirect(url_for("karten"))
 
 
@@ -687,7 +728,7 @@ def feiertage_seite():
         else:
             d = date.fromisoformat(request.form["datum"])
             con.execute("INSERT OR REPLACE INTO holidays(datum, name, halbtag) VALUES (?,?,?)",
-                        (d.isoformat(), request.form.get("name", "Feiertag"), 1 if request.form.get("halbtag") else 0))
+                        (d.isoformat(), request.form.get("name") or t("nav.feiertage"), 1 if request.form.get("halbtag") else 0))
             protokoll("feiertag", f"{d} {request.form.get('name')}")
         con.commit()
         return redirect(url_for("feiertage_seite", jahr=jahr))
@@ -695,7 +736,7 @@ def feiertage_seite():
     manuell = {r["datum"] for r in con.execute("SELECT datum FROM holidays")}
     land = db.get_setting(con, "bundesland")
     return render_template("v_feiertage.html", jahr=jahr, liste=sorted(alle.items()), manuell=manuell,
-                           land=calc.BUNDESLAENDER.get(land, land), wt=calc.WOCHENTAGE)
+                           land=calc.land_name(land))
 
 
 # --------------------------------------------------------------------------- Admin-Bereich
@@ -703,7 +744,7 @@ def feiertage_seite():
 @login_noetig("admin")
 def einstellungen():
     con = get_db()
-    felder = ["firma", "bundesland", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden"]
+    felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden"]
     if request.method == "POST":
         for k in felder:
             v = request.form.get(k, "")
@@ -714,14 +755,16 @@ def einstellungen():
                     v = str(max(0, int(float(v.replace(",", ".")))))
                 except ValueError:
                     v = db.DEFAULT_SETTINGS[k]
+            elif k == "sprache":
+                v = i18n.gueltig(v) or i18n.QUELLE
             db.set_setting(con, k, v)
         protokoll("einstellungen", ", ".join(f"{k}={request.form.get(k, '')}" for k in felder))
         con.commit()
-        flash("Einstellungen gespeichert. Terminal übernimmt Firmenname/Begrüßung nach Neustart.", "ok")
+        flash(t("meld.einstellungen"), "ok")
         return redirect(url_for("einstellungen"))
     werte = {k: db.get_setting(con, k) for k in felder}
     from zeit import spiegel
-    return render_template("a_einstellungen.html", w=werte, laender=calc.BUNDESLAENDER,
+    return render_template("a_einstellungen.html", w=werte, laender=calc.bundeslaender(),
                            spiegel=spiegel.status_text(con), spiegel_aktiv=config.ja(cfg["spiegel"].get("aktiv", "nein")),
                            spiegel_typ=cfg["spiegel"].get("typ"))
 
@@ -756,7 +799,7 @@ def mitarbeiter_loeschen(mid):
     con.execute("UPDATE users SET aktiv=0, rfid_uid=NULL WHERE id=?", (mid,))
     protokoll("mitarbeiter_deaktiviert", str(mid))
     con.commit()
-    flash("Mitarbeiter deaktiviert, Karte freigegeben. Zeitdaten bleiben erhalten.", "ok")
+    flash(t("meld.deaktiviert"), "ok")
     return redirect(url_for("mitarbeiter"))
 
 
@@ -772,7 +815,7 @@ def erfassen():
     except ValueError:
         abort(400)
     if d > date.today():
-        flash("Buchungen in der Zukunft sind nicht möglich.", "error")
+        flash(t("meld.zukunft"), "error")
         return redirect(url_for("erfassen"))
     if request.method == "POST":
         aktion = request.form.get("aktion")
@@ -781,19 +824,19 @@ def erfassen():
             typ = "in" if aktion == "jetzt_in" else "out"
             ts = db.now_str()
             con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, validiert, created_by) "
-                        "VALUES (?,?,?,?,?,0,?)", (u["id"], ts, typ, "selbst", notiz or "Web", u["id"]))
+                        "VALUES (?,?,?,?,?,0,?)", (u["id"], ts, typ, "selbst", notiz or "web", u["id"]))
             protokoll("selbst_buchung", f"{typ} {ts}")
             d = date.today()
         elif aktion == "neu":
             try:
-                t = datetime.strptime(request.form["zeit"], "%H:%M").time()
+                uhr = datetime.strptime(request.form["zeit"], "%H:%M").time()
                 typ = request.form["typ"]
                 assert typ in ("in", "out")
             except (ValueError, KeyError, AssertionError):
                 abort(400)
-            ts = datetime.combine(d, t)
+            ts = datetime.combine(d, uhr)
             if ts > datetime.now() + timedelta(minutes=5):
-                flash("Buchungen in der Zukunft sind nicht möglich.", "error")
+                flash(t("meld.zukunft"), "error")
                 return redirect(url_for("erfassen", datum=d.isoformat()))
             con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, validiert, created_by) "
                         "VALUES (?,?,?,?,?,0,?)", (u["id"], ts.strftime("%Y-%m-%d %H:%M:%S"), typ, "selbst", notiz, u["id"]))
@@ -802,23 +845,23 @@ def erfassen():
             b = con.execute("SELECT * FROM bookings WHERE id=? AND user_id=? AND quelle='selbst' AND validiert=0 "
                             "AND geloescht=0", (int(request.form["bid"]), u["id"])).fetchone()
             if b is None:
-                flash("Nur eigene, noch nicht validierte Einträge können geändert werden.", "error")
+                flash(t("meld.nur_unvalidiert"), "error")
                 return redirect(url_for("erfassen", datum=d.isoformat()))
             if aktion == "loeschen":
                 con.execute("DELETE FROM bookings WHERE id=?", (b["id"],))   # nie validiert -> darf weg
                 protokoll("selbst_buchung_geloescht", f"{b['typ']} {b['ts']}")
             else:
                 try:
-                    t = datetime.strptime(request.form["zeit"], "%H:%M").time()
+                    uhr = datetime.strptime(request.form["zeit"], "%H:%M").time()
                     typ = request.form["typ"]
                     assert typ in ("in", "out")
                 except (ValueError, KeyError, AssertionError):
                     abort(400)
-                ts = datetime.combine(date.fromisoformat(b["ts"][:10]), t).strftime("%Y-%m-%d %H:%M:%S")
+                ts = datetime.combine(date.fromisoformat(b["ts"][:10]), uhr).strftime("%Y-%m-%d %H:%M:%S")
                 con.execute("UPDATE bookings SET ts=?, typ=?, notiz=? WHERE id=?", (ts, typ, notiz, b["id"]))
                 protokoll("selbst_buchung_geaendert", f"{b['typ']} {b['ts']} -> {typ} {ts}")
         con.commit()
-        flash("Gespeichert – wartet auf Validierung durch die Personalabteilung.", "ok")
+        flash(t("meld.gespeichert_validierung"), "ok")
         return redirect(url_for("erfassen", datum=d.isoformat()))
     buchungen = con.execute("SELECT b.*, v.vorname||' '||v.nachname AS validierer FROM bookings b "
                             "LEFT JOIN users v ON v.id=b.validiert_von WHERE b.user_id=? AND substr(b.ts,1,10)=? "
@@ -843,7 +886,7 @@ def validierung():
         aktion = request.form.get("aktion")
         grund = request.form.get("grund", "").strip()
         if aktion == "ablehnen" and not grund:
-            flash("Bitte einen Grund für die Ablehnung angeben.", "error")
+            flash(t("meld.grund_ablehnung"), "error")
             return redirect(url_for("validierung"))
         n = 0
         for bid in ids:
@@ -857,12 +900,12 @@ def validierung():
                 protokoll("buchung_validiert", f"MA {b['user_id']}: {b['typ']} {b['ts']}")
             else:
                 con.execute("UPDATE bookings SET geloescht=1, validiert=1, validiert_von=?, validiert_am=?, "
-                            "notiz=COALESCE(notiz,'')||' | abgelehnt: '||? WHERE id=?",
-                            (me["id"], db.now_str(), grund, bid))
+                            "notiz=COALESCE(notiz,'')||?||? WHERE id=?",
+                            (me["id"], db.now_str(), " | " + t("notiz.abgelehnt") + ": ", grund, bid))
                 protokoll("buchung_abgelehnt", f"MA {b['user_id']}: {b['typ']} {b['ts']} – {grund}")
             n += 1
         con.commit()
-        flash(f"{n} Buchung(en) {'validiert' if aktion == 'validieren' else 'abgelehnt'}.", "ok")
+        flash(t("meld.validiert" if aktion == "validieren" else "meld.abgelehnt", n=n), "ok")
         return redirect(url_for("validierung"))
     rows = con.execute("SELECT b.*, u.vorname, u.nachname, u.role FROM bookings b JOIN users u ON u.id=b.user_id "
                        "WHERE b.validiert=0 AND b.geloescht=0 ORDER BY u.nachname, b.ts").fetchall()
@@ -872,10 +915,10 @@ def validierung():
     liste = []
     for (uid, tag), bs in gruppen.items():
         ziel = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-        t = calc.auswertung(con, ziel, date.fromisoformat(tag), date.fromisoformat(tag))["tage"][0]
+        tg = calc.auswertung(con, ziel, date.fromisoformat(tag), date.fromisoformat(tag))["tage"][0]
         alle = con.execute("SELECT * FROM bookings WHERE user_id=? AND substr(ts,1,10)=? AND geloescht=0 ORDER BY ts",
                            (uid, tag)).fetchall()
-        liste.append({"ziel": ziel, "tag": t, "offen": bs, "alle": alle,
+        liste.append({"ziel": ziel, "tag": tg, "offen": bs, "alle": alle,
                       "eigen": uid == me["id"] or (ziel["role"] == "admin" and me["role"] != "admin")})
     return render_template("v_validierung.html", liste=liste)
 
@@ -891,14 +934,14 @@ def terminals():
         if aktion == "neu":
             name = request.form.get("name", "").strip()
             if not name:
-                flash("Bitte einen Namen angeben.", "error")
+                flash(t("meld.name_fehlt"), "error")
             else:
                 try:
                     neues_token = db.terminal_anlegen(con, name)
                     protokoll("terminal_angelegt", name)
                     con.commit()
                 except sqlite3.IntegrityError:
-                    flash("Name bereits vergeben.", "error")
+                    flash(t("meld.name_vergeben"), "error")
         elif aktion in ("sperren", "freigeben"):
             con.execute("UPDATE terminals SET aktiv=? WHERE id=?", (1 if aktion == "freigeben" else 0,
                                                                    int(request.form["tid"])))
@@ -912,8 +955,8 @@ def terminals():
             con.commit()
     liste = con.execute("SELECT * FROM terminals ORDER BY name").fetchall()
     jetzt = datetime.now()
-    online = {t["id"]: bool(t["last_seen"]) and (jetzt - datetime.fromisoformat(t["last_seen"])).total_seconds() < 180
-              for t in liste}
+    online = {x["id"]: bool(x["last_seen"]) and (jetzt - datetime.fromisoformat(x["last_seen"])).total_seconds() < 180
+              for x in liste}
     return render_template("a_terminals.html", liste=liste, online=online, token=neues_token,
                            server=request.host_url.rstrip("/"))
 
@@ -922,24 +965,24 @@ def terminals():
 def _api_terminal():
     auth = request.headers.get("Authorization", "")
     token = auth[7:] if auth.startswith("Bearer ") else ""
-    t = db.terminal_pruefen(get_db(), token, request.remote_addr or "", request.headers.get("X-Terminal-Info", ""))
-    if t is None:
+    term = db.terminal_pruefen(get_db(), token, request.remote_addr or "", request.headers.get("X-Terminal-Info", ""))
+    if term is None:
         abort(Response('{"fehler":"Terminal unbekannt oder gesperrt"}', 401, mimetype="application/json"))
-    return t
+    return term
 
 
 @app.get("/api/v1/ping")
 def api_ping():
-    t = _api_terminal()
+    term = _api_terminal()
     con = get_db()
-    return {"ok": True, "terminal": t["name"], "zeit": db.now_str(), "firma": db.get_setting(con, "firma"),
-            "begruessung": db.get_setting(con, "begruessung"),
-            "sperrzeit": db.get_int(con, "sperrzeit_sekunden", 60)}
+    return {"ok": True, "terminal": term["name"], "zeit": db.now_str(), "firma": db.get_setting(con, "firma"),
+            "begruessung": db.begruessung(con),
+            "sperrzeit": db.get_int(con, "sperrzeit_sekunden", 60), "sprache": db.get_setting(con, "sprache")}
 
 
 @app.post("/api/v1/stempeln")
 def api_stempeln():
-    t = _api_terminal()
+    term = _api_terminal()
     con = get_db()
     daten = request.get_json(silent=True) or {}
     uid = str(daten.get("uid", ""))[:32]
@@ -954,7 +997,7 @@ def api_stempeln():
         if not (jetzt - timedelta(days=7) <= ts <= jetzt + timedelta(minutes=5)):
             return {"fehler": "ts außerhalb des erlaubten Bereichs"}, 400
         jetzt, nachgereicht = ts, True
-    erg = db.stempeln(con, uid, t["name"], db.get_int(con, "sperrzeit_sekunden", 60), jetzt, nachgereicht)
+    erg = db.stempeln(con, uid, term["name"], db.get_int(con, "sperrzeit_sekunden", 60), jetzt, nachgereicht)
     antwort = {"status": erg.status, "text": erg.text, "typ": erg.typ, "ts": erg.ts, "uid": erg.uid}
     if erg.user is not None:
         u = erg.user

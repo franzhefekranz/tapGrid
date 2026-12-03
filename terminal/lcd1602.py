@@ -7,6 +7,7 @@ Adresse finden: i2cdetect -y 1
 """
 import threading
 import time
+import unicodedata
 
 # Bits am PCF8574: P0=RS, P1=RW, P2=E, P3=Hintergrundlicht, P4-P7=D4-D7
 RS, EN, BL = 0x01, 0x04, 0x08
@@ -62,7 +63,9 @@ class LCD1602:
             elif 32 <= ord(ch) < 127:
                 out.append(ord(ch))
             else:
-                out.append(ord("?"))
+                # andere Sprachen: Akzente entfernen (é -> e, ñ -> n), sonst '?'
+                basis = unicodedata.normalize("NFKD", ch).encode("ascii", "ignore").decode()
+                out.append(ord(basis[0]) if basis and 32 <= ord(basis[0]) < 127 else ord("?"))
         return out
 
     def zeigen(self, zeile1="", zeile2=""):

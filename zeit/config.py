@@ -24,6 +24,7 @@ DEFAULTS = {
         "name": "Terminal 1",
         "leser": "rc522",          # rc522 | tastatur | keiner
         "anzeige": "dsi",          # dsi (Touch, PyQt6) | lcd1602 (ohne Desktop, terminal.headless)
+        "sprache": "",             # leer = Standardsprache des Servers, sonst z. B. de, en (Spalte in i18n/texte.csv)
         "lcd": "nein",             # bei anzeige=dsi zusätzlich ein LCD 1602 ansteuern
         "lcd_bus": "1",
         "lcd_adresse": "0x27",

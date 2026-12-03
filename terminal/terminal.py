@@ -22,10 +22,9 @@ from PyQt6.QtGui import QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
 from terminal import kern
-from zeit import config
+from zeit import config, i18n
+from zeit.i18n import t
 from zeit.hardware import Rueckmeldung
-
-WT_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 
 STYLE = """
 QWidget#root { background: #10161d; }
@@ -56,8 +55,9 @@ class Terminal(QWidget):
     def __init__(self):
         super().__init__()
         self.cfg = config.load()
-        t = self.cfg["terminal"]
+        tc = self.cfg["terminal"]
         self.backend = kern.backend_erzeugen(self.cfg)
+        kern.sprache_anwenden(self.cfg, self.backend.info().get("sprache"))
         self.lcd = kern.lcd_erzeugen(self.cfg)
         self.lcd_seiten = []
         hw = self.cfg["hardware"]
@@ -74,7 +74,7 @@ class Terminal(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.stack)
-        self.stack.addWidget(self._startseite(t["name"]))
+        self.stack.addWidget(self._startseite(tc["name"]))
         self.meldung = QWidget()
         self.stack.addWidget(self.meldung)
         self._meldung_aufbauen()
@@ -89,11 +89,11 @@ class Terminal(QWidget):
         self.bruecke.karte.connect(self.karte_gelesen)
         self.bruecke.status.connect(self._leser_status)
         self.leser = None
-        if t["leser"] == "rc522":
+        if tc["leser"] == "rc522":
             self.leser = kern.Leser(self.cfg, self.bruecke.karte.emit, self.bruecke.status.emit)
             self.leser.start()
-        elif t["leser"] == "tastatur":
-            self.leser_status = "Tastatur-/USB-Leser aktiv"
+        elif tc["leser"] == "tastatur":
+            self.leser_status = t("terminal.tastatur_leser")
 
     # ------------------------------------------------------------------ Aufbau
     def _startseite(self, name):
@@ -154,11 +154,12 @@ class Terminal(QWidget):
     def _tick(self):
         n = datetime.now()
         self.uhr.setText(n.strftime("%H:%M:%S"))
-        self.datum.setText(f"{WT_LANG[n.weekday()]}, {n:%d.%m.%Y}")
+        self.datum.setText(f"{i18n.wochentag(n.weekday(), lang=True)}, {i18n.datum(n)}")
         if n.microsecond < 260000:          # einmal pro Sekunde reicht
             info = self.backend.info()
+            kern.sprache_anwenden(self.cfg, info.get("sprache"))
             self.firma.setText(info.get("firma", ""))
-            self.hinweis.setText("▼  " + (info.get("begruessung") or "Bitte Karte vorhalten") + "  ▼")
+            self.hinweis.setText("▼  " + (info.get("begruessung") or t("terminal.karte_vorhalten")) + "  ▼")
             self.status.setText(" · ".join(x for x in (self.leser_status, self.backend.status()) if x))
 
     def _lcd_tick(self):
@@ -172,14 +173,16 @@ class Terminal(QWidget):
         if not self.lcd_seiten:
             n = datetime.now()
             online = self.backend.info().get("online", True)
-            self.lcd.zeigen(f"{n:%d.%m.}     {n:%H:%M}", "Karte vorhalten" if online else "! Server offline")
+            self.lcd.zeigen(kern._lcd_zeile(i18n.datum(n, "datum_kurz"), f"{n:%H:%M}"),
+                            t("lcd.karte_vorhalten") if online else t("lcd.server_offline_kurz"))
 
     # ------------------------------------------------------------------ Buchung
     def karte_gelesen(self, uid):
         try:
             m = kern.meldung_aus_ergebnis(self.backend.stempeln(uid))
         except Exception as e:
-            m = kern.Meldung("fehler", "Fehler", "⚠", f"Buchung nicht möglich: {e}", [("Fehler", str(e)[:16])])
+            m = kern.Meldung("fehler", t("terminal.fehler"), "⚠", t("terminal.buchung_nicht_moeglich", fehler=e),
+                             [(t("lcd.fehler"), str(e)[:16])])
         {"kommen": self.rm.kommen, "gehen": self.rm.gehen, "info": self.rm.hinweis,
          "offline": self.rm.hinweis}.get(m.art, self.rm.fehler)()
         self._zeige(m)
@@ -218,10 +221,10 @@ def main():
     app = QApplication(sys.argv)
     app.setFont(QFont("DejaVu Sans", 12))
     w = Terminal()
-    t = w.cfg["terminal"]
-    if not config.ja(t["mauszeiger"]):
+    tc = w.cfg["terminal"]
+    if not config.ja(tc["mauszeiger"]):
         app.setOverrideCursor(Qt.CursorShape.BlankCursor)
-    if config.ja(t["vollbild"]):
+    if config.ja(tc["vollbild"]):
         w.showFullScreen()
     else:
         w.show()

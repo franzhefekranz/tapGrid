@@ -12,21 +12,25 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config
+from . import config, i18n
 
 ROLLEN = ("mitarbeiter", "selbst", "hr", "admin")
-ROLLEN_NAMEN = {"mitarbeiter": "Mitarbeiter", "selbst": "Mitarbeiter mit Selbsterfassung",
-                "hr": "Personalabteilung (HR)", "admin": "Administrator"}
 ROLLEN_RANG = {"mitarbeiter": 0, "selbst": 1, "hr": 2, "admin": 3}
-ABWESENHEITEN = {
-    "urlaub": "Urlaub",
-    "krank": "Krank",
-    "sonder": "Sonderurlaub",
-    "schule": "Berufsschule / Fortbildung",
-    "gleitzeit": "Gleitzeit (Freizeitausgleich)",
-}
+ABWESENHEITEN = ("urlaub", "krank", "sonder", "schule", "gleitzeit")   # Namen: i18n abw.<art>
 # Abwesenheiten, die als Arbeitszeit gutgeschrieben werden (Soll erfüllt)
 GUTSCHRIFT = {"urlaub", "krank", "sonder", "schule"}
+
+
+def rollen_namen() -> dict:
+    return {r: i18n.t("rolle." + r) for r in ROLLEN}
+
+
+def abw_name(art: str) -> str:
+    return i18n.t("abw." + art) if art in ABWESENHEITEN else art
+
+
+def abwesenheiten() -> dict:
+    return {a: abw_name(a) for a in ABWESENHEITEN}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -45,6 +49,7 @@ CREATE TABLE IF NOT EXISTS users (
     eintritt      TEXT NOT NULL DEFAULT (date('now','localtime')),
     uebertrag_min INTEGER NOT NULL DEFAULT 0,
     pw_aendern    INTEGER NOT NULL DEFAULT 1,
+    sprache       TEXT,                    -- NULL = Browser / Systemstandard
     created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 CREATE TABLE IF NOT EXISTS bookings (
@@ -126,7 +131,8 @@ DEFAULT_SETTINGS = {
     "bundesland": "BY",
     "pausenabzug": "1",           # gesetzliche Pause automatisch abziehen
     "offen_max_stunden": "16",    # 'Kommen' älter als X h ohne 'Gehen' gilt als vergessen
-    "begruessung": "Bitte Karte vorhalten",
+    "begruessung": "",            # leer = Standardtext in der Sprache des Terminals
+    "sprache": "de",              # Standardsprache: Terminals, Exporte, Web ohne eigene Wahl
     "sperrzeit_sekunden": "60",   # gleiche Karte so lange nicht erneut buchen (alle Terminals)
 }
 
@@ -157,6 +163,9 @@ def migrieren(con: sqlite3.Connection) -> None:
         con.execute("ALTER TABLE bookings ADD COLUMN validiert_von INTEGER")
         con.execute("ALTER TABLE bookings ADD COLUMN validiert_am TEXT")
     sql = con.execute("SELECT sql FROM sqlite_master WHERE name='users'").fetchone()["sql"]
+    if "sprache" not in _spalten(con, "users"):
+        con.execute("ALTER TABLE users ADD COLUMN sprache TEXT")
+        sql = con.execute("SELECT sql FROM sqlite_master WHERE name='users'").fetchone()["sql"]
     if "'selbst'" not in sql:
         # CHECK-Bedingung lässt sich in SQLite nicht ändern -> Tabelle neu aufbauen
         neu = sql.replace("CHECK (role IN ('mitarbeiter','hr','admin'))",
@@ -184,6 +193,16 @@ def init(con: sqlite3.Connection) -> None:
 def get_setting(con, key, default=None):
     row = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
     return row["value"] if row else DEFAULT_SETTINGS.get(key, default)
+
+
+# frühere Vorgabe der Begrüßung – gilt wie „leer“, damit jedes Terminal seine Sprache zeigt
+_ALTE_BEGRUESSUNG = "Bitte Karte vorhalten"
+
+
+def begruessung(con) -> str:
+    """Eigene Begrüßung aus den Einstellungen oder '' – dann zeigt das Terminal den Standardtext seiner Sprache."""
+    text = (get_setting(con, "begruessung") or "").strip()
+    return "" if text == _ALTE_BEGRUESSUNG else text
 
 
 def get_int(con, key, default=0):
@@ -251,23 +270,23 @@ def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
                     "ON CONFLICT(uid) DO UPDATE SET last_seen=excluded.last_seen, terminal=excluded.terminal",
                     (uid, jetzt.strftime("%Y-%m-%d %H:%M:%S"), terminal))
         con.commit()
-        return BuchungsErgebnis("unbekannt", uid=uid, text="Karte unbekannt")
+        return BuchungsErgebnis("unbekannt", uid=uid, text=i18n.t("terminal.karte_unbekannt"))
     if not user["aktiv"]:
-        return BuchungsErgebnis("inaktiv", user=user, uid=uid, text="Karte gesperrt")
+        return BuchungsErgebnis("inaktiv", user=user, uid=uid, text=i18n.t("terminal.karte_gesperrt"))
 
     last = letzte_buchung(con, user["id"])
     if last is not None:
         delta = (jetzt - datetime.fromisoformat(last["ts"])).total_seconds()
         if 0 <= delta < sperrzeit:
             return BuchungsErgebnis("gesperrt", user=user, typ=last["typ"], ts=last["ts"], uid=uid,
-                                    text="Bereits gebucht")
+                                    text=i18n.t("terminal.schon_gebucht"))
     typ = "out" if ist_anwesend(con, user["id"], jetzt) else "in"
     ts = jetzt.strftime("%Y-%m-%d %H:%M:%S")
     con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz) VALUES (?,?,?,?,?,?)",
-                (user["id"], ts, typ, "terminal", terminal, "offline nachgereicht" if nachgereicht else None))
+                (user["id"], ts, typ, "terminal", terminal, i18n.t("notiz.offline") if nachgereicht else None))
     con.commit()
     return BuchungsErgebnis("ok", user=user, typ=typ, ts=ts, uid=uid,
-                            text="Kommen" if typ == "in" else "Gehen")
+                            text=i18n.t("typ." + typ))
 
 
 # --------------------------------------------------------------------------- Terminals (Clients)
