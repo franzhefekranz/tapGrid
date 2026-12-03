@@ -844,7 +844,7 @@ Statt eines Raspberry Pi kann auch ein ESP32 als Client-Terminal dienen. Er buch
 
 | Teil | Hinweis |
 | --- | --- |
-| ESP32 DevKit (ESP32-WROOM-32, 30 oder 38 Pins) | mit USB-Anschluss; „ESP32 Dev Module“ in der Arduino IDE |
+| ESP32 DevKit (ESP32-WROOM-32, 30 oder 38 Pins) | mit USB-Anschluss; „ESP32 Dev Module“ in der Arduino IDE; kleiner und günstiger: ESP32-C3 Super Mini (12.7) |
 | RC522 RFID-Modul 13,56 MHz | wie beim Pi |
 | LCD 1602 mit I²C-Adapter (PCF8574) | Adresse 0x27 oder 0x3F |
 | Pegelwandler I²C (BSS138, 2 Kanäle) | oder die Pull-up-Widerstände auf dem LCD-Adapter entfernen |
@@ -899,4 +899,23 @@ Die Front ist dieselbe wie bei der LCD-Variante. Auf die Innenseite der Rückwan
 | „Fehler HTTP 401“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |
 | Karte wird nicht gelesen | RC522 an 3V3, SPI-Leitungen nach Schaltplan; serieller Monitor zeigt die Version (0x00 oder 0xFF = Verdrahtung) |
 | „Uhrzeit fehlt“ | `NTP_SERVER` muss erreichbar sein; chrony auf dem Server erlaubt das eigene Netz (4.6) |
+| ESP32-C3 Super Mini findet das WLAN nicht oder verliert es | `WLAN_SENDELEISTUNG` in `config.h` (12.7); Stiftleiste an Pin 21 nicht bestücken; näher an den Access Point |
+
+### 12.7 ESP32-C3 Super Mini statt ESP32 DevKit
+
+Der ESP32-C3 Super Mini (etwa 22 × 18 mm, USB-C) reicht ebenfalls: Er hat genug Speicher für HTTPS und den Flash-Puffer und 13 nutzbare GPIOs, von denen das Terminal 10 braucht. Die Firmware ist dieselbe; in `config.h` wird nur die Zeile `#define BOARD_C3_SUPERMINI` aktiviert.
+
+| Anschluss | ESP32-C3 Super Mini |
+| --- | --- |
+| RC522 SCK, MISO, MOSI, SDA (CS), RST | GPIO4, 5, 6, 7, 10 – RC522 an 3V3 |
+| LCD SDA, SCL | GPIO8, 9 über den Pegelwandler; LCD-VCC an 5V |
+| LED grün, rot | GPIO0, 1 (je 330 Ω) |
+| Summer | GPIO3 → 1 kΩ → BC547 |
+| frei lassen | GPIO2 (Boot-Pin), GPIO20/21 (UART; Pin 21 liegt am Quarz) |
+
+GPIO8 und GPIO9 sind Boot-Pins und müssen beim Start auf high liegen; die Pull-ups des I²C-Busses sorgen dafür. In der Arduino IDE das Board **ESP32C3 Dev Module** wählen und **USB CDC On Boot: Enabled** einstellen, sonst bleibt der serielle Monitor leer.
+
+**WLAN:** Viele Super-Mini-Boards haben eine schwache Antenne und verlieren bei voller Sendeleistung die Verbindung. Die Firmware stellt deshalb 8,5 dBm ein (`WLAN_SENDELEISTUNG` in `config.h`); bei gutem Empfang geht auch mehr. Hilft das nicht: die Stiftleiste an Pin 21 weglassen, das Terminal näher am Access Point montieren oder ein Board einer anderen Charge nehmen. Beim Kauf auf Boards mit Flash-Speicher achten (es gibt Exemplare ohne).
+
+**Gehäuse:** `gehaeuse_tapgrid_c3.svg` (Laser) bzw. `gehaeuse/3d/stl/tapgrid3d_c3_*.stl` (3D-Druck) – wie die ESP32-Variante, nur mit kleinerer Halterung für das Board, USB-C nach unten.
 

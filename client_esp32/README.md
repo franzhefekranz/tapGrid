@@ -20,3 +20,13 @@ Bibliotheken / libraries: **MFRC522**, **LiquidCrystal I2C** (Frank de Brabander
 | LCD SDA, SCL | GPIO21, 22 (Pegelwandler / level shifter), VCC an / to VIN 5 V |
 | LED grün / green, rot / red | GPIO25, GPIO26 (je / each 330 Ω) |
 | Summer / buzzer | GPIO33 → 1 kΩ → BC547 |
+
+**ESP32-C3 Super Mini:** in / in `config.h` `#define BOARD_C3_SUPERMINI` aktivieren / enable; Board „ESP32C3 Dev Module“, „USB CDC On Boot: Enabled“. Sendeleistung / TX power 8,5 dBm (`WLAN_SENDELEISTUNG`, schwache Antenne vieler Boards / weak antenna on many boards). Gehäuse / enclosure `gehaeuse_tapgrid_c3.svg`, `gehaeuse/3d/stl/tapgrid3d_c3_*.stl`.
+
+| Pin | ESP32-C3 Super Mini |
+| --- | --- |
+| RC522 SCK, MISO, MOSI, SDA/CS, RST | GPIO4, 5, 6, 7, 10 (3V3!) |
+| LCD SDA, SCL | GPIO8, 9 (Pegelwandler / level shifter), VCC an / to 5V |
+| LED grün / green, rot / red | GPIO0, GPIO1 |
+| Summer / buzzer | GPIO3 → 1 kΩ → BC547 |
+| frei / unused | GPIO2, 20, 21 |

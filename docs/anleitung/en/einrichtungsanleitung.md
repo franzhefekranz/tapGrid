@@ -847,7 +847,7 @@ Instead of a Raspberry Pi, an ESP32 can also serve as a client terminal. Like th
 
 | Part | Note |
 | --- | --- |
-| ESP32 DevKit (ESP32-WROOM-32, 30 or 38 pins) | with USB port; “ESP32 Dev Module” in the Arduino IDE |
+| ESP32 DevKit (ESP32-WROOM-32, 30 or 38 pins) | with USB connector; “ESP32 Dev Module” in the Arduino IDE; smaller and cheaper: ESP32-C3 Super Mini (12.7) |
 | RC522 RFID module 13.56 MHz | as for the Pi |
 | LCD 1602 with I²C adapter (PCF8574) | address 0x27 or 0x3F |
 | I²C level shifter (BSS138, 2 channels) | or remove the pull-up resistors on the LCD adapter |
@@ -902,4 +902,23 @@ The front is the same as for the LCD variant. Glue the three holding strips to t
 | “Error HTTP 401” | wrong token or terminal blocked (web interface → **Terminals**) |
 | Card is not read | RC522 on 3V3, SPI lines according to the diagram; the serial monitor shows the version (0x00 or 0xFF = wiring) |
 | “No time yet” | `NTP_SERVER` must be reachable; chrony on the server allows your own network (4.6) |
+| ESP32-C3 Super Mini does not find the Wi-Fi or loses it | `WLAN_SENDELEISTUNG` in `config.h` (12.7); do not fit the header pin at pin 21; move closer to the access point |
+
+### 12.7 ESP32-C3 Super Mini instead of ESP32 DevKit
+
+The ESP32-C3 Super Mini (about 22 × 18 mm, USB-C) is sufficient as well: it has enough memory for HTTPS and the flash buffer and 13 usable GPIOs, of which the terminal needs 10. The firmware is the same; in `config.h` you only enable the line `#define BOARD_C3_SUPERMINI`.
+
+| Connection | ESP32-C3 Super Mini |
+| --- | --- |
+| RC522 SCK, MISO, MOSI, SDA (CS), RST | GPIO4, 5, 6, 7, 10 – RC522 to 3V3 |
+| LCD SDA, SCL | GPIO8, 9 via the level shifter; LCD VCC to 5V |
+| LED green, red | GPIO0, 1 (330 Ω each) |
+| Buzzer | GPIO3 → 1 kΩ → BC547 |
+| leave unused | GPIO2 (boot pin), GPIO20/21 (UART; pin 21 is next to the crystal) |
+
+GPIO8 and GPIO9 are boot pins and must be high at startup; the I²C pull-ups take care of that. In the Arduino IDE select the board **ESP32C3 Dev Module** and set **USB CDC On Boot: Enabled**, otherwise the serial monitor stays empty.
+
+**Wi-Fi:** many Super Mini boards have a weak antenna and lose the connection at full transmit power. The firmware therefore sets 8.5 dBm (`WLAN_SENDELEISTUNG` in `config.h`); with good reception more is possible. If that does not help: leave out the header pin at pin 21, mount the terminal closer to the access point or use a board from a different batch. When buying, make sure the boards have flash memory (some do not).
+
+**Enclosure:** `gehaeuse_tapgrid_c3.svg` (laser) or `gehaeuse/3d/stl/tapgrid3d_c3_*.stl` (3D printing) – like the ESP32 variant, only with a smaller holder for the board, USB-C pointing down.
 
