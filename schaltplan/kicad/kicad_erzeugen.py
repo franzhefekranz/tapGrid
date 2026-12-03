@@ -24,13 +24,68 @@ G = 2.54
 FONT = '(effects (font (size 1.27 1.27)))'
 FONT_HIDE = '(effects (font (size 1.27 1.27)) hide)'
 
+TEXTE = {
+    "de": {
+        "330": "330 Ω", "1k": "1 kΩ", "gn": "LED grün", "rt": "LED rot", "summer": "Summer 5 V",
+        "diode": "1N4148 (nur magn. Summer)", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
+        "rtc": "DS3231 RTC (nur Server)", "pw": "Pegelwandler 3,3/5 V",
+        "t_pi": "tapGrid – Raspberry Pi Terminal / Server", "t_esp": "tapGrid – Terminal mit ESP32 DevKit",
+        "t_c3": "tapGrid – Terminal mit ESP32-C3 Super Mini",
+        "k_pi": "Einrichtungsanleitung Kapitel 3", "k_esp": "Einrichtungsanleitung Kapitel 12",
+        "k_c3": "Einrichtungsanleitung Kapitel 12.7",
+        "n_pi": "Pin-Nummern am Raspberry Pi = physische Nummern der 40-poligen Leiste.\n"
+                "RC522 nur an 3,3 V. LCD: Die Pull-ups des I2C-Adapters ziehen auf 5 V –\n"
+                "entfernen oder Pegelwandler einsetzen. DS3231 nur am Server.\n"
+                "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\n"
+                "Diode nur bei magnetischem Summer.\n"
+                "config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\n"
+                "led_rot_gpio=24, spi_bus=0, spi_device=0",
+        "n_esp": "ESP32 DevKit: Pinlage unterscheidet sich zwischen 30- und 38-Pin-Boards,\n"
+                 "die GPIO-Nummern stehen auf der Platine.",
+        "n_c3": "ESP32-C3 Super Mini: in config.h BOARD_C3_SUPERMINI aktivieren.\n"
+                "GPIO2 (Boot-Pin) und GPIO20/21 frei lassen (Pin 21 stört das WLAN).\n"
+                "GPIO8/9 sind Boot-Pins: die I2C-Pull-ups halten sie beim Start auf high.",
+        "n_esp_alle": "RC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).\n"
+                      "Ohne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen\n"
+                      "und SDA_3V3/SCL_3V3 direkt anschließen.\n"
+                      "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\n"
+                      "Diode nur bei magnetischem Summer.",
+    },
+    "en": {
+        "330": "330 Ω", "1k": "1 kΩ", "gn": "LED green", "rt": "LED red", "summer": "Buzzer 5 V",
+        "diode": "1N4148 (magnetic buzzer only)", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
+        "rtc": "DS3231 RTC (server only)", "pw": "Level shifter 3.3/5 V",
+        "t_pi": "tapGrid – Raspberry Pi terminal / server", "t_esp": "tapGrid – terminal with ESP32 DevKit",
+        "t_c3": "tapGrid – terminal with ESP32-C3 Super Mini",
+        "k_pi": "Setup guide, chapter 3", "k_esp": "Setup guide, chapter 12", "k_c3": "Setup guide, chapter 12.7",
+        "n_pi": "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.\n"
+                "RC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –\n"
+                "remove them or use a level shifter. DS3231 on the server only.\n"
+                "BC547 (flat side facing you): C-B-E, S8050: E-B-C.\n"
+                "Diode only with a magnetic buzzer.\n"
+                "config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\n"
+                "led_rot_gpio=24, spi_bus=0, spi_device=0",
+        "n_esp": "ESP32 DevKit: the pin layout differs between 30- and 38-pin boards,\n"
+                 "the GPIO numbers are printed on the board.",
+        "n_c3": "ESP32-C3 Super Mini: enable BOARD_C3_SUPERMINI in config.h.\n"
+                "Leave GPIO2 (boot pin) and GPIO20/21 unused (pin 21 disturbs Wi-Fi).\n"
+                "GPIO8/9 are boot pins: the I2C pull-ups keep them high at startup.",
+        "n_esp_alle": "RC522 on 3.3 V, LCD on 5 V (from the USB connector).\n"
+                      "Without level shifter: remove the pull-ups on the LCD adapter\n"
+                      "and connect SDA_3V3/SCL_3V3 directly.\n"
+                      "BC547 (flat side facing you): C-B-E, S8050: E-B-C.\n"
+                      "Diode only with a magnetic buzzer.",
+    },
+}
+T = TEXTE["de"]
+
 
 def uid(*teile):
     return str(uuid.uuid5(NS, "/".join(map(str, teile))))
 
 
 def q(s):
-    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\n") + '"'
 
 
 def f(x):
@@ -174,7 +229,7 @@ class Plan:
         ys = [p[3] for p in sym.pins] or [0]
         oben, unten = y - max(ys) - 2.54, y - min(ys) + 2.54
         if len(sym.pins) > 3:     # Module: Beschriftung über dem Kasten
-            rpos, vpos = f"(at {f(x)} {f(oben - 2.54)} 0)", f"(at {f(x)} {f(oben)} 0)"
+            rpos, vpos = f"(at {f(x)} {f(oben - 3.81)} 0)", f"(at {f(x)} {f(oben - 1.27)} 0)"
         else:
             rpos, vpos = f"(at {f(x + 3.81)} {f(y - 1.27)} 0)", f"(at {f(x + 3.81)} {f(y + 1.27)} 0)"
         just = "" if len(sym.pins) > 3 else " (justify left)"
@@ -207,6 +262,14 @@ class Plan:
         self.teile.append(f'(label {q(netz)} (at {f(ex)} {f(ey)} {lw}) (fields_autoplaced yes) '
                           f'(effects (font (size 1.27 1.27)) (justify {just})) (uuid {uid(self.name, "l", teil[3], nr)}))')
 
+    def punkt(self, x, y):
+        self.teile.append(f'(junction (at {f(x)} {f(y)}) (diameter 0) (color 0 0 0 0) (uuid {uid(self.name, "j", x, y)}))')
+
+    def netzlabel(self, x, y, netz, winkel=90):
+        just = "left bottom" if winkel in (0, 90) else "right bottom"
+        self.teile.append(f'(label {q(netz)} (at {f(x)} {f(y)} {winkel}) (fields_autoplaced yes) '
+                          f'(effects (font (size 1.27 1.27)) (justify {just})) (uuid {uid(self.name, "l", x, y, netz)}))')
+
     def frei(self, teil, nr):
         px, py, _ = self.pin(teil, nr)
         self.teile.append(f'(no_connect (at {f(px)} {f(py)}) (uuid {uid(self.name, "nc", teil[3], nr)}))')
@@ -223,7 +286,7 @@ class Plan:
         lib = " ".join(self.sym[n].sexpr() for n in sorted(self.benutzt))
         kom = " ".join(f"(comment {i + 1} {q(c)})" for i, c in enumerate(kommentare))
         inhalt = (f'(kicad_sch (version 20231120) (generator "tapgrid") (generator_version "8.0") '
-                  f'(uuid {self.root}) (paper "A3") '
+                  f'(uuid {self.root}) (paper "A4") '
                   f'(title_block (title {q(self.titel)}) (company "Taxis Instruments") (rev "1") {kom}) '
                   f'(lib_symbols {lib}) ' + " ".join(self.teile) +
                   ' (sheet_instances (path "/" (page "1"))))\n')
@@ -269,27 +332,39 @@ def _formatieren(s):
 # ------------------------------------------------------------------ Gemeinsame Bausteine
 def leds_und_summer(p, x0, y0, netze):
     """LED grün/rot mit 330 Ω, Summer über NPN; netze: (LED_GN, LED_RT, SUMMER)."""
-    for i, (netz, farbe) in enumerate(((netze[0], "grün"), (netze[1], "rot"))):
+    for i, (netz, farbe) in enumerate(((netze[0], T["gn"]), (netze[1], T["rt"]))):
         x = x0 + i * 15.24
-        r = p.setzen("R", x, y0, "330 Ω")
-        d = p.setzen("LED", x, y0 + 10.16, f"LED {farbe}")
+        r = p.setzen("R", x, y0, T["330"])
+        d = p.setzen("LED", x, y0 + 10.16, farbe)
         p.label(r, "1", netz)
         p.verbinden(r, "2", d, "1")
         p.label(d, "2", "GND")
-    xs = x0 + 38.1
-    r = p.setzen("R", xs, y0, "1 kΩ")
+    xs = x0 + 33.02
+    r = p.setzen("R", xs, y0, T["1k"])
     q_ = p.setzen("NPN", xs + 7.62, y0 + 15.24, "BC547 / S8050")
-    bz = p.setzen("Summer", xs + 10.16, y0 - 2.54, "Summer 5 V")
-    d = p.setzen("D", xs + 20.32, y0 - 2.54, "1N4148 (nur magnet. Summer)")
+    bz = p.setzen("Summer", xs + 10.16, y0 - 2.54, T["summer"])
+    d = p.setzen("D", xs + 25.4, y0 - 1.27, T["diode"])
     p.label(r, "1", netze[2])
-    p.label(r, "2", "Q_BASIS")
-    p.label(q_, "1", "Q_BASIS")
+    # R -> Basis
+    rb, qb = p.pin(r, "2"), p.pin(q_, "1")
+    p.draht(rb[:2], (rb[0], qb[1]))
+    p.draht((rb[0], qb[1]), qb[:2])
+    # Summer - -> Kollektor, Diode antiparallel
+    bm, qc = p.pin(bz, "2"), p.pin(q_, "2")
+    p.draht(bm[:2], qc[:2])
+    da, dk, bp = p.pin(d, "2"), p.pin(d, "1"), p.pin(bz, "1")
+    knoten = (bm[0], da[1] + 2.54)
+    p.draht(da[:2], (da[0], knoten[1]))
+    p.draht((da[0], knoten[1]), knoten)
+    p.punkt(*knoten)
+    oben = bp[1] - 2.54
+    p.draht(bp[:2], (bp[0], oben))
+    p.draht(dk[:2], (dk[0], oben))
+    p.draht((bp[0], oben), (dk[0], oben))
+    p.punkt(bp[0], oben)
+    p.draht((bp[0], oben), (bp[0], oben - 2.54))
+    p.netzlabel(bp[0], oben - 2.54, "+5V")
     p.label(q_, "3", "GND")
-    p.label(q_, "2", "SUMMER_K")
-    p.label(bz, "1", "+5V")
-    p.label(bz, "2", "SUMMER_K")
-    p.label(d, "1", "+5V")
-    p.label(d, "2", "SUMMER_K")
 
 
 def rc522(p, x, y, netze, ref=None):
@@ -305,9 +380,9 @@ def rc522(p, x, y, netze, ref=None):
 
 
 # ------------------------------------------------------------------ Pläne
-def plan_pi(sym):
-    p = Plan("tapgrid_pi", "tapGrid – Raspberry Pi Terminal / Server", sym)
-    j = p.setzen("RaspberryPi_GPIO", 101.6, 101.6, "Raspberry Pi GPIO", "J1")
+def plan_pi(sym, sprache):
+    p = Plan("tapgrid_pi" + ("" if sprache == "de" else "_" + sprache), T["t_pi"], sym)
+    j = p.setzen("RaspberryPi_GPIO", 66.04, 96.52, "Raspberry Pi GPIO", "J1")
     belegt = {"1": "+3V3", "17": "+3V3", "2": "+5V", "4": "+5V", "3": "I2C_SDA", "5": "I2C_SCL",
               "12": "SUMMER", "16": "LED_GN", "18": "LED_RT", "19": "SPI_MOSI", "21": "SPI_MISO",
               "22": "RC522_RST", "23": "SPI_SCK", "24": "SPI_CE0"}
@@ -318,63 +393,50 @@ def plan_pi(sym):
             p.label(j, str(i), "GND")
         else:
             p.frei(j, str(i))
-    rc522(p, 205.74, 71.12, {"SDA": "SPI_CE0", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
-                            "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
-    lcd = p.setzen("LCD1602_I2C", 205.74, 114.3, "LCD 1602 + I2C (optional)")
+    rc522(p, 152.4, 63.5, {"SDA": "SPI_CE0", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
+                          "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
+    lcd = p.setzen("LCD1602_I2C", 152.4, 101.6, T["lcd_opt"])
     for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "I2C_SDA"), ("4", "I2C_SCL")):
         p.label(lcd, n, netz)
-    rtc = p.setzen("DS3231", 205.74, 144.78, "DS3231 RTC (nur Server)")
+    rtc = p.setzen("DS3231", 152.4, 129.54, T["rtc"])
     for n, netz in (("1", "+3V3"), ("2", "GND"), ("3", "I2C_SDA"), ("4", "I2C_SCL")):
         p.label(rtc, n, netz)
-    leds_und_summer(p, 266.7, 76.2, ("LED_GN", "LED_RT", "SUMMER"))
-    p.text("Pin-Nummern am Raspberry Pi = physische Nummern der 40-poligen Leiste.\n"
-           "RC522 nur an 3,3 V. LCD: Pull-ups des I2C-Adapters ziehen auf 5 V –\n"
-           "entfernen oder Pegelwandler einsetzen. Die DS3231 nur am Server.\n"
-           "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C. Diode nur bei magnetischem Summer.\n"
-           "config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23, led_rot_gpio=24, SPI 0.0",
-           266.7, 132.08)
-    p.speichern(["Einrichtungsanleitung Kapitel 3", "github.com/franzhefekranz/tapGrid"])
+    leds_und_summer(p, 205.74, 63.5, ("LED_GN", "LED_RT", "SUMMER"))
+    p.text(T["n_pi"], 190.5, 116.84, 1.27)
+    p.speichern([T["k_pi"], "github.com/franzhefekranz/tapGrid"])
 
 
-def plan_esp(sym, c3=False):
-    name = "tapgrid_esp32c3" if c3 else "tapgrid_esp32"
-    p = Plan(name, "tapGrid – Terminal mit " + ("ESP32-C3 Super Mini" if c3 else "ESP32 DevKit"), sym)
+def plan_esp(sym, sprache, c3=False):
+    name = ("tapgrid_esp32c3" if c3 else "tapgrid_esp32") + ("" if sprache == "de" else "_" + sprache)
+    p = Plan(name, T["t_c3" if c3 else "t_esp"], sym)
     if c3:
-        u = p.setzen("ESP32C3_SuperMini", 101.6, 101.6, "ESP32-C3 Super Mini", "U1")
+        u = p.setzen("ESP32C3_SuperMini", 66.04, 96.52, "ESP32-C3 Super Mini", "U1")
         belegt = {"5V": "+5V", "GND": "GND", "3V3": "+3V3", "4": "SPI_SCK", "5": "SPI_MISO", "6": "SPI_MOSI",
                   "7": "SPI_SS", "10": "RC522_RST", "8": "SDA_3V3", "9": "SCL_3V3", "0": "LED_GN",
                   "1": "LED_RT", "3": "SUMMER"}
         frei = ["2", "20", "21"]
-        hinweis = ("ESP32-C3 Super Mini: in config.h BOARD_C3_SUPERMINI aktivieren.\n"
-                   "GPIO2 (Boot-Pin) und GPIO20/21 frei lassen (Pin 21 stört das WLAN).\n"
-                   "GPIO8/9 sind Boot-Pins: die I2C-Pull-ups halten sie beim Start auf high.")
     else:
-        u = p.setzen("ESP32_DevKit", 101.6, 101.6, "ESP32 DevKit", "U1")
+        u = p.setzen("ESP32_DevKit", 66.04, 96.52, "ESP32 DevKit", "U1")
         belegt = {"3V3": "+3V3", "GND": "GND", "GND2": "GND", "VIN": "+5V", "5": "SPI_SS", "18": "SPI_SCK",
                   "19": "SPI_MISO", "23": "SPI_MOSI", "27": "RC522_RST", "21": "SDA_3V3", "22": "SCL_3V3",
                   "25": "LED_GN", "26": "LED_RT", "33": "SUMMER"}
         frei = []
-        hinweis = ("ESP32 DevKit: Pinlage unterscheidet sich zwischen 30- und 38-Pin-Boards,\n"
-                   "die GPIO-Nummern stehen auf der Platine.")
     for nr, netz in belegt.items():
         p.label(u, nr, netz)
     for nr in frei:
         p.frei(u, nr)
-    rc522(p, 190.5, 71.12, {"SDA": "SPI_SS", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
-                           "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
-    pw = p.setzen("Pegelwandler_I2C", 190.5, 116.84, "Pegelwandler 3,3/5 V")
+    rc522(p, 152.4, 63.5, {"SDA": "SPI_SS", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
+                          "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
+    pw = p.setzen("Pegelwandler_I2C", 152.4, 101.6, T["pw"])
     for n, netz in (("1", "+3V3"), ("2", "SDA_3V3"), ("3", "SCL_3V3"), ("4", "GND"),
                     ("5", "+5V"), ("6", "SDA_5V"), ("7", "SCL_5V"), ("8", "GND")):
         p.label(pw, n, netz)
-    lcd = p.setzen("LCD1602_I2C", 190.5, 147.32, "LCD 1602 + I2C")
+    lcd = p.setzen("LCD1602_I2C", 152.4, 132.08, T["lcd"])
     for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "SDA_5V"), ("4", "SCL_5V")):
         p.label(lcd, n, netz)
-    leds_und_summer(p, 266.7, 76.2, ("LED_GN", "LED_RT", "SUMMER"))
-    p.text(hinweis + "\nRC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).\n"
-           "Statt Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen und SDA_3V3/SCL_3V3 direkt anschließen.\n"
-           "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C. Diode nur bei magnetischem Summer.",
-           266.7, 132.08)
-    p.speichern(["Einrichtungsanleitung Kapitel 12" + (".7" if c3 else ""), "github.com/franzhefekranz/tapGrid"])
+    leds_und_summer(p, 205.74, 63.5, ("LED_GN", "LED_RT", "SUMMER"))
+    p.text(T["n_c3" if c3 else "n_esp"] + "\n" + T["n_esp_alle"], 190.5, 116.84, 1.27)
+    p.speichern([T["k_c3" if c3 else "k_esp"], "github.com/franzhefekranz/tapGrid"])
 
 
 def bibliothek(sym):
@@ -389,8 +451,10 @@ def bibliothek(sym):
 if __name__ == "__main__":
     s = symbole()
     bibliothek(s)
-    plan_pi(s)
-    plan_esp(s)
-    plan_esp(s, c3=True)
+    for sprache in ("de", "en"):
+        T = TEXTE[sprache]
+        plan_pi(s, sprache)
+        plan_esp(s, sprache)
+        plan_esp(s, sprache, c3=True)
     for d in sorted(HIER.glob("*.kicad_*")):
         print(d.relative_to(HIER.parent.parent), d.stat().st_size, "Bytes")

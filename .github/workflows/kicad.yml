@@ -28,11 +28,16 @@ jobs:
           kc() { docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work kicad/kicad:9.0 kicad-cli "$@"; }
           kc version
           fehler=0
-          for s in tapgrid_pi tapgrid_esp32 tapgrid_esp32c3; do
+          for f in *.kicad_sch; do
+            s=${f%.kicad_sch}
             kc sch erc --format report --severity-all -o export/$s.erc.txt $s.kicad_sch || fehler=1
             kc sch export svg --exclude-drawing-sheet -o export $s.kicad_sch || fehler=1
             kc sch export pdf -o export/$s.pdf $s.kicad_sch || fehler=1
           done
+          # je Sprache ein gemeinsames PDF mit allen Schaltplänen
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+          pdfunite export/tapgrid_pi.pdf export/tapgrid_esp32.pdf export/tapgrid_esp32c3.pdf export/tapGrid_Schaltplaene_de.pdf
+          pdfunite export/tapgrid_pi_en.pdf export/tapgrid_esp32_en.pdf export/tapgrid_esp32c3_en.pdf export/tapGrid_schematics_en.pdf
           ls -la export
           cat export/*.erc.txt | head -150
           exit $fehler
