@@ -14,10 +14,10 @@ A **server** holds the only database, provides the web interface via HTTPS and r
 
 | Device | Hardware | Operating system | Sections |
 | --- | --- | --- | --- |
-| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally display + RC522 as its own terminal | Raspberry Pi OS (64-bit), from SSD | 1–5, 7, 8 |
+| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD; the version with desktop only with a touch display | 1–5, 7, 8; remote desktop 4.8 |
 | Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
-| Client with touch | Raspberry Pi 4 (or 3/5), 4.3" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6 |
-| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |
+| Client with touch | Raspberry Pi 4 (or 3/5), 4.3" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |
+| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |
 | Client with ESP32 (WiFi) | ESP32 DevKit, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Arduino firmware from `client_esp32/` | 5.5, 12 |
 
 Order: first set up the server completely (including HTTPS), then create each terminal in the web interface and set up the client.
@@ -46,10 +46,10 @@ You also need a PC with an SD card reader or a USB port for the SSD, and interne
 
 ## 2. Installing the operating system
 
-The terminal needs **Raspberry Pi OS (64-bit) with desktop**. The Lite version is not enough, because the terminal interface needs a desktop.
+Which version of Raspberry Pi OS (64-bit) you need depends on the display. Only a terminal with a **touch display** needs the version **with desktop**, because the terminal interface runs on it. For a terminal with LCD 1602 and for a server without a touch display (no terminal of its own, or only an LCD), **Raspberry Pi OS Lite (64-bit)** is enough (2.2). A desktop for administration is available there on demand via remote desktop (4.8); the Pi itself starts without a graphical interface.
 
 1. Install and start the **Raspberry Pi Imager** from raspberrypi.com on the PC.
-2. **Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit). **Storage**: the SD card or the SSD in the USB adapter.
+2. **Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit) or Raspberry Pi OS Lite (64-bit), see above. **Storage**: the SD card or the SSD in the USB adapter.
 3. When asked about customisation, choose **Edit settings** and enter:
    - Hostname: `tapgrid` (the web interface will then be reachable at `https://tapgrid.local`)
    - Username `pi` and a secure password. Another name works too; then replace `pi` in all paths in this guide.
@@ -80,9 +80,9 @@ Newer Pi 4 boards boot from USB automatically without an SD card. If it does not
 findmnt /            # expected: /dev/sda2 (SSD), not /dev/mmcblk0p2 (SD card)
 ```
 
-### 2.2 Client with LCD: Lite is enough
+### 2.2 Lite for LCD terminals and servers without touch display
 
-For a terminal with LCD 1602, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster and also runs on a Pi Zero 2 W. Give every terminal a unique hostname, e.g. `terminal-workshop`.
+For a terminal with LCD 1602 and for a server without a touch display, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster, uses less memory and, as a client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`.
 
 ## 3. Connecting the hardware
 
@@ -209,7 +209,7 @@ sudo apt install -y i2c-tools
 i2cdetect -y 1          # expected: 27 (or 3f) for the LCD, 68 for the DS3231
 ```
 
-On the LCD client (Lite, without desktop), desktop autologin, screen blanking and 4.1/4.3 do not apply.
+Without a touch display (Lite: LCD client, server with LCD or without any terminal), desktop autologin, screen blanking and 4.1/4.3 do not apply; the Pi starts in text mode.
 
 ### 4.3 Rotating the screen (only if needed)
 
@@ -273,7 +273,49 @@ sudo systemctl restart chrony
 chronyc sources        # the line with ^* points to the server
 ```
 
-`chrony-client.conf` contains `tapgrid.local`; adapt it for another name or a fixed IP. Live entries are recorded by the server with its own time anyway; the client's clock only matters for entries it buffers during a network failure, and for the display.
+`chrony-client.conf` contains `tapgrid.local`; adjust it for a different name or a fixed IP. The server records live entries with its own time anyway; the client's clock only matters for entries it buffers during a network outage, and for the display. The line `rtcsync` in the file tells the system that the clock is set; this is how the terminal recognises a reliable time for the buffer (7.6).
+
+### 4.8 Server: remote desktop on demand (XFCE and xrdp)
+
+The server with Lite starts without a graphical interface; the terminal runs on a connected LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing.
+
+*a) Install packages:* with `--no-install-recommends`, otherwise the login screen `lightdm` comes along and would open a graphical interface at startup. `xorgxrdp` is the graphics part of xrdp and must be included explicitly.
+
+```bash
+sudo apt install -y --no-install-recommends xfce4 xfce4-terminal xfce4-taskmanager \
+     thunar mousepad dbus-x11 xrdp xorgxrdp fonts-dejavu adwaita-icon-theme
+sudo apt install -y chromium                     # browser (optional)
+```
+
+*b) No desktop at startup:* the Pi stays in text mode, even if a login screen gets installed later.
+
+```bash
+sudo systemctl set-default multi-user.target
+systemctl get-default                            # must show multi-user.target
+```
+
+*c) Set up xrdp:* XFCE as the session, access to the certificate, enable the service.
+
+```bash
+echo xfce4-session > ~/.xsession                 # for every user who logs in
+sudo adduser xrdp ssl-cert
+sudo systemctl enable --now xrdp
+systemctl status xrdp                            # active (running)
+```
+
+*d) Stop the “Authentication required” prompt:* without this rule, XFCE asks for the password for a “color managed device” at every login in the remote session. Create the file `/etc/polkit-1/rules.d/45-xrdp-colord.rules` (`sudo nano …`):
+
+```javascript
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.color-manager.") == 0 && subject.isInGroup("sudo")) {
+        return polkit.Result.YES;
+    }
+});
+```
+
+*e) Connect:* on the PC with Remote Desktop Connection (Windows: `mstsc`, Linux: Remmina, macOS: Windows App) to `tapgrid` (port 3389), session **Xorg**, user name and password of the Pi. Logging out via the XFCE menu ends the session; just closing the window leaves it running.
+
+If the window stays black after logging in or closes immediately: check `~/.xsession` and look at the messages (`cat ~/.xsession-errors`, `sudo journalctl -u xrdp-sesman`). Open port 3389 only within the company network, never to the internet.
 
 ## 5. Installing the software
 
@@ -285,8 +327,10 @@ All required libraries come from the Raspberry Pi OS package sources; `pip` is n
 # Server (Pi or VM)
 sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
                     nginx chrony sqlite3 unzip
-# Server in addition, if it is a terminal itself
+# Server additionally, if it is a terminal with touch display itself
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# … or with LCD 1602 (Lite, without desktop)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus
 # Client with touch display
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
 # Client with LCD 1602 (Lite)
@@ -476,7 +520,7 @@ Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanen
 
 ## 7. Setting up autostart
 
-After this step both start by themselves after every power-on: the web interface as a system service and the terminal after the automatic desktop login.
+After this step both start automatically every time the Pi is switched on: the web interface as a system service, and the terminal – with touch display after the automatic desktop login (7.2), with LCD as a service without desktop (7.4).
 
 ### 7.1 Web interface as a service
 
@@ -539,7 +583,7 @@ pkill -f start_terminal.sh; pkill -f terminal.terminal
 
 After maintenance run `sudo reboot` or start the script again. The terminal's log is in `~/tapgrid/daten/terminal.log`.
 
-### 7.4 LCD client: terminal as a service
+### 7.4 LCD terminal (client or server): terminal as a service
 
 ```bash
 sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
@@ -548,7 +592,7 @@ sudo systemctl enable --now tapgrid-terminal-lcd
 journalctl -u tapgrid-terminal-lcd -f        # watch messages live
 ```
 
-The service restarts by itself after a crash and writes no log files to the SD card.
+The service restarts automatically after a crash and writes no log files to the SD card. The same applies to a server with LCD; there `config.ini` contains `modus = server` and `anzeige = lcd1602`, and the terminal books directly into the database.
 
 ### 7.5 Server: mirror service (only with 5.7)
 
@@ -560,16 +604,53 @@ sudo systemctl enable --now tapgrid-spiegel
 
 The state is shown in the web interface under **Settings → Mirroring to an external database**: green “In sync” with backlog 0, red with an error message if the target is unreachable. To switch off mirroring: `python3 -m zeit.spiegel --aus` and disable the service.
 
-### 7.6 Client: write-protecting the SD card
+### 7.6 Client: offline buffer that survives a power failure
 
-When the client is completely set up and tested, switch on the overlay file system. After that the Pi no longer writes to the SD card; all changes go to RAM and are gone after a restart. Power failures can then no longer damage the card.
+If the server or the network cannot be reached, the client buffers entries and submits them as soon as the server responds again. So that these entries also survive a power failure or restart of the client although the SD card is write-protected (7.7), the client gets a small storage area of its own called `TGPUFFER` (64 MB). Only this area is written to, only during an outage, and every entry is saved permanently right away.
+
+Two options:
+
+**a) Partition on the SD card (recommended).** Shut down the client, remove the SD card and connect it to the server (or another Linux computer) with a USB card reader. The card must have been started in the client at least once before.
+
+```bash
+lsblk                                            # find the card reader: check the size!
+sudo ~/tapgrid/tools/puffer_einrichten.sh sd /dev/sdb
+```
+
+The script shrinks the system partition of the card by 64 MB and creates `TGPUFFER` behind it; the data on the card is kept. It asks for confirmation first and never changes the disk of the running system. Careful on the server: its SSD is also connected via USB (usually `/dev/sda`), so the card reader is usually `/dev/sdb`.
+
+**b) USB stick.** Plug a small USB stick into the client and format it (erases the stick):
+
+```bash
+lsblk
+sudo ~/tapgrid/tools/puffer_einrichten.sh usb /dev/sda
+```
+
+Then, on the client (write protection still off), set up the service that mounts the area at startup, and restart:
+
+```bash
+sudo cp ~/tapgrid/systemd/tapgrid-puffer.service /etc/systemd/system/
+sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/    # LCD client only
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-puffer
+sudo reboot
+~/tapgrid/tools/puffer_einrichten.sh status        # expected: TGPUFFER eingehängt … sync … data=journal
+```
+
+The area is deliberately not mounted via `/etc/fstab`, because the overlay file system would otherwise write-protect it as well. Nothing needs to be changed in `config.ini` (`puffer = /var/lib/tgpuffer/puffer.jsonl` is the default). If `TGPUFFER` is missing, the terminal still works and buffers in RAM only; the status line then shows “Buffer in RAM only (TGPUFFER missing)”.
+
+Time of buffered entries: if the client has had contact with the server since it started, it keeps counting with the server's time. If the client restarts during an outage, its clock is only reliable if it is synchronised (4.7). Otherwise it remembers how long ago the entry was made and dates it using the server time at the first contact. If that is not possible either (another restart in between), the entry arrives with the note “submitted after being offline – terminal time uncertain, please check” and should be checked in the monthly view.
+
+### 7.7 Client: write-protect the SD card
+
+Once the client is fully set up and tested, switch on the overlay file system. After that the Pi writes nothing to the SD card except into the buffer area from 7.6; all other changes go to RAM and are gone after a restart. Power failures can then no longer damage the card.
 
 ```bash
 sudo raspi-config     # Performance Options → Overlay File System → Yes, boot partition write-protected → Yes
 sudo reboot
 ```
 
-Check: `findmnt /` then shows `overlay`. The offline buffer is in RAM anyway (`/dev/shm`); entries made during a network failure are therefore lost if the client loses power.
+Check: `findmnt /` then shows `overlay`, `findmnt /var/lib/tgpuffer` shows the buffer area with `rw`.
 
 Changes later (updates, new token, other server address): switch off the overlay in the same menu, restart, make the change, switch the overlay on again, restart.
 
@@ -644,7 +725,8 @@ Additionally for server and clients:
 - [ ] Web interface only reachable via `https://`, `http://` redirects; no certificate error on the office PCs
 - [ ] Every client appears as online under **Terminals**
 - [ ] Unplug the network cable on the client, hold a card: purple “SAVED”; plug the cable back in: the entry appears in the web interface within 30 s
-- [ ] Clients: `findmnt /` shows `overlay`
+- [ ] Clients: `findmnt /` shows `overlay`, `~/tapgrid/tools/puffer_einrichten.sh status` shows `TGPUFFER eingehängt`
+- [ ] Unplug the network cable at the client, present a card, disconnect the client from power and start it again, plug the cable back in: the entry still arrives
 - [ ] Mirroring (if set up): settings show “In sync”, a new entry is visible in the external database
 
 ## 9. Troubleshooting
@@ -671,7 +753,9 @@ Additionally for server and clients:
 | Client: “Server NOT reachable – Certificate invalid” | `ca.crt` missing or from another CA; the server address must match the certificate (name or IP from 5.5) |
 | Client: “Terminal not authorised on the server” | wrong token or terminal blocked (web interface → **Terminals**) |
 | Client buffers although the server is running | `curl` test from 5.6; is nginx running? (`systemctl status nginx`) |
-| Changes on the client gone after restart | overlay is on (intended); switch it off to make changes (7.6) |
+| Changes on the client gone after restart | Overlay is on (intended); switch it off to make changes (7.7) |
+| Status line “Buffer in RAM only” | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; create the area (7.6) |
+| Entry with “terminal time uncertain” | The client was offline, was restarted and had no set clock; check and correct the time |
 | LCD stays empty | contrast potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
 | `hwclock: Cannot access the Hardware Clock` | line `dtoverlay=i2c-rtc,ds3231` missing or I²C wiring |
 | Mirroring red in the settings | credentials in `[spiegel]`, firewall/port of the external database, `journalctl -u tapgrid-spiegel -n 50` |
@@ -699,7 +783,7 @@ The server part needs no Pi hardware and runs just the same in a Linux VM, e.g. 
 5. **Firewall** (if active, e.g. `ufw`): open ports 80, 443 (HTTPS) and 123/UDP (time for the terminals).
 6. **Backup**: in addition to 8.1, export the VM regularly or create snapshots (VirtualBox: **Machine → Take Snapshot**). The VM must run permanently while people clock; set the host's power saving mode and automatic restarts for updates accordingly.
 
-Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host fails, the terminals buffer only in RAM.
+Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host computer fails, the terminals buffer until it is running again (with 7.6 even across a power failure of the terminals).
 
 ## 11. Languages
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Tests ohne Hardware:  python3 -m pytest tests  oder  python3 tests/test_alles.py"""
+import json
 import os
 import re
 import sys
@@ -219,18 +220,57 @@ def test_api_und_client(con):
     cfg["client"]["server_url"] = "http://127.0.0.1:1"          # erst nicht erreichbar
     cfg["client"]["token"] = token
     be = kern.RemoteBackend(cfg)
+    assert be.puffer_datei == f"{TMP}/puffer.jsonl"
     e = be.stempeln("04FFFF01")
     assert e["status"] == "offline" and be.offen() == 1, e
     assert be.stempeln("04FFFF01")["status"] == "gesperrt"      # offline-Doppelbuchungsschutz
+    with open(be.puffer_datei, "a") as f:                       # halbe Zeile wie nach einem Stromausfall
+        f.write('{"uid": "04FF')
+    assert be.offen() == 1
+    assert ("RAM" in be.status()) != be.puffer_dauerhaft
+    be._zuletzt.clear()
+    assert be.stempeln("04FFFF01")["status"] == "offline" and be.offen() == 2   # neue Zeile trotz halber
+    lines = open(be.puffer_datei).read().splitlines()
+    assert lines[1] == '{"uid": "04FF' and json.loads(lines[2])["uid"] == "04FFFF01"
+    with open(be.puffer_datei, "w") as f:                       # zurück auf eine Buchung
+        f.write(lines[0] + "\n")
     assert kern.meldung_aus_ergebnis(e).art == "offline"
+    # ohne sichere Uhr gepuffert: nach dem ersten Ping über die Serverzeit datiert (gleicher Start) …
+    import time as _time
+    with open(be.puffer_datei, "a") as f:
+        f.write("\n" + json.dumps({"uid": "04A1B2C3", "ts": "2001-01-01T00:00:00", "sicher": False,
+                            "boot": be._boot, "mono": _time.monotonic() - 120}) + "\n")
     be.url = f"http://127.0.0.1:{srv.server_port}"
+    be._ref = (datetime.now(), _time.monotonic())
+    be._nachreichen()
+    assert be.offen() == 0 and not os.path.exists(be.puffer_datei + ".neu")
+    nach = con.execute("SELECT * FROM bookings WHERE notiz='offline nachgereicht'").fetchall()
+    assert len(nach) == 2 and {n["terminal"] for n in nach} == {"Werkstatt"}
+    ts_max = con.execute("SELECT ts FROM bookings b JOIN users u ON u.id=b.user_id "
+                         "WHERE u.rfid_uid='04A1B2C3' ORDER BY b.id DESC").fetchone()[0]
+    assert abs((datetime.fromisoformat(ts_max) - (datetime.now() - timedelta(seconds=120))).total_seconds()) < 5
+    # … nach einem Neustart dagegen nicht mehr: dann mit Hinweis „Uhrzeit unsicher“
+    with open(be.puffer_datei, "a") as f:
+        f.write(json.dumps({"uid": "05050505", "ts": (datetime.now() - timedelta(hours=1)).isoformat(timespec="seconds"),
+                            "sicher": False, "boot": "anderer-start", "mono": 5.0}) + "\n")
     be._nachreichen()
     assert be.offen() == 0
-    nach = con.execute("SELECT * FROM bookings WHERE notiz='offline nachgereicht'").fetchall()
-    assert len(nach) == 1 and nach[0]["terminal"] == "Werkstatt"
+    assert con.execute("SELECT count(*) FROM bookings WHERE notiz LIKE '%unsicher%'").fetchone()[0] == 1
     e2 = be.stempeln("DEAD0001")
     assert e2["status"] == "unbekannt" and kern.meldung_aus_ergebnis(e2).art == "fehler"
     srv.shutdown()
+
+
+def test_puffer_ort():
+    from terminal import kern
+    assert kern.puffer_ort("/dev/shm/x.jsonl") == ("/dev/shm/x.jsonl", False)
+    assert kern.dateisystem("/dev/shm") == "tmpfs" and kern.dateisystem("/proc/self") == "proc"
+    datei, dauerhaft = kern.puffer_ort(f"{TMP}/p/x.jsonl")
+    assert datei == f"{TMP}/p/x.jsonl" and dauerhaft == (kern.dateisystem(TMP) not in kern.FLUECHTIG)
+    if kern.dateisystem("/var/lib") in kern.FLUECHTIG:           # wie auf dem Client mit Overlay
+        assert kern.puffer_ort(kern.PUFFER_STANDARD) == (kern.PUFFER_RAM, False)
+    if os.geteuid() != 0:
+        assert kern.puffer_ort("/proc/nicht/da.jsonl") == (kern.PUFFER_RAM, False)
 
 
 def test_lcd_kodierung():
@@ -294,5 +334,6 @@ if __name__ == "__main__":
     test_web(con)
     test_selbst_und_validierung(con)
     test_api_und_client(con)
+    test_puffer_ort()
     test_sprachen(con)
     print("ALLE TESTS OK")

@@ -18,7 +18,7 @@ DEFAULTS = {
         "token": "",
         "ca_datei": str(BASE_DIR / "ca.crt"),   # Stammzertifikat des Servers (HTTPS prüfen)
         "timeout_sekunden": "4",
-        "puffer": "/dev/shm/tapgrid_puffer.jsonl",   # nur RAM, nie SD-Karte
+        "puffer": "/var/lib/tgpuffer/puffer.jsonl",   # Bereich TGPUFFER; fehlt er: RAM (/dev/shm)
     },
     "terminal": {
         "name": "Terminal 1",

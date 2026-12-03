@@ -8,7 +8,7 @@
 
 Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten → automatisch Kommen/Gehen) mit Weboberfläche für Mitarbeiter, Mitarbeiter mit Selbsterfassung, Personalabteilung (HR) und Administrator.
 
-**Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fällt das Netz kurz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.
+**Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fallen Netz oder Server aus, puffern sie Buchungen auf einem kleinen beschreibbaren Bereich `TGPUFFER` (Partition oder USB-Stick, übersteht auch einen Stromausfall) und reichen sie nach.
 
 ![Aufbau](docs/aufbau.png)
 
@@ -20,7 +20,7 @@ Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten
 tapgrid/
 ├── terminal/terminal.py      Vollbild-Terminal (PyQt6) für 800×480, optional + LCD
 ├── terminal/headless.py      Terminal ohne Desktop mit LCD 1602 (auch Pi OS Lite)
-├── terminal/kern.py          Backends: lokal (Server) / remote (Client, HTTPS, RAM-Puffer)
+├── terminal/kern.py          Backends: lokal (Server) / remote (Client, HTTPS, Offline-Puffer)
 ├── terminal/lcd1602.py       LCD 1602 über I²C (PCF8574)
 ├── web/app.py                Weboberfläche (Flask) + templates/ + static/
 ├── web/export.py             Export CSV / Excel / PDF-Nachweis
@@ -79,7 +79,7 @@ Ausführlich: Einrichtungsanleitung, Kapitel 11 „Sprachen“.
 
 | Teil | Hinweis |
 |---|---|
-| Raspberry Pi 4 (oder 5) | Raspberry Pi OS Bookworm (Desktop) |
+| Raspberry Pi 4 (oder 5) | Raspberry Pi OS (64-bit) mit Desktop nur fürs Touch-Display; mit LCD oder ohne Terminal Raspberry Pi OS Lite, Desktop bei Bedarf per Remotedesktop (xrdp) |
 | Waveshare 4.3inch DSI LCD | Bild über DSI-Kabel, 5 V/GND über Pogo-Pins bzw. Pin 2/6 |
 | RC522 RFID-Modul 13,56 MHz | MIFARE-Karten/Schlüsselanhänger; **nur 3,3 V** |
 | LED grün + rot 5 mm, 2× 330 Ω | Status |
@@ -164,9 +164,9 @@ sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid   # + Link
 sudo cp systemd/tapgrid-web.service /etc/systemd/system/ && sudo systemctl enable --now tapgrid-web
 sudo cp systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf             # Zeitquelle
 ```
-Client: in der Weboberfläche unter **Terminals** anlegen, Token + `ca.crt` übernehmen, `config.ini` mit `modus = client`, danach Overlay-Dateisystem einschalten (`sudo raspi-config` → Performance Options → Overlay File System).
+Client: in der Weboberfläche unter **Terminals** anlegen, Token + `ca.crt` übernehmen, `config.ini` mit `modus = client`, Puffer-Bereich anlegen (`tools/puffer_einrichten.sh`, Dienst `systemd/tapgrid-puffer.service`), danach Overlay-Dateisystem einschalten (`sudo raspi-config` → Performance Options → Overlay File System). Details: Einrichtungsanleitung 7.6 und 7.7.
 
-LCD-Terminal ohne Desktop: `anzeige = lcd1602`, Dienst `systemd/tapgrid-terminal-lcd.service`.
+LCD-Terminal ohne Desktop (Client oder Server, Raspberry Pi OS Lite): `anzeige = lcd1602`, Dienst `systemd/tapgrid-terminal-lcd.service`. Desktop zum Verwalten nur bei Bedarf per Remotedesktop (XFCE + xrdp, Einrichtungsanleitung 4.8).
 
 Neue Rolle **„Mitarbeiter mit Selbsterfassung“**: Menü **Erfassen** – eigene Buchungen direkt eingeben (auch „Jetzt Kommen/Gehen“ im Browser). Die Einträge zählen sofort, sind aber bis zur Validierung durch HR unter **Validierung** markiert und im Export mit „?“ bzw. „nicht validiert“ gekennzeichnet.
 

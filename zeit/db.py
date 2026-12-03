@@ -256,7 +256,7 @@ def ist_anwesend(con, user_id, jetzt=None) -> bool:
 
 
 def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
-             nachgereicht: bool = False) -> BuchungsErgebnis:
+             nachgereicht: bool = False, uhr_unsicher: bool = False) -> BuchungsErgebnis:
     """Karte gelesen -> automatisch Kommen/Gehen buchen (Umschaltlogik).
 
     jetzt: Buchungszeitpunkt. Normal die Serverzeit; bei Buchungen, die ein Client während eines
@@ -282,8 +282,11 @@ def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
                                     text=i18n.t("terminal.schon_gebucht"))
     typ = "out" if ist_anwesend(con, user["id"], jetzt) else "in"
     ts = jetzt.strftime("%Y-%m-%d %H:%M:%S")
+    notiz = None
+    if nachgereicht:
+        notiz = i18n.t("notiz.offline_unsicher" if uhr_unsicher else "notiz.offline")
     con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz) VALUES (?,?,?,?,?,?)",
-                (user["id"], ts, typ, "terminal", terminal, i18n.t("notiz.offline") if nachgereicht else None))
+                (user["id"], ts, typ, "terminal", terminal, notiz))
     con.commit()
     return BuchungsErgebnis("ok", user=user, typ=typ, ts=ts, uid=uid,
                             text=i18n.t("typ." + typ))

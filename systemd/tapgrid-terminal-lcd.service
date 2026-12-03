@@ -1,7 +1,7 @@
 [Unit]
 Description=tapGrid Terminal (LCD 1602, ohne Desktop)
-After=network-online.target time-sync.target
-Wants=network-online.target
+After=network-online.target time-sync.target tapgrid-puffer.service
+Wants=network-online.target tapgrid-puffer.service
 
 [Service]
 User=pi

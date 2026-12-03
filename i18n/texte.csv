@@ -293,6 +293,7 @@ meld.name_vergeben;web;;;Name bereits vergeben.;Name already taken.
 notiz.antrag;allg;;"wird zur Buchung gespeichert; {nr} = Antragsnummer";Antrag #{nr};Request #{nr}
 notiz.abgelehnt;allg;;wird zur Buchung gespeichert;abgelehnt;rejected
 notiz.offline;allg;;wird zur Buchung gespeichert;offline nachgereicht;submitted after being offline
+notiz.offline_unsicher;allg;;wird zur Buchung gespeichert, wenn das Terminal beim Puffern keine sichere Uhrzeit hatte;offline nachgereicht – Uhrzeit des Terminals unsicher, bitte prüfen;submitted after being offline – terminal time uncertain, please check
 rolle.mitarbeiter;allg;;Rolle;Mitarbeiter;Employee
 rolle.selbst;allg;;Rolle;Mitarbeiter mit Selbsterfassung;Employee with self-recording
 rolle.hr;allg;;Rolle;Personalabteilung (HR);Human resources (HR)
@@ -393,6 +394,7 @@ terminal.status_lokal;terminal;;Statuszeile;Datenbank lokal;Local database
 terminal.status_verbunden;terminal;;{url};Server verbunden ({url});Server connected ({url})
 terminal.status_puffer;terminal;;{n};{n} Buchung(en) im Puffer;{n} entries buffered
 terminal.status_offline;terminal;;{n} {fehler};Server NICHT erreichbar – {n} Buchung(en) im Puffer · {fehler};Server NOT reachable – {n} entries buffered · {fehler}
+terminal.puffer_ram;terminal;;;Puffer nur im RAM (TGPUFFER fehlt);Buffer in RAM only (TGPUFFER missing)
 terminal.nicht_freigegeben;terminal;;;Terminal am Server nicht freigegeben (Token);Terminal not authorised on the server (token)
 terminal.zertifikat;terminal;;;Zertifikat ungültig;Certificate invalid
 terminal.token_ungueltig;terminal;;;Token ungültig;Token invalid
@@ -592,7 +594,7 @@ aufbau.extern_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;oder SQLite-Datei auf 
 aufbau.ntp;bild;;Beschriftung Schaltplan/Aufbau-Bild;Internet-Zeit (NTP);Internet time (NTP)
 aufbau.ntp_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;optional, sonst DS3231;optional, otherwise DS3231
 aufbau.echtzeit;bild;18;Beschriftung Schaltplan/Aufbau-Bild;Echtzeit (~1 s);real time (~1 s)
-aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhrzeit per NTP vom Server (chrony). Fällt das Netz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.;The clients get their time from the server via NTP (chrony). If the network fails, they buffer entries in RAM and submit them later.
+aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhrzeit per NTP vom Server (chrony). Fallen Netz oder Server aus, puffern sie Buchungen (TGPUFFER) und reichen sie nach.;The clients get their time from the server via NTP (chrony). If the network or server fails, they buffer entries (TGPUFFER) and submit them later.
 gehaeuse.karte;gehaeuse;24;Gravur auf der Gehäusefront (Großbuchstaben);KARTE HIER VORHALTEN;HOLD CARD HERE
 gehaeuse.ok;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);OK;OK
 gehaeuse.fehler;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);FEHLER;ERROR

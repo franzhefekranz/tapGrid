@@ -14,12 +14,13 @@ Die Terminal-Oberflächen rufen nur verarbeite(uid) auf und bekommen eine Meldun
 import json
 import os
 import ssl
+import sys
 import threading
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from zeit import calc, config, i18n
 from zeit.i18n import t
@@ -130,14 +131,19 @@ class LokalBackend:
 
 
 class RemoteBackend:
-    """Client-Terminal: Buchung per HTTP an den Server, Offline-Puffer nur im RAM."""
+    """Client-Terminal: Buchung per HTTP an den Server, Offline-Puffer in einer Datei.
+
+    Der Puffer liegt auf einem kleinen, beschreibbaren Bereich neben der schreibgeschützten SD-Karte
+    (Partition oder USB-Stick mit dem Namen TGPUFFER, eingehängt unter /var/lib/tgpuffer, siehe
+    systemd/tapgrid-puffer.service). Ist der nicht da, puffert das Terminal im RAM (/dev/shm).
+    """
 
     def __init__(self, cfg):
         c = cfg["client"]
         self.url = c["server_url"].rstrip("/")
         self.token = c["token"].strip()
         self.timeout = float(c.get("timeout_sekunden", "4"))
-        self.puffer_datei = c.get("puffer", "/dev/shm/tapgrid_puffer.jsonl")
+        self.puffer_datei, self.puffer_dauerhaft = puffer_ort(c.get("puffer", PUFFER_STANDARD))
         self.ssl = None
         if self.url.startswith("https://"):
             ca = c.get("ca_datei", "")
@@ -146,7 +152,9 @@ class RemoteBackend:
         self.name = cfg["terminal"]["name"]
         self.sperrzeit_lokal = int(cfg["terminal"]["sperrzeit_sekunden"])
         self._lock = threading.Lock()
-        self._zuletzt = {}           # uid -> Zeit, nur für Offline-Doppelbuchungsschutz
+        self._zuletzt = {}           # uid -> (monotonic, Zeit), nur für Offline-Doppelbuchungsschutz
+        self._ref = None             # (Serverzeit, monotonic) vom letzten erfolgreichen Ping
+        self._boot = boot_id()
         self._info = {"firma": "", "begruessung": "", "sprache": "", "online": False}
         self._letzter_fehler = ""
         threading.Thread(target=self._sync_schleife, daemon=True).start()
@@ -168,8 +176,10 @@ class RemoteBackend:
     def status(self):
         n = self.offen()
         if self._info.get("online"):
-            return t("terminal.status_verbunden", url=self.url) + (" · " + t("terminal.status_puffer", n=n) if n else "")
-        return t("terminal.status_offline", n=n, fehler=self._letzter_fehler)
+            s = t("terminal.status_verbunden", url=self.url) + (" · " + t("terminal.status_puffer", n=n) if n else "")
+        else:
+            s = t("terminal.status_offline", n=n, fehler=self._letzter_fehler)
+        return s if self.puffer_dauerhaft else s + " · " + t("terminal.puffer_ram")
 
     def stempeln(self, uid):
         try:
@@ -185,29 +195,92 @@ class RemoteBackend:
         self._info["online"] = False
         return self._puffern(uid)
 
-    # -- Offline-Puffer (RAM)
+    # -- Offline-Puffer (Datei; jede Buchung sofort fest geschrieben)
+    def _jetzt(self):
+        """(Zeit, sicher?) für eine gepufferte Buchung.
+
+        Nach einem Ping seit dem Start zählt die Uhr des Servers (über die monotone Uhr fortgeschrieben,
+        unabhängig davon, ob chrony schon gestellt hat). Sonst die eigene Uhr – sicher nur, wenn der
+        Kernel sie als synchronisiert meldet (z. B. Client mit RTC oder Internet-NTP).
+        """
+        if self._ref:
+            return self._ref[0] + timedelta(seconds=time.monotonic() - self._ref[1]), True
+        return datetime.now(), uhr_synchron()
+
     def _puffern(self, uid):
-        jetzt = datetime.now()
-        t0 = self._zuletzt.get(uid)
-        if t0 and (jetzt - t0).total_seconds() < self.sperrzeit_lokal:
-            return {"status": "gesperrt", "typ": None, "ts": t0.strftime("%Y-%m-%d %H:%M:%S"), "uid": uid,
+        mono = time.monotonic()
+        jetzt, sicher = self._jetzt()
+        alt = self._zuletzt.get(uid)
+        if alt and mono - alt[0] < self.sperrzeit_lokal:
+            return {"status": "gesperrt", "typ": None, "ts": alt[1].strftime("%Y-%m-%d %H:%M:%S"), "uid": uid,
                     "name": ""}
-        self._zuletzt[uid] = jetzt
-        with self._lock, open(self.puffer_datei, "a") as f:
-            f.write(json.dumps({"uid": uid, "ts": jetzt.isoformat(timespec="seconds")}) + "\n")
+        self._zuletzt[uid] = (mono, jetzt)
+        e = {"uid": uid, "ts": jetzt.isoformat(timespec="seconds"), "sicher": sicher,
+             "boot": self._boot, "mono": round(mono, 1)}
+        with self._lock, open(self.puffer_datei, "a+b") as f:
+            f.seek(0, os.SEEK_END)
+            anfang = b""
+            if f.tell():                     # nach Stromausfall evtl. halbe letzte Zeile: neu anfangen
+                f.seek(-1, os.SEEK_END)
+                anfang = b"" if f.read(1) == b"\n" else b"\n"
+            f.write(anfang + (json.dumps(e) + "\n").encode())
+            f.flush()
+            os.fsync(f.fileno())
         return {"status": "offline", "ts": jetzt.strftime("%Y-%m-%d %H:%M:%S"), "uid": uid}
 
-    def offen(self):
+    def _senden(self, e):
+        """Gepufferte Buchung für den Server; ohne sichere Uhr nachträglich über die Serverzeit datieren."""
+        ts, sicher = e["ts"], e.get("sicher", True)
+        if not sicher and self._ref and e.get("boot") == self._boot and "mono" in e:
+            ts = (self._ref[0] + timedelta(seconds=e["mono"] - self._ref[1])).isoformat(timespec="seconds")
+            sicher = True
+        return {"uid": e["uid"], "ts": ts} if sicher else {"uid": e["uid"], "ts": ts, "uhr_unsicher": True}
+
+    def _eintraege(self):
+        """Gepufferte Buchungen; eine nach Stromausfall halb geschriebene Zeile wird übersprungen."""
         try:
             with open(self.puffer_datei) as f:
-                return sum(1 for z in f if z.strip())
+                zeilen = [z for z in f if z.strip()]
         except FileNotFoundError:
-            return 0
+            return []
+        eintraege = []
+        for z in zeilen:
+            try:
+                e = json.loads(z)
+            except ValueError:
+                continue
+            if isinstance(e, dict) and e.get("uid") and e.get("ts"):
+                eintraege.append(e)
+        return eintraege
+
+    def _schreiben(self, eintraege):
+        """Puffer ersetzen: erst Hilfsdatei fest schreiben, dann umbenennen (nie halb leer)."""
+        tmp = self.puffer_datei + ".neu"
+        with open(tmp, "w") as f:
+            f.writelines(json.dumps(e) + "\n" for e in eintraege)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, self.puffer_datei)
+        try:
+            fd = os.open(os.path.dirname(self.puffer_datei) or ".", os.O_RDONLY)
+            os.fsync(fd)
+            os.close(fd)
+        except OSError:
+            pass
+
+    def offen(self):
+        return len(self._eintraege())
 
     def _sync_schleife(self):
         while True:
             try:
+                vorher = time.monotonic()
                 p = self._anfrage("/api/v1/ping")
+                if p.get("zeit"):
+                    try:
+                        self._ref = (datetime.fromisoformat(p["zeit"]), (vorher + time.monotonic()) / 2)
+                    except ValueError:
+                        pass
                 self._info.update(firma=p.get("firma", ""), begruessung=p.get("begruessung", ""),
                                   sprache=p.get("sprache", ""), online=True)
                 self.sperrzeit_lokal = int(p.get("sperrzeit", self.sperrzeit_lokal))
@@ -222,15 +295,13 @@ class RemoteBackend:
 
     def _nachreichen(self):
         with self._lock:
-            try:
-                with open(self.puffer_datei) as f:
-                    eintraege = [json.loads(z) for z in f if z.strip()]
-            except FileNotFoundError:
+            eintraege = self._eintraege()
+            if not eintraege:
                 return
             rest = []
             for i, e in enumerate(eintraege):
                 try:
-                    self._anfrage("/api/v1/stempeln", e)
+                    self._anfrage("/api/v1/stempeln", self._senden(e))
                 except urllib.error.HTTPError as ex:
                     if ex.code == 400:           # vom Server abgelehnt (z. B. zu alt) -> verwerfen
                         continue
@@ -239,70 +310,72 @@ class RemoteBackend:
                 except Exception:
                     rest = eintraege[i:]
                     break
-            with open(self.puffer_datei, "w") as f:
-                f.writelines(json.dumps(e) + "\n" for e in rest)
+            self._schreiben(rest)
 
     def schliessen(self):
         pass
 
 
-def backend_erzeugen(cfg):
-    if cfg["allgemein"].get("modus", "server") == "client":
-        return RemoteBackend(cfg)
-    return LokalBackend(cfg)
+PUFFER_STANDARD = "/var/lib/tgpuffer/puffer.jsonl"
+PUFFER_RAM = "/dev/shm/tapgrid_puffer.jsonl"
 
 
-# --------------------------------------------------------------------------- Kartenleser
-class Leser(threading.Thread):
-    """RC522 abfragen; ruft karte(uid) und status(text) auf (aus diesem Thread!)."""
-
-    def __init__(self, cfg, karte, status):
-        super().__init__(daemon=True)
-        self.cfg, self.karte, self.status_cb = cfg, karte, status
-        self._lauf = True
-
-    def run(self):
-        hw = self.cfg["hardware"]
-        reader = None
-        letzte_uid, zuletzt = None, 0.0
-        while self._lauf:
-            if reader is None:
-                try:
-                    from zeit.rfid_mfrc522 import RC522
-                    reader = RC522(int(hw["spi_bus"]), int(hw["spi_device"]), int(hw["rst_gpio"]))
-                    self.status_cb(t("terminal.leser_bereit", version=f"0x{reader.version():02X}"))
-                except Exception as e:
-                    self.status_cb(t("terminal.leser_fehler", fehler=e))
-                    time.sleep(5)
-                    continue
-            try:
-                uid = reader.read_uid()
-            except Exception as e:
-                self.status_cb(t("terminal.lesefehler", fehler=e))
-                reader.close()
-                reader = None
-                continue
-            jetzt = time.monotonic()
-            if uid:
-                if uid != letzte_uid or jetzt - zuletzt > 1.0:
-                    self.karte(uid)
-                letzte_uid, zuletzt = uid, jetzt
-            time.sleep(0.12)
-        if reader:
-            reader.close()
-
-    def stop(self):
-        self._lauf = False
-
-
-def lcd_erzeugen(cfg):
-    """LCD 1602 nur, wenn in der Konfiguration eingeschaltet (anzeige = lcd1602 oder lcd = ja)."""
-    tc = cfg["terminal"]
-    if tc.get("anzeige") != "lcd1602" and not config.ja(tc.get("lcd", "nein")):
-        return None
+def boot_id():
     try:
-        from terminal.lcd1602 import LCD1602
-        return LCD1602(int(tc.get("lcd_bus", "1")), int(tc.get("lcd_adresse", "0x27"), 0))
-    except Exception as e:
-        print("LCD 1602 nicht verfügbar:", e)
-        return None
+        with open("/proc/sys/kernel/random/boot_id") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def uhr_synchron():
+    """True, wenn der Kernel die Systemzeit als synchronisiert meldet (adjtimex, chrony mit rtcsync)."""
+    try:
+        import ctypes
+        puffer = ctypes.create_string_buffer(512)          # struct timex, modes = 0: nur lesen
+        zustand = ctypes.CDLL(None, use_errno=True).adjtimex(puffer)
+        return 0 <= zustand != 5                            # 5 = TIME_ERROR (STA_UNSYNC gesetzt)
+    except Exception:
+        return False
+
+
+FLUECHTIG = {"tmpfs", "ramfs", "devtmpfs", "overlay"}
+
+
+def dateisystem(pfad):
+    """Typ des Dateisystems, auf dem pfad liegt (längster passender Einhängepunkt aus /proc/mounts)."""
+    pfad, typ, laenge = os.path.realpath(pfad), "", -1
+    try:
+        with open("/proc/mounts") as f:
+            for z in f:
+                teile = z.split()
+                ort = teile[1].replace("\\040", " ")
+                if (pfad == ort or pfad.startswith(ort.rstrip("/") + "/")) and len(ort) > laenge:
+                    typ, laenge = teile[2], len(ort)
+    except OSError:
+        pass
+    return typ
+
+
+def puffer_ort(wunsch):
+    """(Datei, dauerhaft?) – der gewünschte Ort, wenn beschreibbar, sonst RAM.
+
+    Dauerhaft heißt: übersteht Neustart und Stromausfall, also nicht auf tmpfs oder dem RAM-Overlay
+    des Schreibschutzes. Liegt der Standardort nicht auf dem eingehängten Bereich TGPUFFER, wird
+    gleich im RAM gepuffert (/dev/shm) und das Terminal zeigt „Puffer nur im RAM“.
+    """
+    ordner = os.path.dirname(wunsch) or "."
+    try:
+        os.makedirs(ordner, exist_ok=True)
+        probe = os.path.join(ordner, ".schreibtest")
+        with open(probe, "w") as f:
+            f.write("1")
+        os.remove(probe)
+    except OSError:
+        print(f"Puffer {wunsch} nicht beschreibbar – puffere im RAM ({PUFFER_RAM})", file=sys.stderr)
+        return PUFFER_RAM, False
+    dauerhaft = dateisystem(ordner) not in FLUECHTIG
+    if wunsch == PUFFER_STANDARD and not dauerhaft:
+        print(f"{ordner}: TGPUFFER nicht eingehängt – puffere im RAM ({PUFFER_RAM})", file=sys.stderr)
+        return PUFFER_RAM, False
+    return wunsch, dauerhaft

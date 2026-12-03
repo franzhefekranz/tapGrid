@@ -1,0 +1,22 @@
+# Client: beschreibbaren Pufferbereich TGPUFFER einhängen (Partition auf der SD-Karte oder USB-Stick).
+# Bewusst kein Eintrag in /etc/fstab: das Overlay-Dateisystem würde ihn ebenfalls schreibschützen.
+# Fehlt TGPUFFER, läuft das Terminal trotzdem und puffert im RAM.
+[Unit]
+Description=tapGrid Offline-Puffer (TGPUFFER) einhängen
+After=systemd-udevd.service local-fs.target
+Before=tapgrid-terminal-lcd.service display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '\
+  mkdir -p /var/lib/tgpuffer; \
+  for i in 1 2 3 4 5 6 7 8 9 10; do [ -e /dev/disk/by-label/TGPUFFER ] && break; sleep 1; done; \
+  [ -e /dev/disk/by-label/TGPUFFER ] || { echo "TGPUFFER nicht gefunden – Terminal puffert im RAM"; exit 0; }; \
+  mountpoint -q /var/lib/tgpuffer || { e2fsck -p /dev/disk/by-label/TGPUFFER; \
+    mount -t ext4 -o sync,noatime,data=journal /dev/disk/by-label/TGPUFFER /var/lib/tgpuffer; } && \
+  chown pi:pi /var/lib/tgpuffer'
+ExecStop=-/bin/umount /var/lib/tgpuffer
+
+[Install]
+WantedBy=multi-user.target

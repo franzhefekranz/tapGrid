@@ -5,10 +5,10 @@ a606caa631d;ueberschrift;0. Aufbau: ein Server, beliebig viele Terminals;0. Stru
 ad85816d4d8;absatz;Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS bereit und nimmt die Buchungen aller Terminals an. Die **Client-Terminals** speichern selbst nichts: Sie buchen per HTTPS beim Server, ihre SD-Karte ist nach der Einrichtung schreibgeschützt. Optional überträgt der Server jede Änderung in Echtzeit in eine externe Datenbank.;A **server** holds the only database, provides the web interface via HTTPS and receives the entries of all terminals. The **client terminals** store nothing themselves: they send entries to the server via HTTPS, and their SD card is write-protected after setup. Optionally the server copies every change in real time to an external database.
 a4e5420bbd7;bild;Bild 0: Aufbau von tapGrid;Figure 0: Structure of tapGrid
 aec59a983ed;tabelle;| Gerät | Hardware | Betriebssystem | Abschnitte |;| Device | Hardware | Operating system | Sections |
-ab0e1fad41c;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Display + RC522 als eigenes Terminal | Raspberry Pi OS (64-bit), von SSD | 1–5, 7, 8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally display + RC522 as its own terminal | Raspberry Pi OS (64-bit), from SSD | 1–5, 7, 8 |"
+a741eaf33af;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Touch-Display oder LCD 1602 + RC522 als eigenes Terminal | Raspberry Pi OS Lite (64-bit), von SSD; nur mit Touch-Display die Version mit Desktop | 1–5, 7, 8; Remotedesktop 4.8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD; the version with desktop only with a touch display | 1–5, 7, 8; remote desktop 4.8 |"
 a0d7f17e71f;tabelle;| Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |;| Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
-a5832ff29be;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6 |"
-aa118bbacf1;tabelle;| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |;| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |
+adf1aecfcdc;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |"
+ab889d1edfb;tabelle;| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |;| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |
 a5fc830bbf5;tabelle;| Client mit ESP32 (WLAN) | ESP32 DevKit, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Arduino-Firmware aus `client_esp32/` | 5.5, 12 |;| Client with ESP32 (WiFi) | ESP32 DevKit, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Arduino firmware from `client_esp32/` | 5.5, 12 |
 aae8b8c62dc;absatz;Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.;Order: first set up the server completely (including HTTPS), then create each terminal in the web interface and set up the client.
 a44c9507934;ueberschrift;1. Überblick;1. Overview
@@ -29,9 +29,9 @@ a7aa4c7c3f2;tabelle;| M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display b
 a43151254db;tabelle;| Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |;| Enclosure (laser cut, 2 mm plywood) | terminals | touch or LCD variant from `gehaeuse/` |
 af74398d356;absatz;Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (das Projekt kommt von GitHub).;You also need a PC with an SD card reader or a USB port for the SSD, and internet access on the Pi (the project comes from GitHub).
 ae939c5b914;ueberschrift;2. Betriebssystem installieren;2. Installing the operating system
-aae018755ab;absatz;Das Terminal braucht **Raspberry Pi OS (64-bit) mit Desktop**. Die Lite-Version reicht nicht, weil die Terminal-Oberfläche einen Desktop braucht.;The terminal needs **Raspberry Pi OS (64-bit) with desktop**. The Lite version is not enough, because the terminal interface needs a desktop.
+a3a8a097a57;absatz;"Welche Version von Raspberry Pi OS (64-bit) nötig ist, hängt vom Display ab. Nur ein Terminal mit **Touch-Display** braucht die Version **mit Desktop**, weil die Terminal-Oberfläche darauf läuft. Für ein Terminal mit LCD 1602 und für einen Server ohne Touch-Display (ganz ohne eigenes Terminal oder nur mit LCD) genügt **Raspberry Pi OS Lite (64-bit)** (2.2). Einen Desktop zum Verwalten gibt es dort bei Bedarf per Remotedesktop (4.8); der Pi selbst startet ohne Oberfläche.";"Which version of Raspberry Pi OS (64-bit) you need depends on the display. Only a terminal with a **touch display** needs the version **with desktop**, because the terminal interface runs on it. For a terminal with LCD 1602 and for a server without a touch display (no terminal of its own, or only an LCD), **Raspberry Pi OS Lite (64-bit)** is enough (2.2). A desktop for administration is available there on demand via remote desktop (4.8); the Pi itself starts without a graphical interface."
 aa80937b20c;liste;Auf dem PC den **Raspberry Pi Imager** von raspberrypi.com installieren und starten.;Install and start the **Raspberry Pi Imager** from raspberrypi.com on the PC.
-a24d7e874e1;liste;**Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS (64-bit). **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.;**Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit). **Storage**: the SD card or the SSD in the USB adapter.
+af5b1b910c1;liste;**Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS (64-bit) bzw. Raspberry Pi OS Lite (64-bit), siehe oben. **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.;**Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit) or Raspberry Pi OS Lite (64-bit), see above. **Storage**: the SD card or the SSD in the USB adapter.
 a9e7206da89;liste;Bei der Frage nach Anpassungen **Einstellungen bearbeiten** wählen und eintragen:;When asked about customisation, choose **Edit settings** and enter:
 a22a2fcc740;liste;Hostname: `tapgrid` (dann ist die Weboberfläche später unter `https://tapgrid.local` erreichbar);Hostname: `tapgrid` (the web interface will then be reachable at `https://tapgrid.local`)
 aa4d73108bf;liste;Benutzername `pi` und ein sicheres Passwort. Ein anderer Name geht auch, dann in allen Pfaden dieser Anleitung `pi` ersetzen.;"Username `pi` and a secure password. Another name works too; then replace `pi` in all paths in this guide."
@@ -49,8 +49,8 @@ a42e984d100;liste;Im Raspberry Pi Imager als **Speicher** die SSD wählen und wi
 af9b6726e8b;liste;Platine mit dem U-Verbinder an einen **blauen USB-3-Anschluss** des Pi stecken, keine SD-Karte einlegen, einschalten.;Connect the board with the U connector to a **blue USB 3 port** of the Pi, insert no SD card, switch on.
 ac143e043ad;absatz;Neuere Pi 4 starten ohne SD-Karte automatisch von USB. Startet er nicht: einmal mit einer SD-Karte booten und `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot** wählen, dann ohne Karte neu starten. Prüfen, dass das System wirklich auf der SSD läuft:;Newer Pi 4 boards boot from USB automatically without an SD card. If it does not start: boot once with an SD card and choose `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot**, then restart without the card. Check that the system really runs from the SSD:
 ad47beff09b;code;findmnt /            # erwartet: /dev/sda2 (SSD), nicht /dev/mmcblk0p2 (SD-Karte);findmnt /            # expected: /dev/sda2 (SSD), not /dev/mmcblk0p2 (SD card)
-a7d59734832;ueberschrift;2.2 Client mit LCD: Lite genügt;2.2 Client with LCD: Lite is enough
-a98951615f1;absatz;Für ein Terminal mit LCD 1602 im Imager **Raspberry Pi OS Lite (64-bit)** wählen (unter „Raspberry Pi OS (other)“). Es braucht keinen Desktop, startet schneller und läuft auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`.;For a terminal with LCD 1602, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster and also runs on a Pi Zero 2 W. Give every terminal a unique hostname, e.g. `terminal-workshop`.
+a6fa72174a0;ueberschrift;2.2 Lite für LCD-Terminals und Server ohne Touch-Display;2.2 Lite for LCD terminals and servers without touch display
+ace27634d40;absatz;"Für ein Terminal mit LCD 1602 und für einen Server ohne Touch-Display im Imager **Raspberry Pi OS Lite (64-bit)** wählen (unter „Raspberry Pi OS (other)“). Es braucht keinen Desktop, startet schneller, braucht weniger Speicher und läuft als Client auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`; der Server heißt weiter `tapgrid`.";"For a terminal with LCD 1602 and for a server without a touch display, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster, uses less memory and, as a client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`."
 a7d501eee7b;ueberschrift;3. Hardware anschließen;3. Connecting the hardware
 ac0b8a07f34;absatz;Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physischen Nummern der 40-poligen Leiste: Pin 1 (3V3) ist die Ecke neben dem SD-Kartenschlitz, ungerade Pins innen, gerade Pins am Platinenrand.;Only wire with the power switched off. The pin numbers are the physical numbers of the 40-pin header: pin 1 (3V3) is the corner next to the SD card slot, odd pins on the inside, even pins at the board edge.
 a66f7d7b993;bild;Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`);Figure 1: Circuit diagram with pin assignment (from `schaltplan/schaltplan_uebersicht.png`, as Fritzing file `tapgrid.fzz`)
@@ -123,7 +123,7 @@ sudo apt install -y i2c-tools
 i2cdetect -y 1          # erwartet: 27 (oder 3f) für das LCD, 68 für die DS3231";"sudo raspi-config nonint do_i2c 0
 sudo apt install -y i2c-tools
 i2cdetect -y 1          # expected: 27 (or 3f) for the LCD, 68 for the DS3231"
-a7554636619;absatz;Beim LCD-Client (Lite, ohne Desktop) entfallen Desktop-Autologin, Bildschirmabschaltung und 4.1/4.3.;On the LCD client (Lite, without desktop), desktop autologin, screen blanking and 4.1/4.3 do not apply.
+a0f1c6b6c58;absatz;"Ohne Touch-Display (Lite: LCD-Client, Server mit LCD oder ganz ohne Terminal) entfallen Desktop-Autologin, Bildschirmabschaltung und 4.1/4.3; der Pi startet im Textmodus.";"Without a touch display (Lite: LCD client, server with LCD or without any terminal), desktop autologin, screen blanking and 4.1/4.3 do not apply; the Pi starts in text mode."
 a25edb5cf40;ueberschrift;4.3 Bildschirm drehen (nur bei Bedarf);4.3 Rotating the screen (only if needed)
 afbde3784c7;absatz;Steht das Bild nach dem Einbau auf dem Kopf: im Desktop **Menü → Einstellungen → Screen Configuration → Screen → DSI-1 → Orientation** wählen und **Apply**. Unter Bookworm wird der Touch dabei automatisch mitgedreht, wenn im Layout-Editor **Touchscreen** angehakt ist.;If the picture is upside down after mounting: on the desktop choose **Menu → Preferences → Screen Configuration → Screen → DSI-1 → Orientation** and **Apply**. Under Bookworm the touch input is rotated as well if **Touchscreen** is ticked in the layout editor.
 abcdefa3edc;ueberschrift;4.4 Feste Adresse im Netzwerk;4.4 Fixed address in the network
@@ -167,23 +167,59 @@ chronyc sources        # Zeile mit ^* zeigt auf den Server";"sudo apt install -y
 sudo cp ~/tapgrid/systemd/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
 sudo systemctl restart chrony
 chronyc sources        # the line with ^* points to the server"
-a06587985e5;absatz;"In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige.";"`chrony-client.conf` contains `tapgrid.local`; adapt it for another name or a fixed IP. Live entries are recorded by the server with its own time anyway; the client's clock only matters for entries it buffers during a network failure, and for the display."
+a3b4e2f9fed;absatz;"In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige. Die Zeile `rtcsync` in der Datei meldet dem System, dass die Uhr gestellt ist; daran erkennt das Terminal eine sichere Uhrzeit für den Puffer (7.6).";"`chrony-client.conf` contains `tapgrid.local`; adjust it for a different name or a fixed IP. The server records live entries with its own time anyway; the client's clock only matters for entries it buffers during a network outage, and for the display. The line `rtcsync` in the file tells the system that the clock is set; this is how the terminal recognises a reliable time for the buffer (7.6)."
+a3d7aa9fcaf;ueberschrift;4.8 Server: Remotedesktop bei Bedarf (XFCE und xrdp);4.8 Server: remote desktop on demand (XFCE and xrdp)
+ae184aa384d;absatz;"Der Server mit Lite startet ohne Oberfläche; auf einem angeschlossenen LCD läuft das Terminal. Wer trotzdem einen Desktop zum Verwalten möchte (Weboberfläche im Browser auf dem Pi, Dateien, Terminalfenster), öffnet ihn nur bei Bedarf per Remotedesktop vom PC aus. Der Pi selbst zeigt dabei nichts an.";"The server with Lite starts without a graphical interface; the terminal runs on a connected LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing."
+acb14eeea71;absatz;*a) Pakete installieren:* mit `--no-install-recommends`, sonst kommt der Anmeldebildschirm `lightdm` mit, der beim Start eine Oberfläche öffnen würde. `xorgxrdp` ist der Grafikteil von xrdp und muss ausdrücklich dabei sein.;*a) Install packages:* with `--no-install-recommends`, otherwise the login screen `lightdm` comes along and would open a graphical interface at startup. `xorgxrdp` is the graphics part of xrdp and must be included explicitly.
+a3e1146e07f;code;"sudo apt install -y --no-install-recommends xfce4 xfce4-terminal xfce4-taskmanager \
+     thunar mousepad dbus-x11 xrdp xorgxrdp fonts-dejavu adwaita-icon-theme
+sudo apt install -y chromium                     # Browser (optional)";"sudo apt install -y --no-install-recommends xfce4 xfce4-terminal xfce4-taskmanager \
+     thunar mousepad dbus-x11 xrdp xorgxrdp fonts-dejavu adwaita-icon-theme
+sudo apt install -y chromium                     # browser (optional)"
+a12071967b0;absatz;*b) Beim Start keinen Desktop:* Der Pi bleibt im Textmodus, auch wenn später doch ein Anmeldebildschirm installiert wird.;*b) No desktop at startup:* the Pi stays in text mode, even if a login screen gets installed later.
+a0e7a81646a;code;"sudo systemctl set-default multi-user.target
+systemctl get-default                            # muss multi-user.target zeigen";"sudo systemctl set-default multi-user.target
+systemctl get-default                            # must show multi-user.target"
+a91531ab1e7;absatz;*c) xrdp einrichten:* XFCE als Sitzung, Zugriff auf das Zertifikat, Dienst einschalten.;*c) Set up xrdp:* XFCE as the session, access to the certificate, enable the service.
+a20ded88879;code;"echo xfce4-session > ~/.xsession                 # für jeden Benutzer, der sich anmeldet
+sudo adduser xrdp ssl-cert
+sudo systemctl enable --now xrdp
+systemctl status xrdp                            # active (running)";"echo xfce4-session > ~/.xsession                 # for every user who logs in
+sudo adduser xrdp ssl-cert
+sudo systemctl enable --now xrdp
+systemctl status xrdp                            # active (running)"
+aa676519833;absatz;*d) Rückfrage „Authentifizierung erforderlich“ abstellen:* Ohne diese Regel fragt XFCE in der Remotesitzung bei jeder Anmeldung nach dem Passwort für ein „farbverwaltetes Gerät“. Datei `/etc/polkit-1/rules.d/45-xrdp-colord.rules` anlegen (`sudo nano …`):;*d) Stop the “Authentication required” prompt:* without this rule, XFCE asks for the password for a “color managed device” at every login in the remote session. Create the file `/etc/polkit-1/rules.d/45-xrdp-colord.rules` (`sudo nano …`):
+ada162f57cc;code;"polkit.addRule(function(action, subject) {
+    if (action.id.indexOf(""org.freedesktop.color-manager."") == 0 && subject.isInGroup(""sudo"")) {
+        return polkit.Result.YES;
+    }
+});";"polkit.addRule(function(action, subject) {
+    if (action.id.indexOf(""org.freedesktop.color-manager."") == 0 && subject.isInGroup(""sudo"")) {
+        return polkit.Result.YES;
+    }
+});"
+a4a9a54cd13;absatz;"*e) Verbinden:* am PC mit der Remotedesktopverbindung (Windows: `mstsc`, Linux: Remmina, macOS: Windows App) zu `tapgrid` (Port 3389), Sitzung **Xorg**, Benutzer und Passwort des Pi. Abmelden über das XFCE-Menü beendet die Sitzung; nur das Fenster zu schließen lässt sie weiterlaufen.";"*e) Connect:* on the PC with Remote Desktop Connection (Windows: `mstsc`, Linux: Remmina, macOS: Windows App) to `tapgrid` (port 3389), session **Xorg**, user name and password of the Pi. Logging out via the XFCE menu ends the session; just closing the window leaves it running."
+a7f65855df2;absatz;Bleibt das Fenster nach der Anmeldung schwarz oder schließt sich sofort: `~/.xsession` prüfen und die Meldungen ansehen (`cat ~/.xsession-errors`, `sudo journalctl -u xrdp-sesman`). Port 3389 nur im Firmennetz freigeben, nie ins Internet.;If the window stays black after logging in or closes immediately: check `~/.xsession` and look at the messages (`cat ~/.xsession-errors`, `sudo journalctl -u xrdp-sesman`). Open port 3389 only within the company network, never to the internet.
 ae2c20e401a;ueberschrift;5. Software installieren;5. Installing the software
 a6cb035d11b;ueberschrift;5.1 Pakete;5.1 Packages
 a65486681c0;absatz;Alle benötigten Bibliotheken kommen aus den Raspberry-Pi-OS-Paketquellen, `pip` ist nicht nötig:;"All required libraries come from the Raspberry Pi OS package sources; `pip` is not needed:"
-af4201c7263;code;"# Server (Pi oder VM)
+ab1cbfa054c;code;"# Server (Pi oder VM)
 sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
                     nginx chrony sqlite3 unzip
-# Server zusätzlich, wenn er selbst ein Terminal ist
+# Server zusätzlich, wenn er selbst ein Terminal mit Touch-Display ist
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# … bzw. mit LCD 1602 (Lite, ohne Desktop)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus
 # Client mit Touch-Display
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
 # Client mit LCD 1602 (Lite)
 sudo apt install -y python3-spidev python3-gpiozero python3-smbus chrony unzip";"# Server (Pi or VM)
 sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
                     nginx chrony sqlite3 unzip
-# Server in addition, if it is a terminal itself
+# Server additionally, if it is a terminal with touch display itself
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# … or with LCD 1602 (Lite, without desktop)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus
 # Client with touch display
 sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
 # Client with LCD 1602 (Lite)
@@ -317,7 +353,7 @@ a1c81e59cd2;liste;Terminal erneut starten, Karte vorhalten: grün „KOMMEN“.;
 aa8032c7768;liste;In der Weboberfläche unter **Meine Zeiten** des Testmitarbeiters die Buchung prüfen.;Check the entry in the web interface under **My times** of the test employee.
 a4f671210e3;absatz;"Beide Programme danach mit Strg+C bzw. Strg+Q beenden; den Dauerbetrieb übernimmt der Autostart.";"Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanent operation."
 a7117fdbaa6;ueberschrift;7. Autostart einrichten;7. Setting up autostart
-ade6cc19da0;absatz;Nach diesem Schritt startet beides nach jedem Einschalten von selbst: die Weboberfläche als Systemdienst und das Terminal nach der automatischen Desktop-Anmeldung.;After this step both start by themselves after every power-on: the web interface as a system service and the terminal after the automatic desktop login.
+a3f10c03c62;absatz;Nach diesem Schritt startet beides nach jedem Einschalten von selbst: die Weboberfläche als Systemdienst und das Terminal, mit Touch-Display nach der automatischen Desktop-Anmeldung (7.2), mit LCD als Dienst ohne Desktop (7.4).;After this step both start automatically every time the Pi is switched on: the web interface as a system service, and the terminal – with touch display after the automatic desktop login (7.2), with LCD as a service without desktop (7.4).
 aa8edf66c47;ueberschrift;7.1 Weboberfläche als Dienst;7.1 Web interface as a service
 a67b3d080be;code;"sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -375,7 +411,7 @@ af3491e5d7b;ueberschrift;7.3 Wartung am Terminal;7.3 Maintenance on the terminal
 aa7dfe44790;absatz;Wegen der Neustart-Schleife öffnet sich das Terminal nach dem Beenden (5× oben links tippen) nach 3 Sekunden wieder. Für Wartung per SSH stoppen:;Because of the restart loop, the terminal opens again 3 seconds after being closed (tap the top left 5×). For maintenance via SSH, stop it:
 ae85d23f621;code;"pkill -f start_terminal.sh; pkill -f terminal.terminal";"pkill -f start_terminal.sh; pkill -f terminal.terminal"
 ad73b93cc65;absatz;Nach der Wartung `sudo reboot` oder das Skript wieder starten. Das Protokoll des Terminals steht in `~/tapgrid/daten/terminal.log`.;After maintenance run `sudo reboot` or start the script again. The terminal's log is in `~/tapgrid/daten/terminal.log`.
-a0633941ba1;ueberschrift;7.4 LCD-Client: Terminal als Dienst;7.4 LCD client: terminal as a service
+aa0e647dc1c;ueberschrift;7.4 LCD-Terminal (Client oder Server): Terminal als Dienst;7.4 LCD terminal (client or server): terminal as a service
 aa2a385fc62;code;"sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now tapgrid-terminal-lcd
@@ -383,7 +419,7 @@ journalctl -u tapgrid-terminal-lcd -f        # Meldungen live ansehen";"sudo cp 
 sudo systemctl daemon-reload
 sudo systemctl enable --now tapgrid-terminal-lcd
 journalctl -u tapgrid-terminal-lcd -f        # watch messages live"
-a4a68f24de4;absatz;Der Dienst startet nach einem Absturz von selbst neu und schreibt keine Protokolldateien auf die SD-Karte.;The service restarts by itself after a crash and writes no log files to the SD card.
+a0b07deb946;absatz;"Der Dienst startet nach einem Absturz von selbst neu und schreibt keine Protokolldateien auf die SD-Karte. Auf einem Server mit LCD genauso; dort steht in `config.ini` `modus = server` und `anzeige = lcd1602`, das Terminal bucht dann direkt in die Datenbank.";"The service restarts automatically after a crash and writes no log files to the SD card. The same applies to a server with LCD; there `config.ini` contains `modus = server` and `anzeige = lcd1602`, and the terminal books directly into the database."
 a301922e05c;ueberschrift;7.5 Server: Spiegel-Dienst (nur mit 5.7);7.5 Server: mirror service (only with 5.7)
 ad83a906fb6;code;"sudo cp ~/tapgrid/systemd/tapgrid-spiegel.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -391,12 +427,38 @@ sudo systemctl enable --now tapgrid-spiegel";"sudo cp ~/tapgrid/systemd/tapgrid-
 sudo systemctl daemon-reload
 sudo systemctl enable --now tapgrid-spiegel"
 a5bd0db244d;absatz;Der Zustand steht in der Weboberfläche unter **Einstellungen → Spiegelung in externe Datenbank**: grün „Synchron“ mit Rückstand 0, rot mit Fehlermeldung, wenn das Ziel nicht erreichbar ist. Spiegelung abschalten: `python3 -m zeit.spiegel --aus` und den Dienst deaktivieren.;The state is shown in the web interface under **Settings → Mirroring to an external database**: green “In sync” with backlog 0, red with an error message if the target is unreachable. To switch off mirroring: `python3 -m zeit.spiegel --aus` and disable the service.
-a72bfc59ab9;ueberschrift;7.6 Client: SD-Karte schreibschützen;7.6 Client: write-protecting the SD card
-aa5e22d82fa;absatz;"Wenn der Client fertig eingerichtet und getestet ist, das Overlay-Dateisystem einschalten. Danach schreibt der Pi nichts mehr auf die SD-Karte; alle Änderungen landen im Arbeitsspeicher und sind nach einem Neustart weg. Stromausfälle können die Karte dann nicht mehr beschädigen.";"When the client is completely set up and tested, switch on the overlay file system. After that the Pi no longer writes to the SD card; all changes go to RAM and are gone after a restart. Power failures can then no longer damage the card."
+ae49f1d03c8;ueberschrift;7.6 Client: Offline-Puffer, der einen Stromausfall übersteht;7.6 Client: offline buffer that survives a power failure
+a8cbfc5d9d2;absatz;Ist der Server oder das Netz nicht erreichbar, speichert der Client Buchungen zwischen und reicht sie nach, sobald der Server wieder antwortet. Damit diese Buchungen auch einen Stromausfall oder Neustart des Clients überstehen, obwohl die SD-Karte schreibgeschützt ist (7.7), bekommt der Client einen kleinen eigenen Speicherbereich namens `TGPUFFER` (64 MB). Nur dorthin wird geschrieben, nur während eines Ausfalls, und jede Buchung wird sofort fest gespeichert.;If the server or the network cannot be reached, the client buffers entries and submits them as soon as the server responds again. So that these entries also survive a power failure or restart of the client although the SD card is write-protected (7.7), the client gets a small storage area of its own called `TGPUFFER` (64 MB). Only this area is written to, only during an outage, and every entry is saved permanently right away.
+a86901f46cd;absatz;Zwei Möglichkeiten:;Two options:
+a72de268c47;absatz;**a) Partition auf der SD-Karte (empfohlen).** Client herunterfahren, SD-Karte entnehmen und mit einem USB-Kartenleser an den Server (oder einen anderen Linux-Rechner) stecken. Die Karte muss vorher schon einmal im Client gestartet sein.;**a) Partition on the SD card (recommended).** Shut down the client, remove the SD card and connect it to the server (or another Linux computer) with a USB card reader. The card must have been started in the client at least once before.
+aaa227442e3;code;"lsblk                                            # Kartenleser finden: Größe prüfen!
+sudo ~/tapgrid/tools/puffer_einrichten.sh sd /dev/sdb";"lsblk                                            # find the card reader: check the size!
+sudo ~/tapgrid/tools/puffer_einrichten.sh sd /dev/sdb"
+a8d65752337;absatz;"Das Skript verkleinert die Systempartition der Karte um 64 MB und legt dahinter `TGPUFFER` an; die Daten auf der Karte bleiben erhalten. Es fragt vorher nach und verändert nie den Datenträger des laufenden Systems. Achtung am Server: Dessen SSD hängt ebenfalls an USB (meist `/dev/sda`), der Kartenleser ist dann meist `/dev/sdb`.";"The script shrinks the system partition of the card by 64 MB and creates `TGPUFFER` behind it; the data on the card is kept. It asks for confirmation first and never changes the disk of the running system. Careful on the server: its SSD is also connected via USB (usually `/dev/sda`), so the card reader is usually `/dev/sdb`."
+a99af542743;absatz;**b) USB-Stick.** Einen kleinen USB-Stick am Client einstecken und formatieren (löscht den Stick):;**b) USB stick.** Plug a small USB stick into the client and format it (erases the stick):
+a78c7889a78;code;"lsblk
+sudo ~/tapgrid/tools/puffer_einrichten.sh usb /dev/sda";"lsblk
+sudo ~/tapgrid/tools/puffer_einrichten.sh usb /dev/sda"
+a45a327db42;absatz;Danach am Client (Schreibschutz noch aus) den Dienst einrichten, der den Bereich beim Start einhängt, und neu starten:;Then, on the client (write protection still off), set up the service that mounts the area at startup, and restart:
+ae752888c30;code;"sudo cp ~/tapgrid/systemd/tapgrid-puffer.service /etc/systemd/system/
+sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/    # nur LCD-Client
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-puffer
+sudo reboot
+~/tapgrid/tools/puffer_einrichten.sh status        # erwartet: TGPUFFER eingehängt … sync … data=journal";"sudo cp ~/tapgrid/systemd/tapgrid-puffer.service /etc/systemd/system/
+sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/    # LCD client only
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-puffer
+sudo reboot
+~/tapgrid/tools/puffer_einrichten.sh status        # expected: TGPUFFER eingehängt … sync … data=journal"
+ad31f122dc4;absatz;"Der Bereich wird bewusst nicht über `/etc/fstab` eingehängt, denn das Overlay-Dateisystem würde ihn sonst ebenfalls schreibschützen. In `config.ini` ist nichts zu ändern (`puffer = /var/lib/tgpuffer/puffer.jsonl` ist voreingestellt). Fehlt `TGPUFFER`, läuft das Terminal trotzdem und puffert nur im Arbeitsspeicher; die Statuszeile zeigt dann „Puffer nur im RAM (TGPUFFER fehlt)“.";"The area is deliberately not mounted via `/etc/fstab`, because the overlay file system would otherwise write-protect it as well. Nothing needs to be changed in `config.ini` (`puffer = /var/lib/tgpuffer/puffer.jsonl` is the default). If `TGPUFFER` is missing, the terminal still works and buffers in RAM only; the status line then shows “Buffer in RAM only (TGPUFFER missing)”."
+a1230df21bc;absatz;Uhrzeit gepufferter Buchungen: Hatte der Client seit dem Start schon Kontakt zum Server, rechnet er mit dessen Uhrzeit weiter. Startet der Client während eines Ausfalls neu, ist seine Uhr nur sicher, wenn sie synchronisiert ist (4.7). Sonst merkt er sich, wie lange die Buchung zurückliegt, und datiert sie beim ersten Kontakt mit der Serverzeit. Geht auch das nicht (ein weiterer Neustart dazwischen), kommt die Buchung mit dem Hinweis „offline nachgereicht – Uhrzeit des Terminals unsicher, bitte prüfen“ an und sollte in der Monatsansicht kontrolliert werden.;Time of buffered entries: if the client has had contact with the server since it started, it keeps counting with the server's time. If the client restarts during an outage, its clock is only reliable if it is synchronised (4.7). Otherwise it remembers how long ago the entry was made and dates it using the server time at the first contact. If that is not possible either (another restart in between), the entry arrives with the note “submitted after being offline – terminal time uncertain, please check” and should be checked in the monthly view.
+a74e263a688;ueberschrift;7.7 Client: SD-Karte schreibschützen;7.7 Client: write-protect the SD card
+add10e42856;absatz;"Wenn der Client fertig eingerichtet und getestet ist, das Overlay-Dateisystem einschalten. Danach schreibt der Pi nichts mehr auf die SD-Karte außer in den Puffer-Bereich aus 7.6; alle anderen Änderungen landen im Arbeitsspeicher und sind nach einem Neustart weg. Stromausfälle können die Karte dann nicht mehr beschädigen.";"Once the client is fully set up and tested, switch on the overlay file system. After that the Pi writes nothing to the SD card except into the buffer area from 7.6; all other changes go to RAM and are gone after a restart. Power failures can then no longer damage the card."
 a7efc395d5b;code;"sudo raspi-config     # Performance Options → Overlay File System → Ja, Boot-Partition schreibgeschützt → Ja
 sudo reboot";"sudo raspi-config     # Performance Options → Overlay File System → Yes, boot partition write-protected → Yes
 sudo reboot"
-a4d01aa68fd;absatz;"Prüfen: `findmnt /` zeigt danach `overlay`. Der Offline-Puffer liegt ohnehin nur im Arbeitsspeicher (`/dev/shm`); Buchungen während eines Netzausfalls gehen also bei einem Stromausfall des Clients verloren.";"Check: `findmnt /` then shows `overlay`. The offline buffer is in RAM anyway (`/dev/shm`); entries made during a network failure are therefore lost if the client loses power."
+a6c3fee26d3;absatz;Prüfen: `findmnt /` zeigt danach `overlay`, `findmnt /var/lib/tgpuffer` den Puffer-Bereich mit `rw`.;Check: `findmnt /` then shows `overlay`, `findmnt /var/lib/tgpuffer` shows the buffer area with `rw`.
 a5a7af8a41f;absatz;Änderungen später (Updates, neues Token, andere Serveradresse): Overlay im selben Menü ausschalten, neu starten, ändern, Overlay wieder einschalten, neu starten.;Changes later (updates, new token, other server address): switch off the overlay in the same menu, restart, make the change, switch the overlay on again, restart.
 a499347e50e;ueberschrift;8. Betrieb;8. Operation
 af5737a1c19;ueberschrift;8.1 Automatische Datensicherung;8.1 Automatic backup
@@ -442,7 +504,8 @@ acaf4fc2034;liste;"`sudo hwclock -r` liefert die richtige Zeit; nach Neustart oh
 a5862f2c3c9;liste;"Weboberfläche nur noch per `https://` erreichbar, `http://` leitet um; kein Zertifikatsfehler auf den Büro-PCs";"Web interface only reachable via `https://`, `http://` redirects; no certificate error on the office PCs"
 a7661de01f0;liste;Jeder Client erscheint unter **Terminals** als online;Every client appears as online under **Terminals**
 ae2a31866f0;liste;"Netzwerkkabel am Client ziehen, Karte vorhalten: lila „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche";"Unplug the network cable on the client, hold a card: purple “SAVED”; plug the cable back in: the entry appears in the web interface within 30 s"
-a03a860692d;liste;Clients: `findmnt /` zeigt `overlay`;Clients: `findmnt /` shows `overlay`
+a771d3ae23a;liste;Clients: `findmnt /` zeigt `overlay`, `~/tapgrid/tools/puffer_einrichten.sh status` zeigt `TGPUFFER eingehängt`;Clients: `findmnt /` shows `overlay`, `~/tapgrid/tools/puffer_einrichten.sh status` shows `TGPUFFER eingehängt`
+aa6ddad28c6;liste;Netzwerkkabel am Client ziehen, Karte vorhalten, Client vom Strom trennen und wieder starten, Kabel stecken: Buchung kommt trotzdem an;Unplug the network cable at the client, present a card, disconnect the client from power and start it again, plug the cable back in: the entry still arrives
 af9a0d94b1f;liste;Spiegelung (falls eingerichtet): Einstellungen zeigen „Synchron“, neue Buchung ist in der externen Datenbank sichtbar;Mirroring (if set up): settings show “In sync”, a new entry is visible in the external database
 a0eef0fcf9d;ueberschrift;9. Fehlerbehebung;9. Troubleshooting
 a742f3e7973;ueberschrift;Terminal und Hardware;Terminal and hardware
@@ -461,7 +524,9 @@ a6a063ff4aa;ueberschrift;Server, Clients und Netzwerk;Server, clients and networ
 aee0254ffad;tabelle;"| Client: „Server NICHT erreichbar – Zertifikat ungültig“ | `ca.crt` fehlt oder stammt von einer anderen CA; Serveradresse muss zum Zertifikat passen (Name oder IP aus 5.5) |";"| Client: “Server NOT reachable – Certificate invalid” | `ca.crt` missing or from another CA; the server address must match the certificate (name or IP from 5.5) |"
 a5a0a2109f0;tabelle;| Client: „Terminal am Server nicht freigegeben“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |;| Client: “Terminal not authorised on the server” | wrong token or terminal blocked (web interface → **Terminals**) |
 a28ff71d8a8;tabelle;"| Client puffert, obwohl der Server läuft | `curl`-Test aus 5.6; nginx läuft? (`systemctl status nginx`) |";"| Client buffers although the server is running | `curl` test from 5.6; is nginx running? (`systemctl status nginx`) |"
-ae2fc39a2ef;tabelle;"| Änderungen am Client weg nach Neustart | Overlay ist an (gewollt); zum Ändern ausschalten (7.6) |";"| Changes on the client gone after restart | overlay is on (intended); switch it off to make changes (7.6) |"
+a06bc52332f;tabelle;"| Änderungen am Client weg nach Neustart | Overlay ist an (gewollt); zum Ändern ausschalten (7.7) |";"| Changes on the client gone after restart | Overlay is on (intended); switch it off to make changes (7.7) |"
+a14c5211357;tabelle;"| Statuszeile „Puffer nur im RAM“ | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; Bereich anlegen (7.6) |";"| Status line “Buffer in RAM only” | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; create the area (7.6) |"
+a12fc5d0ac9;tabelle;"| Buchung mit „Uhrzeit des Terminals unsicher“ | Client war offline, wurde neu gestartet und hatte keine gestellte Uhr; Zeit prüfen und korrigieren |";"| Entry with “terminal time uncertain” | The client was offline, was restarted and had no set clock; check and correct the time |"
 a67526f44f8;tabelle;| LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |;| LCD stays empty | contrast potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
 a030c554b25;tabelle;| `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |;| `hwclock: Cannot access the Hardware Clock` | line `dtoverlay=i2c-rtc,ds3231` missing or I²C wiring |
 ae942e18295;tabelle;| Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |;| Mirroring red in the settings | credentials in `[spiegel]`, firewall/port of the external database, `journalctl -u tapgrid-spiegel -n 50` |
@@ -483,7 +548,7 @@ a7400fc4ce0;liste;**Uhrzeit**: In VirtualBox die Gasterweiterungen installieren 
 ac3858307ac;liste;"**Software**: Abschnitte 5.1 `(Pakete „Server“)`, 5.2–5.5, 5.7 und 7.1, 7.5 wie beim Pi. Hostname in der VM mit `sudo hostnamectl set-hostname tapgrid` setzen; damit `tapgrid.local` im Netz funktioniert, `sudo apt install avahi-daemon`.";"**Software**: sections 5.1 `(packages “Server”)`, 5.2–5.5, 5.7 and 7.1, 7.5 as on the Pi. Set the hostname in the VM with `sudo hostnamectl set-hostname tapgrid`; for `tapgrid.local` to work in the network, `sudo apt install avahi-daemon`."
 a17205969df;liste;**Firewall** (falls aktiv, z. B. `ufw`): Ports 80, 443 (HTTPS) und 123/UDP (Zeit für die Terminals) freigeben.;**Firewall** (if active, e.g. `ufw`): open ports 80, 443 (HTTPS) and 123/UDP (time for the terminals).
 ac7244cff04;liste;"**Sicherung**: zusätzlich zu 8.1 die VM regelmäßig exportieren oder Snapshots anlegen (VirtualBox: **Maschine → Sicherungspunkt erstellen**). Die VM muss dauerhaft laufen, solange gestempelt wird; im Wirtsrechner Energiesparmodus und automatische Neustarts für Updates entsprechend einstellen.";"**Backup**: in addition to 8.1, export the VM regularly or create snapshots (VirtualBox: **Machine → Take Snapshot**). The VM must run permanently while people clock; set the host's power saving mode and automatic restarts for updates accordingly."
-a3942478b7d;absatz;Vorteil der VM: Datensicherung und Hardware-Ausfall sind über die vorhandene IT abgedeckt. Nachteil: Fällt der Wirtsrechner aus, puffern die Terminals nur im Arbeitsspeicher.;Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host fails, the terminals buffer only in RAM.
+a816c94443c;absatz;Vorteil der VM: Datensicherung und Hardware-Ausfall sind über die vorhandene IT abgedeckt. Nachteil: Fällt der Wirtsrechner aus, puffern die Terminals, bis er wieder läuft (mit 7.6 auch über einen Stromausfall der Terminals hinweg).;Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host computer fails, the terminals buffer until it is running again (with 7.6 even across a power failure of the terminals).
 ab04a5e5911;ueberschrift;11. Sprachen;11. Languages
 a7440c1d2c1;absatz;tapGrid ist vollständig übersetzbar: Weboberfläche, Terminal (Touch und LCD), Exporte und diese Anleitungen. Mitgeliefert sind Deutsch und Englisch. Weitere Sprachen lassen sich ohne Programmierkenntnisse ergänzen, auch mit einem Online-Übersetzer.;tapGrid can be fully translated: web interface, terminal (touch and LCD), exports and these guides. German and English are included. Further languages can be added without programming knowledge, also with an online translator.
 a28ccffe594;ueberschrift;11.1 Sprache einstellen;11.1 Setting the language

@@ -997,7 +997,8 @@ def api_stempeln():
         if not (jetzt - timedelta(days=7) <= ts <= jetzt + timedelta(minutes=5)):
             return {"fehler": "ts außerhalb des erlaubten Bereichs"}, 400
         jetzt, nachgereicht = ts, True
-    erg = db.stempeln(con, uid, term["name"], db.get_int(con, "sperrzeit_sekunden", 60), jetzt, nachgereicht)
+    erg = db.stempeln(con, uid, term["name"], db.get_int(con, "sperrzeit_sekunden", 60), jetzt, nachgereicht,
+                      uhr_unsicher=nachgereicht and bool(daten.get("uhr_unsicher")))
     antwort = {"status": erg.status, "text": erg.text, "typ": erg.typ, "ts": erg.ts, "uid": erg.uid}
     if erg.user is not None:
         u = erg.user
