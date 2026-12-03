@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% from "makros.html" import diff, csrf with context %}{% block title %}Zeiten{% endblock %}
+{% block inhalt %}
+{% set s = aw.summe %}
+<div class="zeile noprint">
+  <h1 style="margin:0;flex:1">{{ ziel.vorname }} {{ ziel.nachname }} – {{ MONATE[monat-1] }} {{ jahr }}</h1>
+  <a class="btn sek" href="{{ url_for('zeiten', user=ziel.id, monat=vor) }}">◀</a>
+  <form class="inline"><input type="hidden" name="user" value="{{ ziel.id }}">
+    <input type="month" name="monat" value="{{ '%04d-%02d'|format(jahr, monat) }}" onchange="this.form.submit()"></form>
+  <a class="btn sek" href="{{ url_for('zeiten', user=ziel.id, monat=nach) }}">▶</a>
+  {% if liste %}
+  <form class="inline"><input type="hidden" name="monat" value="{{ '%04d-%02d'|format(jahr, monat) }}">
+    <select name="user" onchange="this.form.submit()">
+      {% for m in liste %}<option value="{{ m.id }}" {{ 'selected' if m.id==ziel.id }}>{{ m.nachname }}, {{ m.vorname }}{{ '' if m.aktiv else ' (inaktiv)' }}</option>{% endfor %}
+    </select></form>
+  {% endif %}
+</div>
+
+<div class="karten">
+  <div class="karte"><div class="t">Ist (netto + Gutschrift)</div><div class="w">{{ fmt(s.netto + s.gutschrift) }} h</div><div class="s">davon Gutschrift {{ fmt(s.gutschrift) }} h</div></div>
+  <div class="karte"><div class="t">Soll Monat</div><div class="w">{{ fmt(s.soll) }} h</div><div class="s">bis heute {{ fmt(s.soll_bis_heute) }} h</div></div>
+  <div class="karte"><div class="t">Differenz Monat</div><div class="w">{{ diff(s.diff) or '0:00' }}</div><div class="s">Pausenabzug gesamt {{ fmt(s.abzug) }} h</div></div>
+  <div class="karte"><div class="t">Saldo zum Monatsende</div><div class="w">{{ diff(saldo) or '0:00' }}</div><div class="s">inkl. Übertrag</div></div>
+  <div class="karte"><div class="t">Urlaub / Krank</div><div class="w">{{ '%g'|format(s.urlaub) }} / {{ '%g'|format(s.krank) }}</div><div class="s">Resturlaub {{ jahr }}: {{ '%g'|format(urlaub.rest) }} Tage</div></div>
+</div>
+
+<div class="box noprint">
+  <form class="zeile" action="{{ url_for('export_route') }}">
+    <input type="hidden" name="user" value="{{ ziel.id }}">
+    <div><label>Von</label><input type="date" name="von" value="{{ aw.von }}"></div>
+    <div><label>Bis</label><input type="date" name="bis" value="{{ aw.bis }}"></div>
+    <div><label>Format</label><select name="format"><option value="pdf">PDF (Nachweis)</option><option value="xlsx">Excel</option><option value="csv">CSV</option></select></div>
+    <button>Exportieren</button>
+    {% if rolle_mind('hr') %}<button name="user" value="alle" class="sek">Alle Mitarbeiter exportieren</button>{% endif %}
+    <button type="button" class="sek" onclick="print()">Drucken</button>
+  </form>
+  {% if rolle_mind('hr') %}
+  <form class="zeile" method="post" action="{{ url_for('abwesenheit_zeitraum') }}">{{ csrf() }}
+    <input type="hidden" name="user" value="{{ ziel.id }}">
+    <div><label>Abwesenheit von</label><input type="date" name="von" required></div>
+    <div><label>bis</label><input type="date" name="bis"></div>
+    <div><label>Art</label><select name="art">{% for k, v in ABW.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Notiz</label><input name="notiz"></div>
+    <button>Eintragen</button>
+  </form>
+  {% endif %}
+</div>
+
+<table>
+  <tr><th>Datum</th><th>Buchungen</th><th class="z">Brutto</th><th class="z">Pause</th><th class="z">Abzug</th>
+      <th class="z">Netto</th><th class="z">Soll</th><th class="z">Diff.</th><th>Bemerkung</th>{% if rolle_mind('hr') %}<th class="noprint"></th>{% endif %}</tr>
+  {% for t in aw.tage %}
+  <tr class="{{ 'we' if t.datum.weekday() >= 5 and not t.bloecke }} {{ 'ft' if t.feiertag }} {{ 'heute' if t.datum == heute }}">
+    <td>{{ t.wt }} {{ t.datum.strftime('%d.%m.') }}</td>
+    <td>{% for b in t.buchungen %}<span class="tag-chip {{ 'chip-unv' if not b.validiert else ('chip-k' if b.quelle != 'terminal' or b.notiz else ('chip-in' if b.typ=='in' else 'chip-out')) }}" title="{{ b.quelle }}{{ ': ' ~ b.notiz if b.notiz }}">{{ '▶' if b.typ=='in' else '■' }} {{ b.ts[11:16] }}</span> {% endfor %}
+      {% if t.laufend %}<span class="muted">läuft…</span>{% endif %}</td>
+    <td class="z">{{ fmt(t.brutto) if t.brutto }}</td>
+    <td class="z">{{ fmt(t.pause) if t.pause }}</td>
+    <td class="z">{{ fmt(t.abzug) if t.abzug }}</td>
+    <td class="z">{{ fmt(t.netto) if t.netto }}</td>
+    <td class="z">{{ fmt(t.soll) if t.soll }}</td>
+    <td class="z">{{ diff(t.diff) if t.diff }}</td>
+    <td>{{ t.feiertag }}{% if t.abwesenheit %} <span class="tag-chip">{{ t.abwesenheit }}</span>{% endif %}
+      {% for f in t.fehler %}<div class="fehler">⚠ {{ f }}</div>{% endfor %}
+      {% if t.unvalidiert %}<div class="muted">{{ t.unvalidiert }} nicht validiert</div>{% endif %}</td>
+    {% if rolle_mind('hr') %}<td class="noprint"><a href="{{ url_for('tag_bearbeiten', mid=ziel.id, datum=t.datum.isoformat()) }}">bearbeiten</a></td>{% endif %}
+  </tr>
+  {% endfor %}
+  <tr class="summe"><td>Summe</td><td></td><td class="z">{{ fmt(s.brutto) }}</td><td class="z">{{ fmt(s.pause) }}</td>
+    <td class="z">{{ fmt(s.abzug) }}</td><td class="z">{{ fmt(s.netto) }}</td><td class="z">{{ fmt(s.soll) }}</td>
+    <td class="z">{{ diff(s.diff) }}</td><td colspan="2"></td></tr>
+</table>
+<p class="muted">▶ Kommen · ■ Gehen · violett = manuell korrigiert, beantragt oder offline nachgereicht · gestrichelt = selbst erfasst, noch nicht validiert. Pausenabzug nach § 4 ArbZG (über 6 h: 30 min, über 9 h: 45 min), soweit nicht bereits gestempelte Pausen genommen wurden.</p>
+{% endblock %}

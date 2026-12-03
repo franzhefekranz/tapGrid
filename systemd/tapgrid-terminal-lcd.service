@@ -1,0 +1,18 @@
+[Unit]
+Description=tapGrid Terminal (LCD 1602, ohne Desktop)
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+User=pi
+SupplementaryGroups=spi i2c gpio
+WorkingDirectory=/home/pi/tapgrid
+ExecStart=/usr/bin/python3 -m terminal.headless
+Restart=always
+RestartSec=3
+# keine Protokolldateien auf der SD-Karte: Ausgabe nur ins (flüchtige) Journal
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

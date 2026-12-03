@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Karten{% endblock %}
+{% block inhalt %}
+<h1>RFID-Karten</h1>
+<p class="muted">Neue Karte einfach einmal ans Terminal halten – sie erscheint dann hier als „unbekannt“ und kann zugeordnet werden.</p>
+<h2>Unbekannte Karten</h2>
+<table>
+  <tr><th>UID</th><th>Zuletzt gelesen</th><th>Terminal</th><th>Zuordnen</th></tr>
+  {% for k in unbekannt %}
+  <tr><td><code>{{ k.uid }}</code></td><td>{{ k.last_seen|dt }}</td><td>{{ k.terminal }}</td>
+    <td><form class="zeile" method="post" action="{{ url_for('karte_zuordnen') }}" style="margin:0">{{ csrf() }}
+        <input type="hidden" name="uid" value="{{ k.uid }}">
+        <select name="user">{% for u in ohne %}<option value="{{ u.id }}">{{ u.nachname }}, {{ u.vorname }}</option>{% endfor %}</select>
+        <button>Zuordnen</button></form>
+      <form class="inline" method="post">{{ csrf() }}<input type="hidden" name="uid" value="{{ k.uid }}"><button class="sek">Verwerfen</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">Keine unbekannten Karten.</td></tr>{% endfor %}
+</table>
+<h2>Vergebene Karten</h2>
+<table>
+  <tr><th>UID</th><th>Mitarbeiter</th><th>Status</th></tr>
+  {% for u in zugeordnet %}<tr><td><code>{{ u.rfid_uid }}</code></td><td><a href="{{ url_for('mitarbeiter_form', mid=u.id) }}">{{ u.nachname }}, {{ u.vorname }}</a></td><td>{{ 'aktiv' if u.aktiv else 'gesperrt' }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

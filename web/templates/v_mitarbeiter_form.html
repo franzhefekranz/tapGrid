@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Mitarbeiter{% endblock %}
+{% block inhalt %}
+{% set z = ziel or {} %}
+{% macro v(feld, std='') %}{{ f.get(feld) if f.get(feld) is not none else (z[feld] if ziel else std) }}{% endmacro %}
+<h1>{{ ('Mitarbeiter bearbeiten: ' ~ z.vorname ~ ' ' ~ z.nachname) if ziel else 'Neuer Mitarbeiter' }}</h1>
+<form class="box" method="post">{{ csrf() }}
+  <div class="grid">
+    <div><label>Vorname *</label><input name="vorname" value="{{ v('vorname') }}" required></div>
+    <div><label>Nachname *</label><input name="nachname" value="{{ v('nachname') }}" required></div>
+    <div><label>Personalnummer</label><input name="personalnr" value="{{ v('personalnr') or '' }}"></div>
+    <div><label>Benutzername (Login) *</label><input name="username" value="{{ v('username') }}" required></div>
+    <div><label>{{ 'Neues Passwort (leer = unverändert)' if ziel else 'Startpasswort * (min. 8 Zeichen)' }}</label>
+      <input name="passwort" type="password" autocomplete="new-password" {{ '' if ziel else 'required minlength=8' }}></div>
+    <div><label>Rolle</label><select name="role">{% for r in rollen %}<option value="{{ r }}" {{ 'selected' if (ziel and z.role==r) }}>{{ ROLLEN[r] }}</option>{% endfor %}</select></div>
+    <div><label>RFID-Karte (UID)</label><input name="rfid_uid" id="uid" value="{{ uid_vorschlag or v('rfid_uid') or '' }}" placeholder="z. B. 04A1B2C3"></div>
+    <div><label>Eintritt / Saldo-Start</label><input type="date" name="eintritt" value="{{ v('eintritt', heute.isoformat()) }}"></div>
+    <div><label>Sollstunden pro Woche</label><input name="soll_woche" value="{{ (z.soll_woche_min / 60)|round(2) if ziel else '40' }}"></div>
+    <div><label>Urlaubstage pro Jahr</label><input name="urlaub_tage" value="{{ '%g'|format(z.urlaub_tage) if ziel else '30' }}"></div>
+    <div><label>Übertrag Gleitzeit (Stunden)</label><input name="uebertrag" value="{{ (z.uebertrag_min / 60)|round(2) if ziel else '0' }}"></div>
+    <div><label>&nbsp;</label><label style="color:inherit"><input type="checkbox" name="aktiv" value="1" {{ 'checked' if (not ziel or z.aktiv) }}> aktiv</label></div>
+  </div>
+  <label>Arbeitstage</label>
+  {% set at = (z.arbeitstage if ziel else '1,2,3,4,5').split(',') %}
+  {% for i, n in [('1','Mo'),('2','Di'),('3','Mi'),('4','Do'),('5','Fr'),('6','Sa'),('7','So')] %}
+  <label style="display:inline;color:inherit;margin-right:10px"><input type="checkbox" name="arbeitstage" value="{{ i }}" {{ 'checked' if i in at }}> {{ n }}</label>{% endfor %}
+  <p class="muted">Die Tagessollzeit ergibt sich aus Wochenstunden ÷ Anzahl Arbeitstage.</p>
+  <p><button>Speichern</button> <a class="btn sek" href="{{ url_for('mitarbeiter') }}">Abbrechen</a></p>
+</form>
+{% if karten %}
+<div class="box"><h2 style="margin-top:0">Zuletzt gelesene unbekannte Karten</h2>
+  <p class="muted">Karte einmal ans Terminal halten, dann hier übernehmen.</p>
+  {% for k in karten %}<button type="button" class="sek" onclick="document.getElementById('uid').value='{{ k.uid }}'">{{ k.uid }} <span class="muted">({{ k.last_seen|dt }})</span></button> {% endfor %}
+</div>{% endif %}
+{% endblock %}

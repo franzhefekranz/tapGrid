@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "makros.html" import diff with context %}{% block title %}Übersicht{% endblock %}
+{% block inhalt %}
+<h1>Hallo {{ me.vorname }}</h1>
+<div class="karten">
+  <div class="karte"><div class="t">Status</div>
+    <div class="w"><span class="punkt {{ 'da' if anwesend }}"></span>{{ 'Anwesend' if anwesend else 'Abwesend' }}</div>
+    <div class="s">{% if letzte %}Letzte Buchung: {{ 'Kommen' if letzte.typ=='in' else 'Gehen' }} {{ letzte.ts|dt }}{% else %}noch keine Buchung{% endif %}</div></div>
+  <div class="karte"><div class="t">Heute (netto)</div><div class="w">{{ fmt(heute.netto) }} h</div>
+    <div class="s">Soll {{ fmt(heute.soll) }} h{% if heute.laufend %} · läuft{% endif %}</div></div>
+  <div class="karte"><div class="t">Diese Woche</div><div class="w">{{ fmt(woche.netto + woche.gutschrift) }} h</div>
+    <div class="s">Soll {{ fmt(woche.soll) }} h</div></div>
+  <div class="karte"><div class="t">Dieser Monat</div><div class="w">{{ fmt(monat.netto + monat.gutschrift) }} h</div>
+    <div class="s">Soll bis heute {{ fmt(monat.soll_bis_heute) }} h · Diff. {{ diff(monat.diff) }}</div></div>
+  <div class="karte"><div class="t">Gleitzeitsaldo</div><div class="w">{{ diff(saldo) or '0:00' }} h</div>
+    <div class="s">inkl. Übertrag, Stand heute</div></div>
+  <div class="karte"><div class="t">Urlaub {{ heute.datum.year }}</div><div class="w">{{ '%g'|format(urlaub.rest) }} Tage</div>
+    <div class="s">Anspruch {{ '%g'|format(urlaub.anspruch) }} · genommen {{ '%g'|format(urlaub.genommen) }} · geplant {{ '%g'|format(urlaub.geplant) }}</div></div>
+</div>
+{% if heute.fehler or monat.fehler %}<div class="flash warn">Es gibt {{ monat.fehler }} unvollständige Buchung(en) in diesem Monat. Bitte unter <a href="{{ url_for('antraege') }}">Anträge</a> eine Korrektur beantragen.</div>{% endif %}
+{% if eigene_unvalidiert %}<p class="muted">{{ eigene_unvalidiert }} selbst erfasste Buchung(en) warten auf Validierung. <a href="{{ url_for('erfassen') }}">Zeiten erfassen</a></p>{% endif %}
+{% if antraege_offen %}<p class="muted">Sie haben {{ antraege_offen }} offene(n) Antrag/Anträge.</p>{% endif %}
+
+{% if rolle_mind('hr') %}
+<h2>Verwaltung</h2>
+<div class="karten">
+  <a class="karte" href="{{ url_for('anwesenheit') }}"><div class="t">Gerade anwesend</div><div class="w">{{ hr_anwesend }}</div></a>
+  <a class="karte" href="{{ url_for('antraege_bearbeiten') }}"><div class="t">Offene Anträge</div><div class="w">{{ hr_antraege }}</div></a>
+  <a class="karte" href="{{ url_for('validierung') }}"><div class="t">Zu validieren</div><div class="w">{{ hr_validierung }}</div></a>
+  <a class="karte" href="{{ url_for('karten') }}"><div class="t">Unbekannte Karten</div><div class="w">{{ hr_karten }}</div></a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+# lokale Konfiguration und Daten – nie einchecken
+config.ini
+daten/
+*.db
+*.db-wal
+*.db-shm
+ca.key
+*.key
+*.jsonl
+__pycache__/
+*.pyc
+.venv/

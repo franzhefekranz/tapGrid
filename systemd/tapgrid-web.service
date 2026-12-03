@@ -1,0 +1,15 @@
+[Unit]
+Description=tapGrid Weboberflaeche und API (hinter nginx/HTTPS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/tapgrid
+# nur lokal erreichbar – von außen geht alles über nginx (HTTPS, Port 443)
+ExecStart=/usr/bin/python3 -m waitress --listen=127.0.0.1:8080 --threads=6 web.app:app
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

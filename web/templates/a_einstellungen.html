@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Einstellungen{% endblock %}
+{% block inhalt %}
+<h1>Einstellungen</h1>
+<form class="box" method="post">{{ csrf() }}
+  <div class="grid">
+    <div><label>Firmenname</label><input name="firma" value="{{ w.firma }}"></div>
+    <div><label>Bundesland (Feiertage)</label><select name="bundesland">{% for k, n in laender.items() %}<option value="{{ k }}" {{ 'selected' if w.bundesland==k }}>{{ n }}</option>{% endfor %}</select></div>
+    <div><label>Begrüßung am Terminal</label><input name="begruessung" value="{{ w.begruessung }}"></div>
+    <div><label>Sperrzeit gleiche Karte (Sekunden, alle Terminals)</label><input name="sperrzeit_sekunden" value="{{ w.sperrzeit_sekunden }}"></div>
+    <div><label>„Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen</label><input name="offen_max_stunden" value="{{ w.offen_max_stunden }}"></div>
+  </div>
+  <p><label style="color:inherit"><input type="checkbox" name="pausenabzug" value="1" {{ 'checked' if w.pausenabzug=='1' }}> Gesetzliche Pausen automatisch abziehen (§ 4 ArbZG)</label></p>
+  <p><button>Speichern</button></p>
+</form>
+<div class="box"><h2 style="margin-top:0">Spiegelung in externe Datenbank</h2>
+  {% if spiegel %}<div class="flash {{ spiegel[0] }}" style="margin:0">{{ spiegel_typ }}: {{ spiegel[1] }}</div>
+  {% elif spiegel_aktiv %}<p class="muted">Aktiviert ({{ spiegel_typ }}), der Dienst <code>tapgrid-spiegel</code> hat sich aber noch nicht gemeldet.</p>
+  {% else %}<p class="muted">Nicht eingerichtet. Konfiguration in <code>config.ini</code>, Abschnitt <code>[spiegel]</code> (siehe Einrichtungsanleitung).</p>{% endif %}
+</div>
+<div class="box"><h2 style="margin-top:0">Datensicherung</h2>
+  <p>Lädt eine konsistente Kopie der gesamten Datenbank herunter (auch im laufenden Betrieb).</p>
+  <a class="btn" href="{{ url_for('backup') }}">Backup herunterladen</a></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+[Unit]
+Description=tapGrid Echtzeit-Spiegelung in externe Datenbank
+After=network-online.target tapgrid-web.service
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/tapgrid
+ExecStart=/usr/bin/python3 -m zeit.spiegel
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

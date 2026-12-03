@@ -1,0 +1,9 @@
+# Auf dem Raspberry Pi bevorzugt über apt installieren (siehe README):
+#   sudo apt install python3-pyqt6 python3-flask python3-openpyxl python3-reportlab python3-spidev python3-gpiozero python3-waitress
+flask>=2.3
+openpyxl>=3.1
+reportlab>=4.0
+waitress>=2.1
+spidev>=3.6 ; platform_machine == "aarch64" or platform_machine == "armv7l"
+gpiozero>=2.0 ; platform_machine == "aarch64" or platform_machine == "armv7l"
+PyQt6>=6.4

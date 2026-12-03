@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""tapGrid-Terminal mit Touch-Display (Waveshare 4.3" DSI, 800×480) – PyQt6.
+
+Funktioniert als lokales Terminal auf dem Server oder als Client (config.ini: [allgemein] modus = client).
+Optional zusätzlich ein LCD 1602 ([terminal] lcd = ja).
+
+Start:  python3 -m terminal.terminal         (aus dem Projektordner)
+Test ohne Hardware:  [terminal] leser = tastatur  -> UID tippen + Enter
+Beenden im Vollbild: 5× schnell oben links tippen, oder Strg+Q
+"""
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QFont, QKeySequence, QShortcut
+from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
+
+from terminal import kern
+from zeit import config
+from zeit.hardware import Rueckmeldung
+
+WT_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+
+STYLE = """
+QWidget#root { background: #10161d; }
+QLabel { color: #e8edf2; }
+QLabel#kopf { color: #8fa1b3; font-size: 18px; }
+QLabel#uhr { font-size: 120px; font-weight: 300; color: #ffffff; }
+QLabel#datum { font-size: 28px; color: #b9c6d3; }
+QLabel#hinweis { font-size: 26px; color: #ffffff; background: #1f6feb; border-radius: 14px; padding: 12px 24px; }
+QLabel#status { font-size: 15px; color: #6f8193; }
+QWidget#meldung_kommen  { background: #1a7f37; }
+QWidget#meldung_gehen   { background: #9a6700; }
+QWidget#meldung_fehler  { background: #b42318; }
+QWidget#meldung_info    { background: #1f4f8a; }
+QWidget#meldung_offline { background: #5b3e96; }
+QLabel#m_titel { font-size: 36px; font-weight: 600; }
+QLabel#m_gross { font-size: 72px; font-weight: 700; }
+QLabel#m_text  { font-size: 26px; }
+"""
+
+
+class Bruecke(QObject):
+    """Leser-Thread -> Qt-Hauptthread."""
+    karte = pyqtSignal(str)
+    status = pyqtSignal(str)
+
+
+class Terminal(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.cfg = config.load()
+        t = self.cfg["terminal"]
+        self.backend = kern.backend_erzeugen(self.cfg)
+        self.lcd = kern.lcd_erzeugen(self.cfg)
+        self.lcd_seiten = []
+        hw = self.cfg["hardware"]
+        self.rm = Rueckmeldung(int(hw["summer_gpio"]), int(hw["led_gruen_gpio"]), int(hw["led_rot_gpio"]))
+        self.tastatur_puffer = ""
+        self.ecke_klicks = []
+        self.leser_status = ""
+
+        self.setObjectName("root")
+        self.setStyleSheet(STYLE)
+        self.setWindowTitle("tapGrid")
+        self.resize(800, 480)
+        self.stack = QStackedWidget(self)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(self.stack)
+        self.stack.addWidget(self._startseite(t["name"]))
+        self.meldung = QWidget()
+        self.stack.addWidget(self.meldung)
+        self._meldung_aufbauen()
+
+        QTimer(self, timeout=self._tick, interval=250).start()
+        QTimer(self, timeout=self._lcd_tick, interval=500).start()
+        self.zurueck_timer = QTimer(self, singleShot=True, timeout=lambda: self.stack.setCurrentIndex(0))
+        QShortcut(QKeySequence("Ctrl+Q"), self, activated=self.close)
+        self._tick()
+
+        self.bruecke = Bruecke()
+        self.bruecke.karte.connect(self.karte_gelesen)
+        self.bruecke.status.connect(self._leser_status)
+        self.leser = None
+        if t["leser"] == "rc522":
+            self.leser = kern.Leser(self.cfg, self.bruecke.karte.emit, self.bruecke.status.emit)
+            self.leser.start()
+        elif t["leser"] == "tastatur":
+            self.leser_status = "Tastatur-/USB-Leser aktiv"
+
+    # ------------------------------------------------------------------ Aufbau
+    def _startseite(self, name):
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(24, 14, 24, 14)
+        kopf = QHBoxLayout()
+        self.firma = QLabel("", objectName="kopf")
+        kopf.addWidget(self.firma)
+        kopf.addStretch()
+        kopf.addWidget(QLabel(f"{name}  ·  tapGrid", objectName="kopf"))
+        v.addLayout(kopf)
+        v.addStretch()
+        self.uhr = QLabel("--:--", objectName="uhr", alignment=Qt.AlignmentFlag.AlignCenter)
+        self.datum = QLabel("", objectName="datum", alignment=Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(self.uhr)
+        v.addWidget(self.datum)
+        v.addStretch()
+        h = QHBoxLayout()
+        h.addStretch()
+        self.hinweis = QLabel("", objectName="hinweis")
+        h.addWidget(self.hinweis)
+        h.addStretch()
+        v.addLayout(h)
+        self.status = QLabel("", objectName="status", alignment=Qt.AlignmentFlag.AlignCenter)
+        v.addWidget(self.status)
+        return w
+
+    def _meldung_aufbauen(self):
+        self.meldung.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        v = QVBoxLayout(self.meldung)
+        v.setContentsMargins(30, 30, 30, 30)
+        c = Qt.AlignmentFlag.AlignCenter
+        self.m_titel = QLabel(objectName="m_titel", alignment=c)
+        self.m_gross = QLabel(objectName="m_gross", alignment=c)
+        self.m_text = QLabel(objectName="m_text", alignment=c, wordWrap=True)
+        v.addStretch()
+        for wdg in (self.m_titel, self.m_gross, self.m_text):
+            v.addWidget(wdg)
+        v.addStretch()
+
+    def _zeige(self, m: kern.Meldung):
+        self.meldung.setObjectName("meldung_" + m.art)
+        self.meldung.style().unpolish(self.meldung)
+        self.meldung.style().polish(self.meldung)
+        self.m_titel.setText(m.titel)
+        self.m_gross.setText(m.gross)
+        self.m_text.setText(m.text)
+        self.stack.setCurrentIndex(1)
+        self.zurueck_timer.start(m.dauer_ms)
+        self.lcd_seiten = [(s, time.monotonic() + 2.5 * (i + 1)) for i, s in enumerate(m.lcd)]
+        if self.lcd and self.lcd_seiten:
+            self.lcd.zeigen(*self.lcd_seiten[0][0])
+
+    def _leser_status(self, text):
+        self.leser_status = text
+
+    def _tick(self):
+        n = datetime.now()
+        self.uhr.setText(n.strftime("%H:%M:%S"))
+        self.datum.setText(f"{WT_LANG[n.weekday()]}, {n:%d.%m.%Y}")
+        if n.microsecond < 260000:          # einmal pro Sekunde reicht
+            info = self.backend.info()
+            self.firma.setText(info.get("firma", ""))
+            self.hinweis.setText("▼  " + (info.get("begruessung") or "Bitte Karte vorhalten") + "  ▼")
+            self.status.setText(" · ".join(x for x in (self.leser_status, self.backend.status()) if x))
+
+    def _lcd_tick(self):
+        if not self.lcd:
+            return
+        jetzt = time.monotonic()
+        while self.lcd_seiten and self.lcd_seiten[0][1] <= jetzt:
+            self.lcd_seiten.pop(0)
+            if self.lcd_seiten:
+                self.lcd.zeigen(*self.lcd_seiten[0][0])
+        if not self.lcd_seiten:
+            n = datetime.now()
+            online = self.backend.info().get("online", True)
+            self.lcd.zeigen(f"{n:%d.%m.}     {n:%H:%M}", "Karte vorhalten" if online else "! Server offline")
+
+    # ------------------------------------------------------------------ Buchung
+    def karte_gelesen(self, uid):
+        try:
+            m = kern.meldung_aus_ergebnis(self.backend.stempeln(uid))
+        except Exception as e:
+            m = kern.Meldung("fehler", "Fehler", "⚠", f"Buchung nicht möglich: {e}", [("Fehler", str(e)[:16])])
+        {"kommen": self.rm.kommen, "gehen": self.rm.gehen, "info": self.rm.hinweis,
+         "offline": self.rm.hinweis}.get(m.art, self.rm.fehler)()
+        self._zeige(m)
+
+    # ------------------------------------------------------------------ Eingaben
+    def keyPressEvent(self, ev):
+        if self.cfg["terminal"]["leser"] != "tastatur":
+            return super().keyPressEvent(ev)
+        if ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if self.tastatur_puffer:
+                self.karte_gelesen(self.tastatur_puffer)
+            self.tastatur_puffer = ""
+        elif ev.text() and ev.text().isalnum():
+            self.tastatur_puffer += ev.text()
+
+    def mousePressEvent(self, ev):
+        p = ev.position()
+        if p.x() < 80 and p.y() < 80:
+            jetzt = time.monotonic()
+            self.ecke_klicks = [t for t in self.ecke_klicks if jetzt - t < 3] + [jetzt]
+            if len(self.ecke_klicks) >= 5:
+                self.close()
+        elif self.stack.currentIndex() == 1:
+            self.stack.setCurrentIndex(0)
+
+    def closeEvent(self, ev):
+        if self.leser:
+            self.leser.stop()
+        if self.lcd:
+            self.lcd.schliessen()
+        self.backend.schliessen()
+        super().closeEvent(ev)
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setFont(QFont("DejaVu Sans", 12))
+    w = Terminal()
+    t = w.cfg["terminal"]
+    if not config.ja(t["mauszeiger"]):
+        app.setOverrideCursor(Qt.CursorShape.BlankCursor)
+    if config.ja(t["vollbild"]):
+        w.showFullScreen()
+    else:
+        w.show()
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

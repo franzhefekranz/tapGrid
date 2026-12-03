@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Anwesenheit{% endblock %}
+{% block inhalt %}
+<h1>Anwesenheit {{ heute|string|dt('%d.%m.%Y') }}</h1>
+<p class="muted">{{ liste|selectattr('da')|list|length }} von {{ liste|length }} anwesend · <a href="">aktualisieren</a></p>
+<table>
+  <tr><th>Mitarbeiter</th><th>Status</th><th>Letzte Buchung</th><th>Abwesenheit heute</th></tr>
+  {% for e in liste %}
+  <tr><td><a href="{{ url_for('zeiten', user=e.u.id) }}">{{ e.u.nachname }}, {{ e.u.vorname }}</a></td>
+    <td><span class="punkt {{ 'da' if e.da }}"></span>{{ 'anwesend' if e.da else 'nicht da' }}</td>
+    <td>{% if e.letzte %}{{ 'Kommen' if e.letzte.typ=='in' else 'Gehen' }} {{ e.letzte.ts|dt }}{% endif %}</td>
+    <td>{{ e.abw }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

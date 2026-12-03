@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Anträge prüfen{% endblock %}
+{% block inhalt %}
+<h1>Offene Anträge</h1>
+<table>
+  <tr><th>Gestellt</th><th>Mitarbeiter</th><th>Antrag</th><th>Begründung</th><th>Entscheidung</th></tr>
+  {% for r in offen %}
+  <tr><td>{{ r.created_at|dt }}</td>
+    <td><a href="{{ url_for('zeiten', user=r.user_id, monat=r.datum[:7]) }}">{{ r.name }}</a></td>
+    <td>{% if r.art=='buchung' %}{{ 'Kommen' if r.typ=='in' else 'Gehen' }} am {{ r.datum|dt('%d.%m.%Y') }} um {{ r.zeit }}
+        {% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|dt('%d.%m.%Y') }} – {{ (r.datum_bis or r.datum)|dt('%d.%m.%Y') }}{% endif %}</td>
+    <td>{{ r.begruendung }}</td>
+    <td><form class="zeile" method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="rid" value="{{ r.id }}">
+      <input name="antwort" placeholder="Antwort (optional)">
+      <button name="aktion" value="genehmigen">Genehmigen</button>
+      <button name="aktion" value="ablehnen" class="rot">Ablehnen</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">Keine offenen Anträge.</td></tr>{% endfor %}
+</table>
+<h2>Zuletzt bearbeitet</h2>
+<table>
+  <tr><th>Bearbeitet</th><th>Mitarbeiter</th><th>Antrag</th><th>Status</th><th>Bearbeiter</th></tr>
+  {% for r in erledigt %}
+  <tr><td>{{ r.bearbeitet_am|dt }}</td><td>{{ r.name }}</td>
+    <td>{% if r.art=='buchung' %}{{ 'Kommen' if r.typ=='in' else 'Gehen' }} {{ r.datum|dt('%d.%m.%Y') }} {{ r.zeit }}{% else %}{{ ABW.get(r.typ, r.typ) }} {{ r.datum|dt('%d.%m.%Y') }} – {{ (r.datum_bis or r.datum)|dt('%d.%m.%Y') }}{% endif %}</td>
+    <td>{{ r.status }}</td><td>{{ r.bearbeiter }}{{ ': ' ~ r.antwort if r.antwort }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

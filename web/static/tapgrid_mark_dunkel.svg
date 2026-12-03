@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <!-- Bildmarke tapGrid: Punktraster, Haken, Funkwellen -->
+  <g fill="#3b4f68">
+    <circle cx="14" cy="38" r="8"/><circle cx="40" cy="38" r="8"/>
+    <circle cx="14" cy="64" r="8"/><circle cx="40" cy="64" r="8"/><circle cx="66" cy="64" r="8"/>
+    <circle cx="14" cy="90" r="8"/><circle cx="40" cy="90" r="8"/><circle cx="66" cy="90" r="8"/>
+  </g>
+  <path d="M30 52 L42 63 L68 37" fill="none" stroke="#ef4b3c" stroke-width="7" stroke-linecap="square"/>
+  <g fill="none" stroke-width="7">
+    <path d="M72 36 A16 16 0 0 1 88 52" stroke="#2fbf71"/>
+    <path d="M72 23 A29 29 0 0 1 101 52" stroke="#ef4b3c"/>
+    <path d="M72 10 A42 42 0 0 1 114 52" stroke="#2fbf71"/>
+  </g>
+</svg>

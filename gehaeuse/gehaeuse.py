@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Parametrisches Lasercut-Gehäuse für das tapGrid-Terminal.
+
+Wandgehäuse aus 2 mm Sperrholz mit Fingerzinken (Presspassung, ohne Schrauben):
+  * Front:  Fenster für Waveshare 4.3" DSI LCD, RFID-Zone mit graviertem Kartensymbol, 2 LED-Löcher
+  * Rückwand: 2 Schlüssellöcher zur Wandmontage, Langlöcher für Pi-Abstandsbolzen (M2,5), Kabeldurchlass
+  * Deckel/Boden: Lüftungslochfelder (viele kleine Löcher, Kamineffekt unten -> oben)
+  * Displayrahmen + RFID-Rahmen: werden innen hinter die Front geleimt und zentrieren Display bzw. RC522
+
+Varianten:
+  dsi  (Standard) – 4,3"-Touch-Display, außen 128 × 150 × 50 mm
+  lcd             – LCD 1602 (I²C) für Client-Terminals, außen 110 × 135 × 44 mm; Pi auf der Rückwand
+
+Aufruf:
+  python3 gehaeuse.py                       # ohne Kerf-Kompensation (Kompensation in der Lasersoftware)
+  python3 gehaeuse.py --variante lcd        # LCD-1602-Variante
+  python3 gehaeuse.py --offset 0.075        # Konturen je Seite um 0,075 mm versetzt (= 0,15 mm gesamt)
+Ausgabe: SVG in mm; rot = schneiden, blau = gravieren.
+"""
+import argparse
+import math
+
+# ------------------------------------------------------------------ Parameter (mm)
+T = 2.0                    # Materialstärke
+INNEN_TIEFE = 46.0         # Platz für Stapel Display + Pi (+ NVMe-Platine) von Front-Innenseite bis Rückwand
+B_AUSSEN = 128.0           # Außenbreite
+H_AUSSEN = 150.0           # Außenhöhe
+ZINKE = 10.0               # angestrebte Zinkenbreite
+
+DISP_W, DISP_H = 106.1, 67.8      # Displaymodul (Glas) – bitte am eigenen Display nachmessen!
+AKTIV_W, AKTIV_H = 95.04, 53.86   # sichtbare Fläche
+AKTIV_DX, AKTIV_DY = 0.0, 0.0     # Versatz der sichtbaren Fläche zur Glasmitte (falls asymmetrisch)
+FENSTER_RAND = 1.0                # Fenster etwas größer als aktive Fläche
+DISP_OBEN = 10.0                  # Abstand Glas-Oberkante zur Außenkante oben
+DISP_SPIEL = 0.4                  # Luft im Displayrahmen
+
+RC522_W, RC522_H = 60.5, 40.0     # RC522-Platine (60 × 39,5) + Spiel
+RFID_RAHMEN_RAND = 5.0
+RFID_OBEN = 89.0                  # Oberkante RC522 ab Außenkante oben
+
+LED_D = 5.0                       # LED-Loch (5-mm-LED, Presssitz)
+LED_ABSTAND = 34.0
+LED_VON_UNTEN = 11.0
+
+PI_LOCH_X, PI_LOCH_Y = 58.0, 49.0  # Lochbild Raspberry Pi 4
+PI_DX, PI_DY = 0.0, 0.0            # Versatz Pi-Mitte zur Displaymitte (von hinten gesehen)
+LANGLOCH = 6.0                      # Langlöcher für Toleranz
+M25 = 2.8
+
+SCHLUESSEL_KOPF, SCHLUESSEL_SCHAFT, SCHLUESSEL_LAENGE = 8.5, 4.2, 9.0
+SCHLUESSEL_ABSTAND, SCHLUESSEL_VON_OBEN = 80.0, 22.0
+KABEL_W, KABEL_H, KABEL_VON_UNTEN = 14.0, 9.0, 8.0   # USB-C-Stecker passt durch
+
+LUEFT_D, LUEFT_RASTER = 3.0, 6.0
+
+# LCD 1602 mit I²C-Adapter: Platine 80 × 36 mm, schwarzer Rahmen 71,2 × 24,2 mm, Löcher 75 × 31 mm
+LCD_RAHMEN_W, LCD_RAHMEN_H = 71.6, 24.6
+LCD_LOCH_X, LCD_LOCH_Y, LCD_LOCH_D = 75.0, 31.0, 3.2
+LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
+
+ROT, BLAU = "#ff0000", "#0000ff"
+
+
+# ------------------------------------------------------------------ Fingerzinken
+def anzahl(L):
+    n = max(3, int(round(L / ZINKE)))
+    return n if n % 2 else n + 1
+
+
+def kante_voll(L, n, zinke_zuerst):
+    s = L / n
+    return [(i * s, (i + 1) * s, 0.0 if (i % 2 == 0) == zinke_zuerst else T) for i in range(n)]
+
+
+def kante_innen(L, n, zinke_zuerst):
+    seg = [(0.0, T, T)]
+    s = (L - 2 * T) / n
+    seg += [(T + i * s, T + (i + 1) * s, 0.0 if (i % 2 == 0) == zinke_zuerst else T) for i in range(n)]
+    return seg + [(L - T, L, T)]
+
+
+def kante_glatt(L):
+    return [(0.0, L, 0.0)]
+
+
+def umriss(w, h, kanten):
+    """kanten = [unten, rechts, oben, links] als Segmentlisten (s0, s1, tiefe); Umlauf gegen den Uhrzeigersinn."""
+    laengen = [w, h, w, h]
+
+    def glob(k, s, d):
+        return [(s, d), (w - d, s), (w - s, h - d), (d, h - s)][k]
+
+    pts = []
+    for k in range(4):
+        seg = kanten[k]
+        d_vor = kanten[k - 1][-1][2]
+        d_nach = kanten[(k + 1) % 4][0][2]
+        for i, (s0, s1, d) in enumerate(seg):
+            if i == 0:
+                s0 = d_vor
+            if i == len(seg) - 1:
+                s1 = laengen[k] - d_nach
+            pts += [glob(k, s0, d), glob(k, s1, d)]
+    # doppelte / kollineare Punkte entfernen
+    sauber = []
+    for p in pts:
+        if not sauber or (abs(p[0] - sauber[-1][0]) > 1e-9 or abs(p[1] - sauber[-1][1]) > 1e-9):
+            sauber.append(p)
+    if len(sauber) > 1 and abs(sauber[0][0] - sauber[-1][0]) < 1e-9 and abs(sauber[0][1] - sauber[-1][1]) < 1e-9:
+        sauber.pop()
+    ergebnis = []
+    n = len(sauber)
+    for i in range(n):
+        a, b, c = sauber[i - 1], sauber[i], sauber[(i + 1) % n]
+        if abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) > 1e-9:
+            ergebnis.append(b)
+    return ergebnis
+
+
+def versatz(pts, d):
+    """Polygon (gegen Uhrzeigersinn) um d nach außen versetzen (Gehrung)."""
+    if not d:
+        return pts
+    n = len(pts)
+    linien = []
+    for i in range(n):
+        (x1, y1), (x2, y2) = pts[i], pts[(i + 1) % n]
+        L = math.hypot(x2 - x1, y2 - y1)
+        nx, ny = (y2 - y1) / L, -(x2 - x1) / L        # Außennormale bei CCW
+        linien.append(((x1 + nx * d, y1 + ny * d), (x2 + nx * d, y2 + ny * d)))
+    neu = []
+    for i in range(n):
+        (p1, p2), (p3, p4) = linien[i - 1], linien[i]
+        den = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0])
+        if abs(den) < 1e-12:
+            neu.append(p3)
+            continue
+        a = p1[0] * p2[1] - p1[1] * p2[0]
+        b = p3[0] * p4[1] - p3[1] * p4[0]
+        neu.append(((a * (p3[0] - p4[0]) - (p1[0] - p2[0]) * b) / den,
+                    (a * (p3[1] - p4[1]) - (p1[1] - p2[1]) * b) / den))
+    return neu
+
+
+# ------------------------------------------------------------------ Bauteil-Klasse
+class Teil:
+    def __init__(self, name, w, h, kanten=None):
+        self.name, self.w, self.h = name, w, h
+        self.kontur = umriss(w, h, kanten) if kanten else [(0, 0), (w, 0), (w, h), (0, h)]
+        self.loecher = []     # ('kreis', x, y, r) | ('rechteck', x, y, w, h, r) | ('schluessel', x, y)
+        self.gravur = []      # SVG-Elemente (Koordinaten im Teil, y nach unten = SVG)
+
+    def kreis(self, x, y, d):
+        self.loecher.append(("kreis", x, y, d / 2))
+
+    def rechteck(self, cx, cy, w, h, r=0.0):
+        self.loecher.append(("rechteck", cx, cy, w, h, r))
+
+    def langloch(self, cx, cy, laenge, d):
+        self.loecher.append(("rechteck", cx, cy, laenge + d, d, d / 2))
+
+    def schluesselloch(self, cx, cy):
+        self.loecher.append(("schluessel", cx, cy))
+
+
+def rrect_path(cx, cy, w, h, r):
+    x0, y0 = cx - w / 2, cy - h / 2
+    r = max(0.0, min(r, w / 2, h / 2))
+    if r < 1e-6:
+        return f"M{x0:.3f},{y0:.3f} h{w:.3f} v{h:.3f} h{-w:.3f} Z"
+    return (f"M{x0 + r:.3f},{y0:.3f} H{x0 + w - r:.3f} A{r:.3f},{r:.3f} 0 0 1 {x0 + w:.3f},{y0 + r:.3f} "
+            f"V{y0 + h - r:.3f} A{r:.3f},{r:.3f} 0 0 1 {x0 + w - r:.3f},{y0 + h:.3f} H{x0 + r:.3f} "
+            f"A{r:.3f},{r:.3f} 0 0 1 {x0:.3f},{y0 + h - r:.3f} V{y0 + r:.3f} A{r:.3f},{r:.3f} 0 0 1 {x0 + r:.3f},{y0:.3f} Z")
+
+
+def schluessel_path(cx, cy, off):
+    """Schlüsselloch: großer Kreis unten, Schlitz nach oben (Schraubenkopf rutscht hinein)."""
+    R = SCHLUESSEL_KOPF / 2 - off
+    r = SCHLUESSEL_SCHAFT / 2 - off
+    L = SCHLUESSEL_LAENGE
+    dy = math.sqrt(R * R - r * r)
+    return (f"M{cx - r:.3f},{cy - dy:.3f} V{cy - L:.3f} A{r:.3f},{r:.3f} 0 0 1 {cx + r:.3f},{cy - L:.3f} "
+            f"V{cy - dy:.3f} A{R:.3f},{R:.3f} 0 1 1 {cx - r:.3f},{cy - dy:.3f} Z")
+
+
+# ------------------------------------------------------------------ Gehäuse aufbauen
+def bauen(variante="dsi"):
+    lcd = variante == "lcd"
+    if lcd:
+        W, H, D = 110.0, 135.0, 40.0 + 2 * T
+        rfid_oben = 60.0
+    else:
+        W, H, D = B_AUSSEN, H_AUSSEN, INNEN_TIEFE + 2 * T
+        rfid_oben = RFID_OBEN
+    nW, nH, nD = anzahl(W), anzahl(H), anzahl(D - 2 * T)
+    A = lambda L, n: kante_voll(L, n, True)       # noqa: E731  Zinken an den Ecken
+    B = lambda L, n: kante_voll(L, n, False)      # noqa: E731
+    teile = []
+
+    # Koordinaten der Teile: x nach rechts, y nach oben (Umriss); Löcher werden später gespiegelt
+    front = Teil("Front", W, H, [A(W, nW), A(H, nH), A(W, nW), A(H, nH)])
+    rueck = Teil("Rückwand", W, H, [A(W, nW), A(H, nH), A(W, nW), A(H, nH)])
+    for p in (front, rueck):
+        p.loecher_y_oben = True
+    deckel = Teil("Deckel", W, D, [B(W, nW), kante_innen(D, nD, False), B(W, nW), kante_innen(D, nD, False)])
+    boden = Teil("Boden", W, D, [B(W, nW), kante_innen(D, nD, False), B(W, nW), kante_innen(D, nD, False)])
+    seite_l = Teil("Seite links", D, H, [kante_innen(D, nD, True), B(H, nH), kante_innen(D, nD, True), B(H, nH)])
+    seite_r = Teil("Seite rechts", D, H, [kante_innen(D, nD, True), B(H, nH), kante_innen(D, nD, True), B(H, nH)])
+
+    # --- Front (Koordinaten von oben links, Blick von vorne)
+    disp_cx, disp_cy = W / 2, DISP_OBEN + DISP_H / 2
+    if lcd:
+        lcd_cy = LCD_OBEN + 18.0
+        front.rechteck(W / 2, lcd_cy, LCD_RAHMEN_W, LCD_RAHMEN_H, 0.8)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                front.kreis(W / 2 + sx * LCD_LOCH_X / 2, lcd_cy + sy * LCD_LOCH_Y / 2, LCD_LOCH_D)
+    else:
+        front.rechteck(disp_cx + AKTIV_DX, disp_cy + AKTIV_DY, AKTIV_W + 2 * FENSTER_RAND, AKTIV_H + 2 * FENSTER_RAND, 1.5)
+    rf_cx, rf_cy = W / 2, rfid_oben + RC522_H / 2
+    for dx in (-LED_ABSTAND / 2, LED_ABSTAND / 2):
+        front.kreis(W / 2 + dx, H - LED_VON_UNTEN, LED_D)
+    # Gravur: Kontaktlos-Kartensymbol + Text
+    g = front.gravur
+    g.append(f'<path d="{rrect_path(rf_cx - 8, rf_cy, 40, 26, 3)}" fill="none"/>')
+    g.append(f'<rect x="{rf_cx - 23:.2f}" y="{rf_cy - 6:.2f}" width="7" height="5.5" rx="1" fill="none"/>')
+    for i, r in enumerate((6, 10, 14)):
+        a0, a1 = math.radians(-40), math.radians(40)
+        x0, y0 = rf_cx + 14 + r * math.cos(a0), rf_cy + r * math.sin(a0)
+        x1, y1 = rf_cx + 14 + r * math.cos(a1), rf_cy + r * math.sin(a1)
+        g.append(f'<path d="M{x0:.2f},{y0:.2f} A{r},{r} 0 0 1 {x1:.2f},{y1:.2f}" fill="none" stroke-width="1.2"/>')
+    g.append(f'<text x="{rf_cx:.2f}" y="{rf_cy + 26:.2f}" font-family="DejaVu Sans, Arial" font-size="4.2" '
+             f'text-anchor="middle" fill="{BLAU}" stroke="none">KARTE HIER VORHALTEN</text>')
+    g.append(f'<text x="{W / 2:.2f}" y="{H - LED_VON_UNTEN + 1.4:.2f}" font-size="4" font-weight="bold" '
+             f'font-family="DejaVu Sans, Arial" text-anchor="middle" fill="{BLAU}" stroke="none">tapGrid</text>')
+    g.append(f'<text x="{W / 2 - LED_ABSTAND / 2 - 5:.2f}" y="{H - LED_VON_UNTEN + 1.3:.2f}" font-size="3.2" '
+             f'font-family="DejaVu Sans, Arial" text-anchor="end" fill="{BLAU}" stroke="none">OK</text>')
+    g.append(f'<text x="{W / 2 + LED_ABSTAND / 2 + 5:.2f}" y="{H - LED_VON_UNTEN + 1.3:.2f}" font-size="3.2" '
+             f'font-family="DejaVu Sans, Arial" fill="{BLAU}" stroke="none">FEHLER</text>')
+
+    # --- Rückwand (Blick von hinten -> x gespiegelt gegenüber der Front)
+    for dx in (-SCHLUESSEL_ABSTAND / 2, SCHLUESSEL_ABSTAND / 2):
+        rueck.schluesselloch(W / 2 + dx, SCHLUESSEL_VON_OBEN)
+    pcx, pcy = (W / 2, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            rueck.langloch(pcx + sx * PI_LOCH_X / 2, pcy + sy * PI_LOCH_Y / 2, LANGLOCH, M25)
+    rueck.rechteck(W / 2, H - KABEL_VON_UNTEN - KABEL_H / 2, KABEL_W, KABEL_H, 2.5)
+    # Lüftung unten in der Rückwand
+    for i in range(-3, 4):
+        rueck.kreis(W / 2 + i * LUEFT_RASTER, H - 28, LUEFT_D)
+
+    # --- Deckel/Boden Lüftung
+    for p in (deckel, boden):
+        nx = int((W - 30) // LUEFT_RASTER)
+        ny = int((D - 14) // LUEFT_RASTER)
+        for ix in range(nx + 1):
+            for iy in range(ny + 1):
+                x = W / 2 + (ix - nx / 2) * LUEFT_RASTER
+                y = D / 2 + (iy - ny / 2) * LUEFT_RASTER
+                if (ix + iy) % 2 == 0:
+                    p.kreis(x, y, LUEFT_D)
+
+    # --- Innenrahmen
+    dr_rand = 4.0
+    drahmen = Teil("Displayrahmen", DISP_W + 2 * dr_rand, DISP_H + 2 * dr_rand)
+    drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, DISP_W + DISP_SPIEL, DISP_H + DISP_SPIEL, 0.5)
+    rrahmen = Teil("RFID-Rahmen", RC522_W + 2 * RFID_RAHMEN_RAND, RC522_H + 2 * RFID_RAHMEN_RAND)
+    rrahmen.rechteck(rrahmen.w / 2, rrahmen.h / 2, RC522_W, RC522_H, 0.5)
+    # Anschlagmarken für die Rahmen auf der Front-Rückseite: leichte Gravur
+    front.gravur_hinten = [
+        (W / 2, disp_cy, drahmen.w, drahmen.h),
+        (rf_cx, rf_cy, rrahmen.w, rrahmen.h),
+    ]
+
+    teile += [front, rueck, deckel, boden, seite_l, seite_r] + ([] if lcd else [drahmen]) + [rrahmen]
+    info = {"W": W, "H": H, "D": D, "nW": nW, "nH": nH, "nD": nD}
+    return teile, info
+
+
+# ------------------------------------------------------------------ SVG
+def svg(teile, offset=0.0, gravur=True, hinten_markieren=False):
+    abstand = 4.0
+    # einfache Reihenanordnung (Zeilenumbruch bei 300 mm)
+    x = y = 0.0
+    zeilen_h = 0.0
+    pos = []
+    for t in teile:
+        if x + t.w > 300:
+            x, y = 0.0, y + zeilen_h + abstand
+            zeilen_h = 0.0
+        pos.append((x, y))
+        x += t.w + abstand
+        zeilen_h = max(zeilen_h, t.h)
+    gesamt_w = max(px + t.w for (px, _), t in zip(pos, teile)) + 2
+    gesamt_h = max(py + t.h for (_, py), t in zip(pos, teile)) + 2
+    out = [f'<?xml version="1.0" encoding="UTF-8"?>',
+           f'<svg xmlns="http://www.w3.org/2000/svg" width="{gesamt_w:.2f}mm" height="{gesamt_h:.2f}mm" '
+           f'viewBox="-1 -1 {gesamt_w:.2f} {gesamt_h:.2f}">',
+           f'<!-- tapGrid-Terminal – Material {T} mm, Kontur-Versatz je Seite {offset} mm. rot=schneiden, blau=gravieren -->']
+    gravur_svg, schnitt_svg = [], []
+    for (px, py), t in zip(pos, teile):
+        # Umriss: Teilkoordinaten haben y nach oben -> in SVG spiegeln
+        k = versatz(t.kontur, offset)
+        d = "M" + " L".join(f"{px + a:.3f},{py + t.h - b:.3f}" for a, b in k) + " Z"
+        teil = [f'<path d="{d}"/>']
+        for l in t.loecher:
+            if l[0] == "kreis":
+                _, cx, cy, r = l
+                teil.append(f'<circle cx="{px + cx:.3f}" cy="{py + cy:.3f}" r="{max(0.05, r - offset):.3f}"/>')
+            elif l[0] == "rechteck":
+                _, cx, cy, w, h, r = l
+                teil.append(f'<path d="{rrect_path(px + cx, py + cy, w - 2 * offset, h - 2 * offset, max(0, r - offset))}"/>')
+            elif l[0] == "schluessel":
+                teil.append(f'<path d="{schluessel_path(px + l[1], py + l[2], offset)}"/>')
+        schnitt_svg.append(f'<g id="{t.name}">' + "".join(teil) + "</g>")
+        if gravur and t.gravur:
+            gravur_svg.append(f'<g transform="translate({px:.3f},{py:.3f})">' + "".join(t.gravur) + "</g>")
+        if hinten_markieren and getattr(t, "gravur_hinten", None):
+            # Positionsmarken für die Innenrahmen (Rückseite der Front = gespiegelt) – nur Ecken, sehr leicht
+            for cx, cy, w, h in t.gravur_hinten:
+                cx_h = t.w - cx
+                for sx in (-1, 1):
+                    for sy in (-1, 1):
+                        ex, ey = px + cx_h + sx * w / 2, py + cy + sy * h / 2
+                        gravur_svg.append(f'<path d="M{ex - sx * 5:.2f},{ey:.2f} H{ex:.2f} V{ey - sy * 5:.2f}" '
+                                          f'fill="none" stroke="#00a000" stroke-width="0.3"/>')
+    out.append(f'<g id="gravur" stroke="{BLAU}" stroke-width="0.4" fill="none">' + "".join(gravur_svg) + "</g>")
+    out.append(f'<g id="schnitt" stroke="{ROT}" stroke-width="0.1" fill="none">' + "".join(schnitt_svg) + "</g>")
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def vorschau(teile, info):
+    """Beschriftete Teileübersicht (nicht zum Lasern)."""
+    s = svg(teile, 0.0)
+    return s
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
+    ap.add_argument("--variante", choices=["dsi", "lcd"], default="dsi")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    teile, info = bauen(a.variante)
+    basis = "gehaeuse_tapgrid" + ("_lcd" if a.variante == "lcd" else "")
+    name = a.out or (basis + ".svg" if not a.offset else f"{basis}_versatz{a.offset}.svg")
+    with open(name, "w", encoding="utf-8") as f:
+        f.write(svg(teile, a.offset))
+    print(f"{name}: außen {info['W']:.0f} × {info['H']:.0f} × {info['D']:.0f} mm, "
+          f"Zinken {info['nW']}/{info['nH']}/{info['nD']}")

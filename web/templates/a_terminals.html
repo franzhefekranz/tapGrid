@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}Terminals{% endblock %}
+{% block inhalt %}
+<h1>Terminals</h1>
+<p class="muted">Jedes Client-Terminal meldet sich mit einem eigenen Token beim Server an. Das Token wird nur einmal angezeigt und gehört in die <code>config.ini</code> des Terminals (Abschnitt <code>[client]</code>).</p>
+{% if token %}
+<div class="flash warn"><strong>Token jetzt notieren – es wird nicht noch einmal angezeigt:</strong>
+<pre style="margin:8px 0 0;white-space:pre-wrap">[allgemein]
+modus = client
+
+[client]
+server_url = {{ server }}
+token = {{ token }}{% if server.startswith('https') %}
+ca_datei = /home/pi/tapgrid/ca.crt{% endif %}</pre></div>
+{% endif %}
+<table>
+  <tr><th>Name</th><th>Status</th><th>Zuletzt gemeldet</th><th>IP</th><th>Info</th><th></th></tr>
+  {% for t in liste %}
+  <tr class="{{ '' if t.aktiv else 'we' }}"><td>{{ t.name }}</td>
+    <td><span class="punkt {{ 'da' if online[t.id] and t.aktiv }}"></span>{{ ('online' if online[t.id] else 'offline') if t.aktiv else 'gesperrt' }}</td>
+    <td>{{ t.last_seen|dt if t.last_seen else '–' }}</td><td>{{ t.ip or '' }}</td><td class="muted">{{ t.info or '' }}</td>
+    <td><form class="inline" method="post">{{ csrf() }}<input type="hidden" name="tid" value="{{ t.id }}">
+      {% if t.aktiv %}<button name="aktion" value="sperren" class="sek">Sperren</button>{% else %}<button name="aktion" value="freigeben" class="sek">Freigeben</button>{% endif %}
+      <button name="aktion" value="token" class="sek" onclick="return confirm('Neues Token erzeugen? Das alte wird ungültig.')">Neues Token</button></form></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">Noch keine Client-Terminals. Ein Terminal direkt am Server braucht keinen Eintrag.</td></tr>{% endfor %}
+</table>
+<form class="box zeile" method="post" style="margin-top:14px">{{ csrf() }}
+  <div style="flex:1"><label>Neues Terminal (Name, z. B. „Werkstatt“)</label><input name="name" style="width:100%" required></div>
+  <button name="aktion" value="neu">Anlegen</button>
+</form>
+{% endblock %}

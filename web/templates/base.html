@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}tapGrid{% endblock %} · {{ firma }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='tapgrid_mark_dunkel.svg') }}">
+</head>
+<body>
+{% if me %}
+<header><div class="in">
+  <a class="logo" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='tapgrid_mark.svg') }}" alt=""><span>tap</span><b>Grid</b></a>
+  <nav>
+    {% set ep = request.endpoint %}
+    <a href="{{ url_for('index') }}" class="{{ 'akt' if ep=='index' }}">Übersicht</a>
+    <a href="{{ url_for('zeiten') }}" class="{{ 'akt' if ep=='zeiten' }}">Meine Zeiten</a>
+    {% if rolle_mind('selbst') %}<a href="{{ url_for('erfassen') }}" class="{{ 'akt' if ep=='erfassen' }}">Erfassen</a>{% endif %}
+    <a href="{{ url_for('antraege') }}" class="{{ 'akt' if ep=='antraege' }}">Anträge</a>
+    {% if rolle_mind('hr') %}
+    <a href="{{ url_for('anwesenheit') }}" class="{{ 'akt' if ep=='anwesenheit' }}">Anwesenheit</a>
+    <a href="{{ url_for('mitarbeiter') }}" class="{{ 'akt' if ep in ('mitarbeiter','mitarbeiter_form') }}">Mitarbeiter</a>
+    <a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">Anträge prüfen</a>
+    <a href="{{ url_for('validierung') }}" class="{{ 'akt' if ep=='validierung' }}">Validierung</a>
+    <a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">Karten</a>
+    <a href="{{ url_for('feiertage_seite') }}" class="{{ 'akt' if ep=='feiertage_seite' }}">Feiertage</a>
+    {% endif %}
+    {% if rolle_mind('admin') %}
+    <a href="{{ url_for('einstellungen') }}" class="{{ 'akt' if ep=='einstellungen' }}">Einstellungen</a>
+    <a href="{{ url_for('terminals') }}" class="{{ 'akt' if ep=='terminals' }}">Terminals</a>
+    <a href="{{ url_for('protokoll_seite') }}" class="{{ 'akt' if ep=='protokoll_seite' }}">Protokoll</a>
+    {% endif %}
+  </nav>
+  <span class="wer">{{ me.vorname }} {{ me.nachname }} · {{ ROLLEN[me.role] }} ·
+    <a href="{{ url_for('passwort') }}">Passwort</a> · <a href="{{ url_for('logout') }}">Abmelden</a></span>
+</div></header>
+{% endif %}
+<main>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block inhalt %}{% endblock %}
+</main>
+</body>
+</html>

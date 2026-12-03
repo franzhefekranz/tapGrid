@@ -1,0 +1,293 @@
+"""SQLite-Datenbank: Schema, Verbindung und gemeinsame Abfragen.
+
+Die Datenbank liegt nur auf dem Server-Pi (am besten auf SSD). Weboberfläche und ein
+optionales lokales Terminal greifen direkt darauf zu; weitere Terminals (Clients) buchen
+über die HTTP-API des Servers und schreiben selbst nichts auf ihre SD-Karte.
+WAL-Modus erlaubt gleichzeitiges Lesen und Schreiben.
+Zeitstempel werden als lokale Zeit 'YYYY-MM-DD HH:MM:SS' gespeichert.
+"""
+import sqlite3
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from . import config
+
+ROLLEN = ("mitarbeiter", "selbst", "hr", "admin")
+ROLLEN_NAMEN = {"mitarbeiter": "Mitarbeiter", "selbst": "Mitarbeiter mit Selbsterfassung",
+                "hr": "Personalabteilung (HR)", "admin": "Administrator"}
+ROLLEN_RANG = {"mitarbeiter": 0, "selbst": 1, "hr": 2, "admin": 3}
+ABWESENHEITEN = {
+    "urlaub": "Urlaub",
+    "krank": "Krank",
+    "sonder": "Sonderurlaub",
+    "schule": "Berufsschule / Fortbildung",
+    "gleitzeit": "Gleitzeit (Freizeitausgleich)",
+}
+# Abwesenheiten, die als Arbeitszeit gutgeschrieben werden (Soll erfüllt)
+GUTSCHRIFT = {"urlaub", "krank", "sonder", "schule"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    personalnr    TEXT,
+    vorname       TEXT NOT NULL,
+    nachname      TEXT NOT NULL,
+    username      TEXT NOT NULL UNIQUE,
+    pw_hash       TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'mitarbeiter' CHECK (role IN ('mitarbeiter','selbst','hr','admin')),
+    rfid_uid      TEXT UNIQUE,
+    aktiv         INTEGER NOT NULL DEFAULT 1,
+    soll_woche_min INTEGER NOT NULL DEFAULT 2400,
+    arbeitstage   TEXT NOT NULL DEFAULT '1,2,3,4,5',
+    urlaub_tage   REAL NOT NULL DEFAULT 30,
+    eintritt      TEXT NOT NULL DEFAULT (date('now','localtime')),
+    uebertrag_min INTEGER NOT NULL DEFAULT 0,
+    pw_aendern    INTEGER NOT NULL DEFAULT 1,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS bookings (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    ts         TEXT NOT NULL,
+    typ        TEXT NOT NULL CHECK (typ IN ('in','out')),
+    quelle     TEXT NOT NULL DEFAULT 'terminal',
+    terminal   TEXT,
+    notiz      TEXT,
+    geloescht  INTEGER NOT NULL DEFAULT 0,
+    validiert  INTEGER NOT NULL DEFAULT 1,   -- 0 = selbst erfasst, wartet auf HR
+    validiert_von INTEGER,
+    validiert_am  TEXT,
+    created_by INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_bookings_user_ts ON bookings(user_id, ts);
+CREATE TABLE IF NOT EXISTS absences (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    datum      TEXT NOT NULL,
+    art        TEXT NOT NULL,
+    halbtag    INTEGER NOT NULL DEFAULT 0,
+    notiz      TEXT,
+    created_by INTEGER,
+    UNIQUE(user_id, datum)
+);
+CREATE TABLE IF NOT EXISTS holidays (
+    datum TEXT PRIMARY KEY,
+    name  TEXT NOT NULL,
+    halbtag INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS requests (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    art           TEXT NOT NULL,           -- buchung | abwesenheit
+    datum         TEXT NOT NULL,
+    datum_bis     TEXT,
+    zeit          TEXT,
+    typ           TEXT,                    -- in/out bzw. Abwesenheitsart
+    begruendung   TEXT,
+    status        TEXT NOT NULL DEFAULT 'offen',
+    bearbeiter_id INTEGER,
+    bearbeitet_am TEXT,
+    antwort       TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS audit (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts      TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    user_id INTEGER,
+    aktion  TEXT NOT NULL,
+    details TEXT
+);
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+CREATE TABLE IF NOT EXISTS terminals (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE,
+    token_hash TEXT NOT NULL,
+    aktiv      INTEGER NOT NULL DEFAULT 1,
+    last_seen  TEXT,
+    ip         TEXT,
+    info       TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE TABLE IF NOT EXISTS unknown_cards (
+    uid       TEXT PRIMARY KEY,
+    last_seen TEXT NOT NULL,
+    terminal  TEXT
+);
+"""
+
+DEFAULT_SETTINGS = {
+    "firma": "Meine Firma GmbH",
+    "bundesland": "BY",
+    "pausenabzug": "1",           # gesetzliche Pause automatisch abziehen
+    "offen_max_stunden": "16",    # 'Kommen' älter als X h ohne 'Gehen' gilt als vergessen
+    "begruessung": "Bitte Karte vorhalten",
+    "sperrzeit_sekunden": "60",   # gleiche Karte so lange nicht erneut buchen (alle Terminals)
+}
+
+
+def db_path() -> Path:
+    return Path(config.load()["allgemein"]["datenbank"])
+
+
+def connect(path=None) -> sqlite3.Connection:
+    p = Path(path) if path else db_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(p, timeout=10, detect_types=0)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=5000")
+    return con
+
+
+def _spalten(con, tabelle):
+    return {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}
+
+
+def migrieren(con: sqlite3.Connection) -> None:
+    """Ältere Datenbanken auf den aktuellen Stand bringen (idempotent)."""
+    if "validiert" not in _spalten(con, "bookings"):
+        con.execute("ALTER TABLE bookings ADD COLUMN validiert INTEGER NOT NULL DEFAULT 1")
+        con.execute("ALTER TABLE bookings ADD COLUMN validiert_von INTEGER")
+        con.execute("ALTER TABLE bookings ADD COLUMN validiert_am TEXT")
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE name='users'").fetchone()["sql"]
+    if "'selbst'" not in sql:
+        # CHECK-Bedingung lässt sich in SQLite nicht ändern -> Tabelle neu aufbauen
+        neu = sql.replace("CHECK (role IN ('mitarbeiter','hr','admin'))",
+                          "CHECK (role IN ('mitarbeiter','selbst','hr','admin'))").replace(
+            "CREATE TABLE users", "CREATE TABLE users_neu", 1)
+        con.commit()
+        con.execute("PRAGMA foreign_keys=OFF")
+        con.execute(neu)
+        con.execute("INSERT INTO users_neu SELECT * FROM users")
+        con.execute("DROP TABLE users")
+        con.execute("ALTER TABLE users_neu RENAME TO users")
+        con.commit()
+        con.execute("PRAGMA foreign_keys=ON")
+
+
+def init(con: sqlite3.Connection) -> None:
+    con.executescript(SCHEMA.split("CREATE INDEX")[0])   # Tabellen (ohne Index, falls Spalte fehlt)
+    migrieren(con)
+    con.executescript(SCHEMA)
+    for k, v in DEFAULT_SETTINGS.items():
+        con.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
+    con.commit()
+
+
+def get_setting(con, key, default=None):
+    row = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else DEFAULT_SETTINGS.get(key, default)
+
+
+def get_int(con, key, default=0):
+    try:
+        return int(float(get_setting(con, key, default)))
+    except (TypeError, ValueError):
+        return int(DEFAULT_SETTINGS.get(key, default))
+
+
+def set_setting(con, key, value):
+    con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (key, str(value)))
+
+
+def audit(con, user_id, aktion, details=""):
+    con.execute("INSERT INTO audit(user_id, aktion, details) VALUES (?,?,?)", (user_id, aktion, details))
+
+
+def now_str() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def normalize_uid(uid: str) -> str:
+    return "".join(ch for ch in str(uid).upper() if ch in "0123456789ABCDEF")
+
+
+# --------------------------------------------------------------------------- Buchen
+class BuchungsErgebnis:
+    def __init__(self, status, user=None, typ=None, ts=None, uid=None, text=""):
+        self.status = status   # ok | unbekannt | inaktiv | gesperrt
+        self.user = user
+        self.typ = typ
+        self.ts = ts
+        self.uid = uid
+        self.text = text
+
+
+def letzte_buchung(con, user_id):
+    return con.execute(
+        "SELECT * FROM bookings WHERE user_id=? AND geloescht=0 ORDER BY ts DESC, id DESC LIMIT 1",
+        (user_id,)).fetchone()
+
+
+def ist_anwesend(con, user_id, jetzt=None) -> bool:
+    jetzt = jetzt or datetime.now()
+    last = letzte_buchung(con, user_id)
+    if not last or last["typ"] != "in":
+        return False
+    max_h = get_int(con, "offen_max_stunden", 16)
+    return jetzt - datetime.fromisoformat(last["ts"]) < timedelta(hours=max_h)
+
+
+def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
+             nachgereicht: bool = False) -> BuchungsErgebnis:
+    """Karte gelesen -> automatisch Kommen/Gehen buchen (Umschaltlogik).
+
+    jetzt: Buchungszeitpunkt. Normal die Serverzeit; bei Buchungen, die ein Client während eines
+    Netzausfalls zwischengespeichert hat, dessen Zeitstempel (nachgereicht=True).
+    """
+    jetzt = jetzt or datetime.now()
+    uid = normalize_uid(uid)
+    user = con.execute("SELECT * FROM users WHERE rfid_uid=?", (uid,)).fetchone()
+    if user is None:
+        con.execute("INSERT INTO unknown_cards(uid, last_seen, terminal) VALUES (?,?,?) "
+                    "ON CONFLICT(uid) DO UPDATE SET last_seen=excluded.last_seen, terminal=excluded.terminal",
+                    (uid, jetzt.strftime("%Y-%m-%d %H:%M:%S"), terminal))
+        con.commit()
+        return BuchungsErgebnis("unbekannt", uid=uid, text="Karte unbekannt")
+    if not user["aktiv"]:
+        return BuchungsErgebnis("inaktiv", user=user, uid=uid, text="Karte gesperrt")
+
+    last = letzte_buchung(con, user["id"])
+    if last is not None:
+        delta = (jetzt - datetime.fromisoformat(last["ts"])).total_seconds()
+        if 0 <= delta < sperrzeit:
+            return BuchungsErgebnis("gesperrt", user=user, typ=last["typ"], ts=last["ts"], uid=uid,
+                                    text="Bereits gebucht")
+    typ = "out" if ist_anwesend(con, user["id"], jetzt) else "in"
+    ts = jetzt.strftime("%Y-%m-%d %H:%M:%S")
+    con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz) VALUES (?,?,?,?,?,?)",
+                (user["id"], ts, typ, "terminal", terminal, "offline nachgereicht" if nachgereicht else None))
+    con.commit()
+    return BuchungsErgebnis("ok", user=user, typ=typ, ts=ts, uid=uid,
+                            text="Kommen" if typ == "in" else "Gehen")
+
+
+# --------------------------------------------------------------------------- Terminals (Clients)
+def token_hash(token: str) -> str:
+    import hashlib
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def terminal_anlegen(con, name: str) -> str:
+    """Legt ein Terminal an und gibt das Zugangs-Token zurück (wird nur gehasht gespeichert)."""
+    import secrets
+    token = secrets.token_urlsafe(24)
+    con.execute("INSERT INTO terminals(name, token_hash) VALUES (?,?)", (name, token_hash(token)))
+    return token
+
+
+def terminal_pruefen(con, token: str, ip: str = "", info: str = ""):
+    if not token:
+        return None
+    t = con.execute("SELECT * FROM terminals WHERE token_hash=? AND aktiv=1", (token_hash(token),)).fetchone()
+    if t is not None:
+        con.execute("UPDATE terminals SET last_seen=?, ip=?, info=COALESCE(NULLIF(?,''), info) WHERE id=?",
+                    (now_str(), ip, info, t["id"]))
+        con.commit()
+    return t
