@@ -1,0 +1,19 @@
+# Systemzeit beim Start aus der Hardware-Uhr (DS3231/DS1307) setzen – noch bevor chrony und tapGrid starten.
+# Ersetzt das frühere Ändern von /lib/udev/hwclock-set, das es unter Raspberry Pi OS (Trixie) nicht mehr gibt.
+#   sudo cp systemd/tapgrid-rtc.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable tapgrid-rtc
+[Unit]
+Description=tapGrid: Systemzeit aus der RTC setzen
+DefaultDependencies=no
+After=systemd-modules-load.service local-fs.target
+Before=time-set.target chrony.service systemd-timesyncd.service tapgrid-web.service
+Wants=time-set.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# bis zu 10 s auf den RTC-Treiber warten (Overlay i2c-rtc in config.txt)
+ExecStart=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do [ -e /dev/rtc0 ] && exec /usr/sbin/hwclock --hctosys --utc; sleep 1; done; echo "keine RTC (/dev/rtc0) gefunden"'
+
+[Install]
+WantedBy=sysinit.target

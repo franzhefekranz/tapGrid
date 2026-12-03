@@ -249,9 +249,11 @@ Afterwards `i2cdetect -y 1` shows “UU” at address 68 (used by the driver). R
 ```bash
 sudo apt install -y util-linux-extra     # contains hwclock (missing in Raspberry Pi OS Lite)
 sudo apt purge -y fake-hwclock
-sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # comment out the block 'if [ -e /run/systemd/system ]'
 sudo hwclock -w        # write the current (internet-synchronised) time to the RTC
 sudo hwclock -r        # check
+sudo cp ~/tapgrid/systemd/tapgrid-rtc.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-rtc      # sets the system time from the RTC at every start
 ```
 
 chrony sets the time from the internet, writes it to the RTC regularly and passes it on to the terminals in the network, even if the internet fails:

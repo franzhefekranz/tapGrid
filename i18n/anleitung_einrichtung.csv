@@ -143,15 +143,19 @@ a30911b99bf;ueberschrift;4.6 Server: DS3231 einrichten und Zeitquelle für die T
 ad801fac2d3;absatz;In `/boot/firmware/config.txt` unter `[all]` ergänzen und neu starten:;Add to `/boot/firmware/config.txt` under `[all]` and restart:
 af781c520cf;code;dtoverlay=i2c-rtc,ds3231;dtoverlay=i2c-rtc,ds3231
 a266ea59353;absatz;Danach steht bei `i2cdetect -y 1` an Adresse 68 „UU“ (vom Treiber belegt). Die Ersatzuhr von Raspberry Pi OS entfernen und die Uhr beim Start auslesen lassen:;Afterwards `i2cdetect -y 1` shows “UU” at address 68 (used by the driver). Remove the substitute clock of Raspberry Pi OS and let the clock be read at startup:
-ae3ef4ba171;code;"sudo apt install -y util-linux-extra     # enthält hwclock (fehlt in Raspberry Pi OS Lite)
+acdb5e610d7;code;"sudo apt install -y util-linux-extra     # enthält hwclock (fehlt in Raspberry Pi OS Lite)
 sudo apt purge -y fake-hwclock
-sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # Block 'if [ -e /run/systemd/system ]' auskommentieren
 sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
-sudo hwclock -r        # prüfen";"sudo apt install -y util-linux-extra     # contains hwclock (missing in Raspberry Pi OS Lite)
+sudo hwclock -r        # prüfen
+sudo cp ~/tapgrid/systemd/tapgrid-rtc.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-rtc      # setzt die Systemzeit bei jedem Start aus der RTC";"sudo apt install -y util-linux-extra     # contains hwclock (missing in Raspberry Pi OS Lite)
 sudo apt purge -y fake-hwclock
-sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # comment out the block 'if [ -e /run/systemd/system ]'
 sudo hwclock -w        # write the current (internet-synchronised) time to the RTC
-sudo hwclock -r        # check"
+sudo hwclock -r        # check
+sudo cp ~/tapgrid/systemd/tapgrid-rtc.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable tapgrid-rtc      # sets the system time from the RTC at every start"
 a3e17d3d8d5;absatz;chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt:;chrony sets the time from the internet, writes it to the RTC regularly and passes it on to the terminals in the network, even if the internet fails:
 ac0c0edf865;code;"sudo apt install -y chrony
 sudo cp ~/tapgrid/systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
