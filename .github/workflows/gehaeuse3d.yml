@@ -1,0 +1,94 @@
+# 3D-Druck-Gehäuse: OpenSCAD-Dateien aus gehaeuse/3d/ zu STL und Vorschaubildern rendern
+# und das Ergebnis ins Repository zurückschreiben (gehaeuse/3d/stl, gehaeuse/3d/bilder).
+name: 3D-Gehäuse rendern
+
+on:
+  push:
+    branches: [main]
+    paths: ["gehaeuse/3d/*.scad", ".github/workflows/gehaeuse3d.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gehaeuse3d
+  cancel-in-progress: true
+
+jobs:
+  rendern:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [dsi, lcd, esp32]
+    steps:
+      - uses: actions/checkout@v4
+      - name: OpenSCAD installieren (Nightly mit Manifold, sonst Paket)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb > /dev/null
+          if sudo snap install openscad-nightly 2>&1; then
+            echo "SCAD=openscad-nightly" >> "$GITHUB_ENV"
+          else
+            sudo apt-get install -y -qq openscad > /dev/null
+            echo "SCAD=openscad" >> "$GITHUB_ENV"
+          fi
+      - name: Rendern
+        run: |
+          set -u
+          cd gehaeuse/3d
+          mkdir -p stl bilder log
+          v=${{ matrix.variante }}
+          ARGS=""
+          $SCAD --help 2>&1 | grep -q -- "--backend" && ARGS="--backend=manifold"
+          [ -z "$ARGS" ] && $SCAD --help 2>&1 | grep -q "manifold" && ARGS="--enable=manifold"
+          echo "OpenSCAD: $($SCAD --version 2>&1) $ARGS" | tee log/$v.log
+          fehler=0
+          r() {  # r <scad> <teil> <stl>
+            echo "== $3" >> log/$v.log
+            ( time xvfb-run -a $SCAD $ARGS -D "teil=\"$2\"" -o "stl/$3" "$1" ) >> log/$v.log 2>&1 || fehler=1
+          }
+          r tapgrid3d_${v}_de.scad gehaeuse tapgrid3d_${v}_gehaeuse_de.stl
+          r tapgrid3d_${v}_en.scad gehaeuse tapgrid3d_${v}_gehaeuse_en.stl
+          r tapgrid3d_${v}_de.scad deckel   tapgrid3d_${v}_deckel.stl
+          for teil in beide gehaeuse deckel; do
+            cam="--viewall --autocenter --projection=p"
+            [ "$teil" = beide ] && cam="--camera=0,0,0,60,0,35,0 --viewall --autocenter"
+            [ "$teil" = gehaeuse ] && cam="--camera=0,0,0,180,0,0,0 --viewall --autocenter"
+            xvfb-run -a $SCAD $ARGS --render -D "teil=\"$teil\"" --imgsize=1400,1100 --colorscheme=Tomorrow \
+              $cam -o bilder/tapgrid3d_${v}_${teil}.png tapgrid3d_${v}_de.scad >> log/$v.log 2>&1 || fehler=1
+          done
+          ls -la stl bilder >> log/$v.log
+          exit $fehler
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gehaeuse3d-${{ matrix.variante }}
+          path: gehaeuse/3d/
+          retention-days: 7
+
+  zurueckschreiben:
+    needs: rendern
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ergebnis
+      - name: Ins Repository schreiben
+        run: |
+          mkdir -p gehaeuse/3d/stl gehaeuse/3d/bilder gehaeuse/3d/log
+          for d in ergebnis/*/; do
+            cp -r "$d"stl/. gehaeuse/3d/stl/ 2>/dev/null || true
+            cp -r "$d"bilder/. gehaeuse/3d/bilder/ 2>/dev/null || true
+            cp -r "$d"log/. gehaeuse/3d/log/ 2>/dev/null || true
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add gehaeuse/3d/stl gehaeuse/3d/bilder gehaeuse/3d/log
+          git diff --cached --quiet && exit 0
+          git commit -m "3D-Gehäuse: STL und Vorschaubilder neu gerendert [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
