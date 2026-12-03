@@ -1,0 +1,695 @@
+---
+title: "tapGrid – Einrichtung Server und Terminals"
+subtitle: "Server, Terminals, Hardware und Betrieb"
+---
+
+## 0. Aufbau: ein Server, beliebig viele Terminals
+
+Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS bereit und nimmt die Buchungen aller Terminals an. Die **Client-Terminals** speichern selbst nichts: Sie buchen per HTTPS beim Server, ihre SD-Karte ist nach der Einrichtung schreibgeschützt. Optional überträgt der Server jede Änderung in Echtzeit in eine externe Datenbank.
+
+![Bild 0: Aufbau von tapGrid](bilder/e_aufbau.png)
+
+| Gerät | Hardware | Betriebssystem | Abschnitte |
+| --- | --- | --- | --- |
+| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Display + RC522 als eigenes Terminal | Raspberry Pi OS (64-bit), von SSD | 1–5, 7, 8 |
+| Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |
+| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3"-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6 |
+| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |
+
+Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.
+
+## 1. Überblick
+
+Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-Karte (oder SSD) beschreiben → Hardware verdrahten → System konfigurieren → Software installieren → testen → Autostart einrichten → ins Gehäuse einbauen. Alle Befehle werden auf dem Pi ausgeführt, entweder direkt im Terminalfenster oder per SSH von einem PC.
+
+| Teil | für | Hinweis |
+| --- | --- | --- |
+| Raspberry Pi 4 (2 GB reicht) | Server, Client | Clients mit LCD auch Pi Zero 2 W oder Pi 3 |
+| Netzteil USB-C, 5 V / 3 A (Pi 5: 5 V / 5 A) | alle | offizielles Netzteil empfohlen |
+| M.2-NVMe-SSD + GeeekPi-M.2-Adapterplatine (USB 3) | Server | System und Datenbank auf SSD statt SD-Karte |
+| DS3231-RTC-Modul + Knopfzelle | Server | richtige Uhrzeit auch ohne Internet |
+| microSD-Karte ab 16 GB (A1/A2) | Clients | wird nach der Einrichtung schreibgeschützt |
+| Waveshare 4.3inch DSI LCD (800 × 480, Touch) | Touch-Clients, optional Server | mit DSI-Flachbandkabel |
+| LCD 1602 mit I²C-Adapter (PCF8574) | LCD-Clients | Adresse meist 0x27, sonst 0x3F |
+| RC522 RFID-Modul 13,56 MHz | jedes Terminal | dazu MIFARE-Karten oder Schlüsselanhänger |
+| LED 5 mm grün und rot, 2× 330 Ω | jedes Terminal |  |
+| Aktiver Summer 5 V, BC547, 1 kΩ | jedes Terminal |  |
+| Dupont-Kabel Buchse–Buchse | alle | ca. 15 je Terminal |
+| M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display bzw. an der Rückwand |
+| Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |
+
+Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (das Projekt kommt von GitHub).
+
+## 2. Betriebssystem installieren
+
+Das Terminal braucht **Raspberry Pi OS (64-bit) mit Desktop**. Die Lite-Version reicht nicht, weil die Terminal-Oberfläche einen Desktop braucht.
+
+1. Auf dem PC den **Raspberry Pi Imager** von raspberrypi.com installieren und starten.
+2. **Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS (64-bit). **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.
+3. Bei der Frage nach Anpassungen **Einstellungen bearbeiten** wählen und eintragen:
+   - Hostname: `tapgrid` (dann ist die Weboberfläche später unter `https://tapgrid.local` erreichbar)
+   - Benutzername `pi` und ein sicheres Passwort. Ein anderer Name geht auch, dann in allen Pfaden dieser Anleitung `pi` ersetzen.
+   - WLAN (falls kein Netzwerkkabel), WLAN-Land `DE`
+   - Zeitzone `Europe/Berlin`, Tastatur `de`
+   - Reiter **Dienste**: SSH aktivieren (Passwort-Authentifizierung)
+4. Schreiben, Karte in den Pi stecken. Noch nicht einschalten, zuerst die Hardware anschließen (Abschnitt 3).
+
+Netzwerkkabel ist für ein fest montiertes Terminal zuverlässiger als WLAN. Im Gehäuse ist dafür kein Ausschnitt vorgesehen; das Kabel läuft dann wie das Netzteilkabel durch den Kabeldurchlass in der Rückwand.
+
+Anmelden per SSH vom PC (nach dem ersten Start):
+
+```bash
+ssh pi@tapgrid.local
+```
+
+### 2.1 Server: System auf der SSD
+
+Der Server läuft dauerhaft und schreibt ständig in die Datenbank; eine SSD hält das deutlich länger aus als eine SD-Karte.
+
+1. SSD in die GeeekPi-M.2-Adapterplatine einsetzen und mit einem USB-Adapter (oder direkt über die Platine am Pi) an den PC anschließen.
+2. Im Raspberry Pi Imager als **Speicher** die SSD wählen und wie oben beschreiben (Hostname `tapgrid`).
+3. Platine mit dem U-Verbinder an einen **blauen USB-3-Anschluss** des Pi stecken, keine SD-Karte einlegen, einschalten.
+
+Neuere Pi 4 starten ohne SD-Karte automatisch von USB. Startet er nicht: einmal mit einer SD-Karte booten und `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot** wählen, dann ohne Karte neu starten. Prüfen, dass das System wirklich auf der SSD läuft:
+
+```bash
+findmnt /            # erwartet: /dev/sda2 (SSD), nicht /dev/mmcblk0p2 (SD-Karte)
+```
+
+### 2.2 Client mit LCD: Lite genügt
+
+Für ein Terminal mit LCD 1602 im Imager **Raspberry Pi OS Lite (64-bit)** wählen (unter „Raspberry Pi OS (other)“). Es braucht keinen Desktop, startet schneller und läuft auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`.
+
+## 3. Hardware anschließen
+
+Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physischen Nummern der 40-poligen Leiste: Pin 1 (3V3) ist die Ecke neben dem SD-Kartenschlitz, ungerade Pins innen, gerade Pins am Platinenrand.
+
+![Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`)](bilder/e_schaltplan.png)
+
+### 3.1 Display
+
+1. Flachbandkabel in den DSI-Anschluss des Pi stecken: Verriegelung hochziehen, Kabel bis zum Anschlag einschieben (Kontakte zur Platine), Verriegelung herunterdrücken. Beim Pi 5 den Anschluss DSI1 verwenden und das mitgelieferte 22-polige Kabel.
+2. Pi mit M2,5-Abstandsbolzen auf die Rückseite des Displays schrauben.
+3. Stromversorgung: Laut Waveshare-Wiki wird das 4.3inch DSI LCD über die DSI-Schnittstelle versorgt (ca. 1,2 W). Hat deine Display-Revision zusätzlich 5V/GND-Pins oder Pogo-Pins, diese an Pin 2 (5 V) und Pin 6 (GND) anschließen; sonst entfallen diese beiden Leitungen im Schaltplan.
+
+### 3.2 RFID-Leser RC522
+
+| RC522 | Pi-Pin | Funktion |
+| --- | --- | --- |
+| 3.3V | 17 | Versorgung – **niemals an 5 V** |
+| RST | 22 | GPIO25 |
+| GND | 20 | Masse |
+| IRQ | – | nicht anschließen |
+| MISO | 21 | GPIO9 (SPI MISO) |
+| MOSI | 19 | GPIO10 (SPI MOSI) |
+| SCK | 23 | GPIO11 (SPI SCLK) |
+| SDA | 24 | GPIO8 (SPI CE0) |
+
+Die Stiftleiste des RC522 nach hinten zeigen lassen (weg von der Front), damit die Antenne flach hinter dem Holz liegt.
+
+### 3.3 LEDs und Summer
+
+| Bauteil | Verdrahtung |
+| --- | --- |
+| LED grün | Pin 16 (GPIO23) → 330 Ω → Anode (langes Bein); Kathode (kurzes Bein, abgeflachte Seite) → Pin 25 (GND) |
+| LED rot | Pin 18 (GPIO24) → 330 Ω → Anode; Kathode → Pin 30 (GND) |
+| Summer | Pin 12 (GPIO18) → 1 kΩ → Basis BC547; Emitter → Pin 14 (GND); Kollektor → Summer −; Summer + → Pin 4 (5 V) |
+
+BC547 von vorne (flache Seite mit Schrift zu dir, Beine nach unten): links Kollektor, Mitte Basis, rechts Emitter. Bei einem magnetischen Summer (mit Spule) zusätzlich eine Diode 1N4148 antiparallel zum Summer löten (Ring zur 5-V-Seite); Piezo-Summer brauchen keine.
+
+Hinweis: Waveshare nutzt GPIO18 nur dann für die Helligkeitssteuerung per PWM, wenn das Display dafür umgebaut wurde. Wer das macht, legt den Summer auf einen anderen freien GPIO und ändert `summer_gpio` in der `config.ini`.
+
+### 3.4 Optional: LCD 1602 (I²C)
+
+Das zweizeilige Display hängt über den I²C-Adapter an vier Leitungen. Es ersetzt bei LCD-Clients das Touch-Display, kann aber auch zusätzlich betrieben werden.
+
+| LCD-Adapter | Pi-Pin | Funktion |
+| --- | --- | --- |
+| GND | 39 | Masse |
+| VCC | 4 | 5 V (teilt sich den Pin mit dem Summer) |
+| SDA | 3 | GPIO2 (I²C SDA) |
+| SCL | 5 | GPIO3 (I²C SCL) |
+
+Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertragen eigentlich nur 3,3 V. In der Praxis funktioniert das meist; wer sicher gehen will, entfernt die beiden Pull-up-Widerstände auf dem Adapter oder setzt einen Pegelwandler dazwischen. Den Kontrast stellt das blaue Potentiometer auf dem Adapter ein: ohne Einstellung zeigt das Display oft nur leere oder volle Kästchen.
+
+### 3.5 Server: Echtzeituhr DS3231
+
+| DS3231 | Pi-Pin | Funktion |
+| --- | --- | --- |
+| VCC | 1 | 3,3 V (nicht 5 V) |
+| GND | 9 | Masse |
+| SDA | 3 | GPIO2 (I²C SDA) |
+| SCL | 5 | GPIO3 (I²C SCL) |
+
+Die verbreiteten Module ZS-042 haben eine Ladeschaltung für einen Akku (LIR2032). Mit einer normalen Batterie CR2032 die Ladeschaltung abklemmen (Diode oder 200-Ω-Widerstand neben dem Batteriehalter auslöten), sonst kann die Batterie auslaufen. LCD und DS3231 können gleichzeitig am selben I²C-Bus hängen (Adressen 0x27/0x3F und 0x68).
+
+![Bild 1a: Gehäuse-Zuschnitt der LCD-Variante (110 × 135 × 44 mm), Pi auf der Rückwand](bilder/e_gehaeuse_lcd.png)
+
+### 3.6 Vor dem ersten Einschalten prüfen
+
+- [ ] RC522 an 3,3 V (Pin 17), nicht an 5 V
+- [ ] Kein Kabel verrutscht (häufigster Fehler: eine Reihe versetzt)
+- [ ] LEDs richtig herum
+- [ ] DSI-Kabel richtig herum und verriegelt
+
+## 4. System konfigurieren
+
+Pi einschalten. Das Display bleibt beim ersten Start eventuell schwarz, bis Abschnitt 4.1 erledigt ist; die Einrichtung geht dann per SSH (oder mit HDMI-Monitor). Zuerst das System aktualisieren:
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+```
+
+### 4.1 Display-Treiber
+
+Die Datei `/boot/firmware/config.txt` öffnen:
+
+```bash
+sudo nano /boot/firmware/config.txt
+```
+
+Am Ende unter `[all]` eintragen (die Zeile `dtoverlay=vc4-kms-v3d` steht meist schon in der Datei, dann nicht doppelt):
+
+```bash
+dtoverlay=vc4-kms-v3d
+dtoverlay=vc4-kms-dsi-7inch
+```
+
+Das ist die Angabe aus dem Waveshare-Wiki für das 4,3"-DSI-Display mit 800 × 480 ([Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS)). Am Pi 5 ist DSI1 der empfohlene Anschluss; nur wenn das Display an DSI0 hängt, lautet die zweite Zeile `dtoverlay=vc4-kms-dsi-7inch,dsi0`. Speichern (Strg+O, Enter, Strg+X) und neu starten: `sudo reboot`. Touch funktioniert danach ohne weiteren Treiber.
+
+Neuere Waveshare-Modelle mit der Bezeichnung **4.3-DSI-TOUCH-A** (480 × 800, Hochformat) brauchen einen anderen Treiber. Steht diese Bezeichnung auf deinem Display, gilt die [Anleitung für 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) statt der beiden Zeilen oben.
+
+### 4.2 SPI, Desktop-Autologin und Bildschirmschoner
+
+```bash
+sudo raspi-config nonint do_spi 0          # SPI einschalten (für den RC522)
+sudo raspi-config nonint do_boot_behaviour B4   # Desktop mit automatischer Anmeldung
+sudo raspi-config nonint do_blanking 1     # Bildschirmabschaltung aus
+```
+
+Dasselbe geht interaktiv mit `sudo raspi-config` unter **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** und **Display Options → Screen Blanking → No**. Ohne diese Einstellung geht das Display nach etwa zehn Minuten ohne Berührung aus, und Mitarbeiter sehen beim Stempeln nichts. Danach neu starten.
+
+Prüfen, ob SPI aktiv ist:
+
+```bash
+ls /dev/spidev0.*        # erwartet: /dev/spidev0.0  /dev/spidev0.1
+```
+
+Mit LCD 1602 oder DS3231 zusätzlich I²C einschalten und die Geräte suchen:
+
+```bash
+sudo raspi-config nonint do_i2c 0
+sudo apt install -y i2c-tools
+i2cdetect -y 1          # erwartet: 27 (oder 3f) für das LCD, 68 für die DS3231
+```
+
+Beim LCD-Client (Lite, ohne Desktop) entfallen Desktop-Autologin, Bildschirmabschaltung und 4.1/4.3.
+
+### 4.3 Bildschirm drehen (nur bei Bedarf)
+
+Steht das Bild nach dem Einbau auf dem Kopf: im Desktop **Menü → Einstellungen → Screen Configuration → Screen → DSI-1 → Orientation** wählen und **Apply**. Unter Bookworm wird der Touch dabei automatisch mitgedreht, wenn im Layout-Editor **Touchscreen** angehakt ist.
+
+### 4.4 Feste Adresse im Netzwerk
+
+Damit die Weboberfläche immer unter derselben Adresse erreichbar ist, am einfachsten im Router (z. B. FRITZ!Box: Heimnetz → Netzwerk → Gerät → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“) eine feste Adresse für `tapgrid` vergeben. Alternativ direkt am Pi mit NetworkManager (Adressen an das eigene Netz anpassen):
+
+```bash
+nmcli con show                         # Namen der Verbindung ermitteln, z. B. "Wired connection 1"
+sudo nmcli con mod "Wired connection 1" ipv4.method manual \
+  ipv4.addresses 192.168.178.50/24 ipv4.gateway 192.168.178.1 ipv4.dns 192.168.178.1
+sudo nmcli con up "Wired connection 1"
+```
+
+### 4.5 Uhrzeit
+
+Die Buchungen sind nur so genau wie die Uhr des Pi. Mit Netzwerk stellt der Pi die Zeit automatisch über das Internet; kontrollieren mit:
+
+```bash
+timedatectl          # erwartet: Time zone: Europe/Berlin, System clock synchronized: yes
+```
+
+Ein Raspberry Pi 4 hat keine eigene Uhr mit Batterie. Startet er ohne Internet, stimmt die Zeit nicht, und alle Buchungen bis zur Synchronisation wären falsch. Deshalb bekommt der Server die DS3231 (4.6) und gibt seine Zeit an die Terminals weiter (4.7).
+
+### 4.6 Server: DS3231 einrichten und Zeitquelle für die Terminals
+
+In `/boot/firmware/config.txt` unter `[all]` ergänzen und neu starten:
+
+```bash
+dtoverlay=i2c-rtc,ds3231
+```
+
+Danach steht bei `i2cdetect -y 1` an Adresse 68 „UU“ (vom Treiber belegt). Die Ersatzuhr von Raspberry Pi OS entfernen und die Uhr beim Start auslesen lassen:
+
+```bash
+sudo apt purge -y fake-hwclock
+sudo sed -i '/systemd/,+2 s/^/#/' /lib/udev/hwclock-set     # Block 'if [ -e /run/systemd/system ]' auskommentieren
+sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
+sudo hwclock -r        # prüfen
+```
+
+chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt:
+
+```bash
+sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc tracking       # Leap status: Normal
+```
+
+In `chrony-server.conf` die `allow`-Zeilen auf das eigene Netz begrenzen, z. B. `allow 192.168.178.0/24`.
+
+### 4.7 Client: Uhrzeit vom Server
+
+```bash
+sudo apt install -y chrony
+sudo cp ~/tapgrid/systemd/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
+sudo systemctl restart chrony
+chronyc sources        # Zeile mit ^* zeigt auf den Server
+```
+
+In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige.
+
+## 5. Software installieren
+
+### 5.1 Pakete
+
+Alle benötigten Bibliotheken kommen aus den Raspberry-Pi-OS-Paketquellen, `pip` ist nicht nötig:
+
+```bash
+# Server (Pi oder VM)
+sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
+                    nginx chrony sqlite3 unzip
+# Server zusätzlich, wenn er selbst ein Terminal ist
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
+# Client mit Touch-Display
+sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
+# Client mit LCD 1602 (Lite)
+sudo apt install -y python3-spidev python3-gpiozero python3-smbus chrony unzip
+```
+
+### 5.2 Projekt auf den Pi kopieren
+
+Das Projekt liegt öffentlich auf GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). Auf dem Pi (bzw. in der VM):
+
+```bash
+sudo apt install -y git
+cd ~
+git clone https://github.com/franzhefekranz/tapGrid.git tapgrid      # ergibt /home/pi/tapgrid
+```
+
+Ohne Internet am Pi: auf dem PC unter GitHub **Code → Download ZIP**, per WinSCP oder USB-Stick auf den Pi kopieren und dort nach `/home/pi/tapgrid` entpacken. Dann:
+
+```bash
+cd ~/tapgrid
+mkdir -p daten
+cp config.example.ini config.ini
+```
+
+### 5.3 config.ini anpassen
+
+```bash
+nano config.ini
+```
+
+| Abschnitt | Schlüssel | Wert | Bedeutung |
+| --- | --- | --- | --- |
+| allgemein | datenbank | `/home/pi/tapgrid/daten/tapgrid.db` | Speicherort der Daten; bei anderem Benutzernamen anpassen |
+| terminal | name | z. B. `Eingang` | erscheint am Terminal und im Buchungsprotokoll |
+| terminal | leser | `rc522` | `tastatur` für USB-Leser, die wie eine Tastatur tippen |
+| terminal | sperrzeit\_sekunden | `60` | gleiche Karte so lange nicht erneut buchen |
+| web | port | `8080` | Port der Weboberfläche |
+| web | session\_minuten | `30` | automatische Abmeldung |
+| hardware | rst\_gpio, summer\_gpio, led\_gruen\_gpio, led\_rot\_gpio | `25`, `18`, `23`, `24` | nur ändern, wenn anders verdrahtet |
+
+Zusätzliche Schlüssel für Server und Clients:
+
+| Abschnitt | Schlüssel | Server | Client |
+| --- | --- | --- | --- |
+| allgemein | modus | `server` | `client` |
+| client | server\_url, token, ca\_datei | – | aus der Weboberfläche (5.6) |
+| terminal | anzeige | `dsi`, falls der Server ein Terminal ist | `dsi` (Touch) oder `lcd1602` |
+| terminal | lcd, lcd\_adresse | – | `lcd = ja` für LCD zusätzlich zum Touch-Display; Adresse aus `i2cdetect` |
+| web | https | `ja` (hinter nginx) | – |
+| spiegel | aktiv, typ, … | optional (5.7) | – |
+
+Auf den Clients bleibt der Abschnitt `[allgemein] datenbank` unbenutzt: Clients haben keine Datenbank.
+
+### 5.4 Datenbank und ersten Administrator anlegen
+
+```bash
+python3 tools/init_db.py
+```
+
+Das Skript fragt nach Benutzername (Vorgabe `admin`) und Passwort (mindestens 8 Zeichen). Mit diesem Konto meldet sich der Administrator später in der Weboberfläche an und legt dort Firma, Bundesland und die Mitarbeiter an. Den Schalter `--demo` hier **nicht** verwenden, er legt erfundene Testdaten an.
+
+Dieser Schritt nur auf dem **Server**.
+
+### 5.5 HTTPS einrichten (Server)
+
+Die Weboberfläche und die Terminals verbinden sich nur verschlüsselt. Das Skript erzeugt eine eigene Zertifizierungsstelle (CA) und damit ein Zertifikat für den Server; nginx nimmt die Verbindungen an Port 443 an und leitet sie an die Anwendung weiter, die nur noch lokal lauscht.
+
+```bash
+cd ~/tapgrid
+sudo sh tools/zertifikat.sh tapgrid 192.168.178.50     # Hostname und feste IP des Servers
+sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
+sudo ln -sf /etc/nginx/sites-available/tapgrid /etc/nginx/sites-enabled/tapgrid
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Das Server-Zertifikat gilt 825 Tage, die CA 10 Jahre. Zum Verlängern das Skript einfach erneut ausführen und nginx neu laden; Clients und PCs müssen nichts ändern.
+
+Damit Browser keine Warnung zeigen, die Datei `/etc/tapgrid/tls/ca.crt` auf jedem Büro-PC als vertrauenswürdige Stammzertifizierungsstelle importieren (Windows: Doppelklick → Zertifikat installieren → Lokaler Computer → „Vertrauenswürdige Stammzertifizierungsstellen“; Firefox: Einstellungen → Zertifikate → Importieren). Die Datei `ca.key` bleibt auf dem Server und wird nie weitergegeben.
+
+### 5.6 Client beim Server anmelden
+
+1. Auf dem Server in der Weboberfläche als Administrator **Terminals** öffnen, Namen eingeben (z. B. „Werkstatt“), **Anlegen**.
+2. Die angezeigten Zeilen (Serveradresse und Token) kopieren. Das Token erscheint nur einmal.
+3. Auf dem Client in `config.ini` eintragen und die CA vom Server holen:
+
+```bash
+cd ~/tapgrid
+scp pi@tapgrid.local:/etc/tapgrid/tls/ca.crt ca.crt
+nano config.ini
+```
+
+```bash
+[allgemein]
+modus = client
+
+[client]
+server_url = https://tapgrid.local
+token = <Token aus der Weboberfläche>
+ca_datei = /home/pi/tapgrid/ca.crt
+
+[terminal]
+name = Werkstatt
+anzeige = lcd1602        # oder dsi
+```
+
+Verbindung testen (erwartet: die Antwort mit dem Terminalnamen):
+
+```bash
+curl --cacert ca.crt -H "Authorization: Bearer <Token>" https://tapgrid.local/api/v1/ping
+```
+
+### 5.7 Optional: Spiegelung in eine externe Datenbank (Server)
+
+Der Server arbeitet weiter mit seiner lokalen Datenbank. Der Dienst `tapgrid-spiegel` überträgt jede Änderung in etwa einer Sekunde in eine externe Datenbank, zum Auswerten oder als laufende Sicherung. Änderungen werden in SQLite protokolliert, auch wenn das Ziel gerade nicht erreichbar ist, und später nachgeholt. Passwort-Hashes, Terminal-Token und der Sitzungsschlüssel werden nicht übertragen. In der externen Datenbank geänderte Werte fließen nicht zurück.
+
+PostgreSQL vorbereiten (auf dem Datenbankserver):
+
+```bash
+sudo -u postgres psql -c "CREATE USER tapgrid_spiegel PASSWORD 'geheim';"
+sudo -u postgres psql -c "CREATE DATABASE tapgrid OWNER tapgrid_spiegel;"
+```
+
+Für MariaDB entsprechend `CREATE DATABASE tapgrid; CREATE USER 'tapgrid_spiegel'@'%' IDENTIFIED BY 'geheim'; GRANT ALL ON tapgrid.* TO 'tapgrid_spiegel'@'%';`. Die Tabellen legt der Dienst selbst an.
+
+Auf dem tapGrid-Server:
+
+```bash
+sudo apt install -y python3-psycopg2      # für MariaDB: python3-pymysql
+nano ~/tapgrid/config.ini           # Abschnitt [spiegel]: aktiv = ja, typ, host, benutzer, passwort
+python3 -m zeit.spiegel --voll            # Erstübertragung, zeigt die Zahl der Datensätze
+python3 -m zeit.spiegel --status
+```
+
+Als Ziel geht auch eine SQLite-Datei auf einem eingehängten NAS-Laufwerk (`typ = sqlite`, `datei = /mnt/nas/tapgrid_spiegel.db`). Getestet ist die Spiegelung mit PostgreSQL 16 und SQLite; MariaDB ist umgesetzt, aber noch nicht gegen einen echten Server geprüft.
+
+## 6. Testen
+
+Alle Befehle im Ordner `~/tapgrid` ausführen.
+
+### 6.1 RFID-Leser
+
+```bash
+python3 -m zeit.rfid_mfrc522
+```
+
+Erwartet: `RC522 Version: 0x92 – Karte vorhalten`. Originale Chips melden 0x91 oder 0x92, Nachbauten oft 0x12, 0x88 oder 0xB2; das funktioniert ebenfalls. Beim Vorhalten einer Karte erscheint `UID: 04A1B2C3` o. ä. **Diese UIDs notieren**, falls du Karten vorab zuordnen willst. Beenden mit Strg+C.
+
+| Ausgabe | Ursache |
+| --- | --- |
+| `RC522 antwortet nicht (VersionReg=0x00)` oder `0xFF` | Verdrahtung (meist MISO/MOSI vertauscht oder 3,3 V fehlt) |
+| `No such file or directory: /dev/spidev0.0` | SPI nicht aktiviert (4.2) oder kein Neustart |
+| Version ok, aber keine UID | Karte ist kein 13,56-MHz-Typ (z. B. 125-kHz-Karte) oder zu weit entfernt |
+
+### 6.2 Terminal
+
+Im Terminalfenster **auf dem Desktop des Pi** (nicht per SSH) starten:
+
+```bash
+cd ~/tapgrid
+python3 -m terminal.terminal
+```
+
+Das Terminal startet im Vollbild mit Uhr und dem Hinweis „Bitte Karte vorhalten“. Unten steht „RFID-Leser bereit“. Eine noch nicht zugeordnete Karte vorhalten: Der Bildschirm wird rot („Karte unbekannt“), die rote LED leuchtet, der Summer gibt einen langen Ton. Beenden: 5× schnell oben links tippen oder Strg+Q.
+
+![Bild 2: Terminal nach dem Start](bilder/bild02.png)
+
+**LCD-Client:** statt des Touch-Terminals `python3 -m terminal.headless` starten (geht auch per SSH). Das Display zeigt „tapGrid startet“, dann Datum, Uhrzeit und „Karte vorhalten“. Bleibt es leer oder zeigt nur Kästchen: Kontrast am Potentiometer drehen und `lcd_adresse` prüfen. Steht in Zeile 2 „! Server offline“, stimmen Adresse, Token oder `ca.crt` nicht (Meldung in der Konsole). Beenden mit Strg+C.
+
+### 6.3 Weboberfläche
+
+```bash
+# auf dem Server: Anwendung im Vordergrund starten (nginx läuft bereits, 5.5)
+cd ~/tapgrid && python3 -m waitress --listen=127.0.0.1:8080 web.app:app
+```
+
+Im Browser am PC `https://tapgrid.local` (oder die IP-Adresse) öffnen und mit dem Admin-Konto anmelden. Dann in dieser Reihenfolge:
+
+1. **Einstellungen**: Firmenname und Bundesland eintragen, speichern.
+2. **Mitarbeiter → + Neuer Mitarbeiter**: sich selbst als Test anlegen.
+3. **Karten**: die in 6.2 gelesene unbekannte Karte dem Testmitarbeiter zuordnen.
+4. Terminal erneut starten, Karte vorhalten: grün „KOMMEN“.
+5. In der Weboberfläche unter **Meine Zeiten** des Testmitarbeiters die Buchung prüfen.
+
+Beide Programme danach mit Strg+C bzw. Strg+Q beenden; den Dauerbetrieb übernimmt der Autostart.
+
+## 7. Autostart einrichten
+
+Nach diesem Schritt startet beides nach jedem Einschalten von selbst: die Weboberfläche als Systemdienst und das Terminal nach der automatischen Desktop-Anmeldung.
+
+### 7.1 Weboberfläche als Dienst
+
+```bash
+sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-web
+systemctl status tapgrid-web        # erwartet: active (running)
+```
+
+Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet nach einem Absturz nach 3 Sekunden neu. Fehlermeldungen ansehen: `journalctl -u tapgrid-web -n 50`.
+
+### 7.2 Terminal nach dem Login
+
+Zuerst ein Startskript anlegen, das das Terminal nach einem Absturz neu startet:
+
+```bash
+cat > ~/tapgrid/start_terminal.sh <<'EOF'
+#!/bin/sh
+cd /home/pi/tapgrid
+sleep 5
+while true; do
+  python3 -m terminal.terminal >> daten/terminal.log 2>&1
+  sleep 3
+done
+EOF
+chmod +x ~/tapgrid/start_terminal.sh
+```
+
+Dann den Autostart-Eintrag anlegen:
+
+```bash
+mkdir -p ~/.config/autostart
+cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=tapGrid Terminal
+Exec=/home/pi/tapgrid/start_terminal.sh
+EOF
+sudo reboot
+```
+
+Nach dem Neustart erscheint das Terminal im Vollbild. Startet es nicht, nutzt die Installation den labwc-Autostart. Dann so einrichten (die erste Zeile übernimmt die Standardeinträge des Desktops, damit Taskleiste und Hintergrund erhalten bleiben):
+
+```bash
+mkdir -p ~/.config/labwc
+[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
+echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart
+```
+
+Der Ort `~/.config/labwc/autostart` ist laut [Arch-Wiki zu labwc](https://wiki.archlinux.org/title/Labwc) der vorgesehene Platz für Programme, die mit dem Desktop starten sollen.
+
+### 7.3 Wartung am Terminal
+
+Wegen der Neustart-Schleife öffnet sich das Terminal nach dem Beenden (5× oben links tippen) nach 3 Sekunden wieder. Für Wartung per SSH stoppen:
+
+```bash
+pkill -f start_terminal.sh; pkill -f terminal.terminal
+```
+
+Nach der Wartung `sudo reboot` oder das Skript wieder starten. Das Protokoll des Terminals steht in `~/tapgrid/daten/terminal.log`.
+
+### 7.4 LCD-Client: Terminal als Dienst
+
+```bash
+sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal-lcd
+journalctl -u tapgrid-terminal-lcd -f        # Meldungen live ansehen
+```
+
+Der Dienst startet nach einem Absturz von selbst neu und schreibt keine Protokolldateien auf die SD-Karte.
+
+### 7.5 Server: Spiegel-Dienst (nur mit 5.7)
+
+```bash
+sudo cp ~/tapgrid/systemd/tapgrid-spiegel.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-spiegel
+```
+
+Der Zustand steht in der Weboberfläche unter **Einstellungen → Spiegelung in externe Datenbank**: grün „Synchron“ mit Rückstand 0, rot mit Fehlermeldung, wenn das Ziel nicht erreichbar ist. Spiegelung abschalten: `python3 -m zeit.spiegel --aus` und den Dienst deaktivieren.
+
+### 7.6 Client: SD-Karte schreibschützen
+
+Wenn der Client fertig eingerichtet und getestet ist, das Overlay-Dateisystem einschalten. Danach schreibt der Pi nichts mehr auf die SD-Karte; alle Änderungen landen im Arbeitsspeicher und sind nach einem Neustart weg. Stromausfälle können die Karte dann nicht mehr beschädigen.
+
+```bash
+sudo raspi-config     # Performance Options → Overlay File System → Ja, Boot-Partition schreibgeschützt → Ja
+sudo reboot
+```
+
+Prüfen: `findmnt /` zeigt danach `overlay`. Der Offline-Puffer liegt ohnehin nur im Arbeitsspeicher (`/dev/shm`); Buchungen während eines Netzausfalls gehen also bei einem Stromausfall des Clients verloren.
+
+Änderungen später (Updates, neues Token, andere Serveradresse): Overlay im selben Menü ausschalten, neu starten, ändern, Overlay wieder einschalten, neu starten.
+
+## 8. Betrieb
+
+### 8.1 Automatische Datensicherung
+
+Nur auf dem Server. Zusätzlich zum Backup-Knopf in der Weboberfläche (und zur Spiegelung, falls eingerichtet) sichert ein nächtlicher Auftrag die Datenbank und hält 30 Tage vor:
+
+```bash
+mkdir -p ~/tapgrid/daten/backup
+crontab -e
+```
+
+Am Ende eintragen (eine Zeile):
+
+```bash
+15 2 * * * sqlite3 /home/pi/tapgrid/daten/tapgrid.db ".backup '/home/pi/tapgrid/daten/backup/z_$(date +\%F).db'" && find /home/pi/tapgrid/daten/backup -name 'z_*.db' -mtime +30 -delete
+```
+
+Diese Sicherung liegt auf derselben Karte wie die Daten. Mindestens einmal pro Woche eine Kopie außerhalb des Pi ablegen (Backup-Knopf, NAS oder USB-Stick).
+
+### 8.2 Updates
+
+Einmal im Monat außerhalb der Arbeitszeit:
+
+```bash
+sudo apt update && sudo apt full-upgrade -y && sudo reboot
+```
+
+Neue Versionen von tapGrid: Ordner `tapgrid` mit der neuen Version überschreiben, dabei `config.ini` und den Ordner `daten` behalten, dann `sudo systemctl restart tapgrid-web` und Neustart.
+
+### 8.3 Zugriff absichern
+
+Weboberfläche und Terminals sind per HTTPS verschlüsselt (5.5), die Clients prüfen das Zertifikat des Servers gegen die eigene CA. Den Port 443 trotzdem nie im Router ins Internet freigeben; für Zugriff von außen ein VPN verwenden (z. B. FRITZ!Box-VPN oder WireGuard). Ein verlorenes oder gestohlenes Terminal unter **Terminals** sofort sperren.
+
+SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung per Schlüssel statt Passwort.
+
+### 8.4 Ins Gehäuse einbauen
+
+![Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren)](bilder/e_gehaeuse_zuschnitt.png)
+
+1. Displayrahmen hinter die Front leimen, sodass die sichtbare Fläche des Displays mittig im Fenster sitzt; Display einlegen.
+2. RFID-Rahmen hinter das gravierte Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen und mit Heißkleber oder Klebepad fixieren.
+3. LEDs von innen in die Löcher der Front drücken (grün links bei „OK“, rot rechts bei „FEHLER“).
+4. Seiten, Deckel und Boden einstecken; Deckel und Boden haben die Lüftungslöcher.
+5. Netzteil- und ggf. Netzwerkkabel durch den Durchlass in der Rückwand führen, Rückwand über die Langlöcher an die Abstandsbolzen schrauben und aufstecken.
+6. Zwei Schrauben im Abstand von 80 mm waagerecht in die Wand setzen (Kopf ca. 3 mm vorstehen lassen), Gehäuse mit den Schlüssellöchern einhängen und nach unten ziehen.
+
+Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter Sonne und nicht über einem Heizkörper.
+
+**LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt mit Abstandsbolzen auf der Rückwand (Langlöcher), RFID-Rahmen und LEDs wie oben.
+
+### 8.5 Abnahme-Checkliste
+
+- [ ] Pi startet nach Stromunterbrechung ohne Eingriff, Terminal erscheint im Vollbild
+- [ ] Display geht auch nach 15 Minuten ohne Berührung nicht aus
+- [ ] Uhrzeit am Terminal stimmt (`timedatectl`: synchronized yes)
+- [ ] Karte durch das Holz lesbar: grün „KOMMEN“, zweites Vorhalten nach 60 s orange „GEHEN“
+- [ ] LEDs und Summer reagieren
+- [ ] Unbekannte Karte erscheint unter **Karten** in der Weboberfläche
+- [ ] Weboberfläche von einem Büro-PC erreichbar, Anmeldung als Admin klappt
+- [ ] Firma, Bundesland und Feiertage eingestellt, alle Mitarbeiter angelegt und Karten zugeordnet
+- [ ] Zweites Admin-Konto angelegt
+- [ ] Nächtliches Backup läuft (am Folgetag Datei in `daten/backup` prüfen), erste Kopie außerhalb des Pi abgelegt
+- [ ] Testbuchungen gelöscht bzw. Testmitarbeiter deaktiviert
+
+Zusätzlich bei Server und Clients:
+
+- [ ] Server läuft von der SSD (`findmnt /` zeigt `/dev/sda2`)
+- [ ] `sudo hwclock -r` liefert die richtige Zeit; nach Neustart ohne Netzwerkkabel stimmt die Uhr
+- [ ] Weboberfläche nur noch per `https://` erreichbar, `http://` leitet um; kein Zertifikatsfehler auf den Büro-PCs
+- [ ] Jeder Client erscheint unter **Terminals** als online
+- [ ] Netzwerkkabel am Client ziehen, Karte vorhalten: lila „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche
+- [ ] Clients: `findmnt /` zeigt `overlay`
+- [ ] Spiegelung (falls eingerichtet): Einstellungen zeigen „Synchron“, neue Buchung ist in der externen Datenbank sichtbar
+
+## 9. Fehlerbehebung
+
+### Terminal und Hardware
+
+| Problem | Prüfen / Lösung |
+| --- | --- |
+| Display bleibt schwarz | Zeilen in `config.txt` (4.1), DSI-Kabel richtig herum und verriegelt; beim Pi 5 DSI1 bzw. `,dsi0` |
+| Display zeigt Bild, Touch geht nicht | Displaymodell prüfen (4.3-DSI-TOUCH-A braucht eigenen Treiber); Neustart |
+| Display geht nach einigen Minuten aus | Bildschirmabschaltung aus (4.2), Neustart |
+| Terminal startet nicht automatisch | `~/tapgrid/daten/terminal.log` lesen; Autostart-Variante labwc probieren (7.2); Desktop-Autologin aktiv? |
+| „RFID-Leser Fehler“ am Terminal | `python3 -m zeit.rfid_mfrc522` ausführen (6.1); Terminal vorher stoppen (7.3), sonst ist der Leser belegt |
+| Karte wird durch das Holz nicht gelesen | RC522 direkt an der Front-Innenseite? Metall in der Nähe? Karte flach und mittig halten |
+| Summer/LEDs ohne Funktion | Polung der LEDs, BC547-Anschlüsse; in `terminal.log` nach „GPIO-Rückmeldung deaktiviert“ suchen |
+| Weboberfläche nicht erreichbar | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; IP-Adresse mit `hostname -I` prüfen; `.local`-Namen funktionieren nicht in jedem Netz, dann die IP verwenden |
+| Uhrzeit falsch | `timedatectl`; Internetzugang; Pi 4 ohne Internet: RTC-Modul (4.5) |
+| Admin-Passwort vergessen | per SSH: `python3 -c "import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\"update users set pw_hash=?,pw_aendern=1 where username='admin'\",(h('NeuesPasswort1'),));c.commit()"` im Ordner `~/tapgrid` |
+
+### Server, Clients und Netzwerk
+
+| Problem | Prüfen / Lösung |
+| --- | --- |
+| Client: „Server NICHT erreichbar – Zertifikat ungültig“ | `ca.crt` fehlt oder stammt von einer anderen CA; Serveradresse muss zum Zertifikat passen (Name oder IP aus 5.5) |
+| Client: „Terminal am Server nicht freigegeben“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |
+| Client puffert, obwohl der Server läuft | `curl`-Test aus 5.6; nginx läuft? (`systemctl status nginx`) |
+| Änderungen am Client weg nach Neustart | Overlay ist an (gewollt); zum Ändern ausschalten (7.6) |
+| LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
+| `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |
+| Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |
+| Browser zeigt „502 Bad Gateway“ | nginx läuft, die Anwendung nicht: `systemctl status tapgrid-web` |
+
+Nützliche Befehle:
+
+```bash
+hostname -I                               # IP-Adresse des Pi
+vcgencmd measure_temp                     # Temperatur (im Gehäuse unter 70 °C)
+vcgencmd get_throttled                    # 0x0 = Stromversorgung in Ordnung
+tail -f ~/tapgrid/daten/terminal.log
+```
+
+Quellen für die Display-Einrichtung: [Waveshare-Wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).
+
+## 10. Server in einer Linux-VM (VirtualBox)
+
+Der Server-Teil braucht keine Pi-Hardware und läuft genauso in einer Linux-VM, z. B. auf einem vorhandenen Windows- oder Linux-Rechner mit VirtualBox. Die Terminals bleiben Raspberry Pis. In der VM entfallen DS3231, Display und Kartenleser; sie kann kein eigenes Terminal sein.
+
+1. **VM anlegen**: Debian 12 oder 13 (64-bit) als ISO von debian.org, 1 CPU, 1–2 GB RAM, 16 GB Festplatte. Bei der Installation nur „SSH-Server“ und „Standard-Systemwerkzeuge“ auswählen, Benutzer `pi` anlegen (sonst die Pfade in den Dienstdateien anpassen).
+2. **Netzwerk**: in VirtualBox unter **Ändern → Netzwerk → Angeschlossen an: Netzwerkbrücke** wählen. Mit der Standardeinstellung „NAT“ erreichen die Terminals die VM nicht. Im Router eine feste Adresse für die VM vergeben.
+3. **Uhrzeit**: In VirtualBox die Gasterweiterungen installieren oder nur chrony verwenden. Die VM holt die Zeit aus dem Internet und gibt sie per chrony an die Terminals weiter (`chrony-server.conf` wie in 4.6, ohne den DS3231-Teil). Ohne Internet läuft die Uhr der VM mit der Uhr des Wirtsrechners weiter.
+4. **Software**: Abschnitte 5.1 `(Pakete „Server“)`, 5.2–5.5, 5.7 und 7.1, 7.5 wie beim Pi. Hostname in der VM mit `sudo hostnamectl set-hostname tapgrid` setzen; damit `tapgrid.local` im Netz funktioniert, `sudo apt install avahi-daemon`.
+5. **Firewall** (falls aktiv, z. B. `ufw`): Ports 80, 443 (HTTPS) und 123/UDP (Zeit für die Terminals) freigeben.
+6. **Sicherung**: zusätzlich zu 8.1 die VM regelmäßig exportieren oder Snapshots anlegen (VirtualBox: **Maschine → Sicherungspunkt erstellen**). Die VM muss dauerhaft laufen, solange gestempelt wird; im Wirtsrechner Energiesparmodus und automatische Neustarts für Updates entsprechend einstellen.
+
+Vorteil der VM: Datensicherung und Hardware-Ausfall sind über die vorhandene IT abgedeckt. Nachteil: Fällt der Wirtsrechner aus, puffern die Terminals nur im Arbeitsspeicher.

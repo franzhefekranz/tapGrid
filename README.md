@@ -2,6 +2,8 @@
 
 # tapGrid – Open Source RFID Time Tracking
 
+[![Anleitungen als PDF](https://github.com/franzhefekranz/tapGrid/actions/workflows/anleitungen-pdf.yml/badge.svg)](https://github.com/franzhefekranz/tapGrid/actions/workflows/anleitungen-pdf.yml)
+
 Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten → automatisch Kommen/Gehen) mit Weboberfläche für Mitarbeiter, Mitarbeiter mit Selbsterfassung, Personalabteilung (HR) und Administrator.
 
 **Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fällt das Netz kurz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.
@@ -33,6 +35,21 @@ tapgrid/
 ├── docs/                     Logo, Bilder für diese README
 ├── gehaeuse/                 Lasercut-Gehäuse (SVG + Generator)
 └── schaltplan/               Fritzing (.fzz) + Übersichtsschaltplan
+```
+
+## Anleitungen
+
+| Anleitung | Quelle (Markdown) | Für |
+| --- | --- | --- |
+| Bedienungsanleitung | [docs/anleitung/bedienungsanleitung.md](docs/anleitung/bedienungsanleitung.md) | Mitarbeiter, HR, Administrator |
+| Einrichtungsanleitung | [docs/anleitung/einrichtungsanleitung.md](docs/anleitung/einrichtungsanleitung.md) | IT: Server, Terminals, Hardware |
+
+Die PDFs baut der Workflow **Anleitungen als PDF** (GitHub Actions) bei jeder Änderung unter `docs/anleitung/`. Herunterladen: Reiter **Actions** → letzter Lauf → Artifact **tapGrid-Anleitungen**. Bei einem Versions-Tag (`git tag v2.0 && git push --tags`) hängen sie zusätzlich am Release.
+
+Lokal bauen (braucht `pandoc` und Chrome/Chromium):
+
+```bash
+python3 tools/anleitungen_pdf.py        # -> dist/anleitungen/*.pdf
 ```
 
 ## Hardware
@@ -114,7 +131,7 @@ Terminal im Vollbild beenden: 5× schnell in die linke obere Ecke tippen (oder S
 
 ## Server, Clients, HTTPS (Kurzfassung)
 
-Die vollständige Schritt-für-Schritt-Anleitung steht im Dokument „Einrichtung Raspberry Pi“.
+Die vollständige Schritt-für-Schritt-Anleitung steht in der [Einrichtungsanleitung](docs/anleitung/einrichtungsanleitung.md).
 
 Server:
 ```bash

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+#
+# Baut Bedienungs- und Einrichtungsanleitung aus docs/anleitung/*.md als PDF.
+#  - bei jeder Änderung an den Anleitungen: PDFs als Artifact „tapGrid-Anleitungen“
+#  - bei einem Tag v*: PDFs zusätzlich an das GitHub-Release hängen
+#  - manuell über „Run workflow“ im Reiter Actions
+name: Anleitungen als PDF
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/anleitung/**"
+      - "tools/anleitungen_pdf.py"
+      - ".github/workflows/anleitungen-pdf.yml"
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "docs/anleitung/**"
+      - "tools/anleitungen_pdf.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # nur für das Anhängen an Releases
+
+concurrency:
+  group: anleitungen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pdf:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # für „git describe“ (Version auf der Titelseite)
+
+      - name: pandoc und Schriften installieren
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends pandoc fonts-dejavu-core
+          pandoc --version | head -1
+          google-chrome --version
+
+      - name: PDFs bauen
+        env:
+          CHROME: google-chrome
+        run: python3 tools/anleitungen_pdf.py
+
+      - name: Als Artifact hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapGrid-Anleitungen
+          path: dist/anleitungen/*.pdf
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: An das Release hängen (nur bei Tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "tapGrid $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/anleitungen/*.pdf --clobber

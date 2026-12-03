@@ -1,0 +1,75 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+   Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+   Druck-Layout der Anleitungen (pandoc → HTML → Chrome → PDF) */
+
+@page {
+  size: A4;
+  margin: 18mm 17mm 20mm 17mm;
+  /* @bottom-left setzt tools/anleitungen_pdf.py mit dem Titel des Dokuments */
+  @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt "DejaVu Sans", Arial, sans-serif; color: #7a8694; }
+}
+@page :first {
+  @bottom-left { content: none; }
+  @bottom-right { content: none; }
+}
+
+:root { --blau: #1f6fb2; --dunkel: #1d2733; --grau: #5c6b7a; --linie: #d5dde6; }
+
+html { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: var(--dunkel); }
+body { margin: 0; }
+
+/* ---------- Titelseite ---------- */
+#titelseite { text-align: center; padding-top: 22mm; height: 235mm; position: relative; break-after: page; }
+#titelseite .titellogo { width: 92mm; margin-bottom: 12mm; }
+#titelseite .title { font-size: 25pt; margin: 0 0 4mm; color: var(--dunkel); }
+#titelseite .subtitle { font-size: 13pt; color: var(--grau); margin: 0 0 3mm; }
+#titelseite .date { font-size: 9.5pt; color: var(--grau); }
+#titelseite .hersteller { position: absolute; left: 0; right: 0; bottom: 0; color: var(--grau); font-size: 9pt; }
+#titelseite .firmenlogo { width: 42mm; margin: 1mm 0 4mm; }
+#titelseite .quelle { font-size: 8.5pt; }
+
+/* ---------- Inhaltsverzeichnis ---------- */
+nav#TOC { break-after: page; }
+nav#TOC::before { content: "Inhalt"; display: block; font-size: 16pt; font-weight: bold; color: var(--blau); margin-bottom: 4mm; }
+nav#TOC ul { list-style: none; padding-left: 0; margin: 0; }
+nav#TOC ul ul { padding-left: 6mm; }
+nav#TOC > ul > li { margin-top: 2mm; font-weight: bold; }
+nav#TOC > ul > li li { font-weight: normal; }
+nav#TOC a { color: var(--dunkel); text-decoration: none; }
+
+/* ---------- Text ---------- */
+h2 { font-size: 15pt; color: var(--blau); border-bottom: 1.5pt solid var(--blau); padding-bottom: 1mm; margin: 0 0 3mm; break-before: page; break-after: avoid; }
+h3 { font-size: 11.5pt; color: var(--dunkel); margin: 5mm 0 2mm; break-after: avoid; }
+h4 { font-size: 10.5pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+p { margin: 0 0 2.5mm; orphans: 3; widows: 3; }
+a { color: var(--blau); }
+ul, ol { margin: 0 0 2.5mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+li > p { margin-bottom: 1mm; }
+strong { color: #0f1720; }
+
+code { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; font-size: 8.8pt; background: #eef2f6; padding: 0 1mm; border-radius: 1mm; }
+pre { background: #f3f6f9; border: 0.6pt solid var(--linie); border-left: 2.5pt solid var(--blau); padding: 2mm 3mm; font-size: 8.3pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; break-inside: avoid; margin: 0 0 3mm; }
+pre code { background: none; padding: 0; font-size: inherit; }
+/* pandoc-Syntaxfarben dezent */
+code span.co { color: #6a7a8a; font-style: italic; }
+code span.kw, code span.cf { color: #1f6fb2; }
+code span.st { color: #2e7d32; }
+
+table { border-collapse: collapse; width: 100%; margin: 1mm 0 4mm; font-size: 9pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { background: #e6eef6; text-align: left; font-weight: bold; }
+th, td { border: 0.6pt solid var(--linie); padding: 1.3mm 2mm; vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f8fafc; }
+
+figure { margin: 2mm 0 5mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 150mm; border: 0.6pt solid var(--linie); }
+figcaption { font-size: 8.8pt; color: var(--grau); font-style: italic; margin-top: 1.5mm; }
+
+/* Checklisten */
+ul.task-list { list-style: none; padding-left: 2mm; }
+input[type=checkbox] { margin-right: 2mm; }
+
+/* Abschlussnotiz in Kursiv */
+body > p:last-child em { color: var(--grau); font-size: 8.8pt; }

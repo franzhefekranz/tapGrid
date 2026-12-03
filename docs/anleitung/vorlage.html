@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+     pandoc-Vorlage für die PDF-Anleitungen (tools/anleitungen_pdf.py) -->
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<title>$pagetitle$</title>
+$for(css)$
+<link rel="stylesheet" href="$css$">
+$endfor$
+$for(header-includes)$
+$header-includes$
+$endfor$
+</head>
+<body>
+<header id="titelseite">
+  <img class="titellogo" src="bilder/tapgrid_logo.png" alt="tapGrid – Open Source RFID Time Tracking">
+  <h1 class="title">$title$</h1>
+$if(subtitle)$
+  <p class="subtitle">$subtitle$</p>
+$endif$
+  <p class="date">$date$</p>
+  <div class="hersteller">
+    <p>Ein Projekt von Taxis Instruments</p>
+    <img class="firmenlogo" src="bilder/taxis_logo.png" alt="Taxis Instruments">
+    <p class="quelle">Quellcode und Dateien: <a href="https://github.com/franzhefekranz/tapGrid">github.com/franzhefekranz/tapGrid</a><br>
+    Lizenz: GNU GPL v3 oder später</p>
+  </div>
+</header>
+$if(toc)$
+<nav id="TOC" role="doc-toc">
+$table-of-contents$
+</nav>
+$endif$
+<main>
+$body$
+</main>
+</body>
+</html>
