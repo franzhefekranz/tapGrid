@@ -1,121 +1,109 @@
-OpenSCAD: OpenSCAD version 2021.01 
+OpenSCAD: OpenSCAD version 2026.11.14.snap --backend=manifold
 == tapgrid3d_lcd_gehaeuse_de.stl
-Geometries in cache: 74
-Geometry cache size in bytes: 1658176
-CGAL Polyhedrons in cache: 11
-CGAL cache size in bytes: 38985392
-Total rendering time: 0:00:11.327
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     8112
-   Halfedges:   24336
-   Edges:       12168
-   Halffacets:   8250
-   Facets:       4125
-   Volumes:         2
-
-real	0m16.572s
-user	0m11.486s
-sys	0m0.075s
-== tapgrid3d_lcd_gehaeuse_en.stl
-Geometries in cache: 74
-Geometry cache size in bytes: 1663264
-CGAL Polyhedrons in cache: 11
-CGAL cache size in bytes: 38983088
-Total rendering time: 0:00:11.485
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     8112
-   Halfedges:   24336
-   Edges:       12168
-   Halffacets:   8244
-   Facets:       4122
-   Volumes:         2
-
-real	0m11.752s
-user	0m11.635s
-sys	0m0.083s
-== tapgrid3d_lcd_deckel.stl
-Geometries in cache: 43
-Geometry cache size in bytes: 576816
-CGAL Polyhedrons in cache: 9
-CGAL cache size in bytes: 4799520
-Total rendering time: 0:00:01.137
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     1822
-   Halfedges:    5466
-   Edges:        2733
-   Halffacets:   1828
-   Facets:        914
-   Volumes:         2
-
-real	0m1.244s
-user	0m1.192s
-sys	0m0.021s
-Geometries in cache: 117
-Geometry cache size in bytes: 2234992
+Geometries in cache: 78
+Geometry cache size in bytes: 1332688
 CGAL Polyhedrons in cache: 22
-CGAL cache size in bytes: 59614944
-Total rendering time: 0:00:15.409
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     9934
-   Halfedges:   29802
-   Edges:       14901
-   Halffacets:  10078
-   Facets:       5039
-   Volumes:         3
-Geometries in cache: 74
-Geometry cache size in bytes: 1658176
-CGAL Polyhedrons in cache: 11
-CGAL cache size in bytes: 38985392
-Total rendering time: 0:00:11.201
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     8112
-   Halfedges:   24336
-   Edges:       12168
-   Halffacets:   8250
-   Facets:       4125
-   Volumes:         2
-Geometries in cache: 43
-Geometry cache size in bytes: 576816
-CGAL Polyhedrons in cache: 9
-CGAL cache size in bytes: 4799520
-Total rendering time: 0:00:01.166
-   Top level object is a 3D object:
-   Simple:        yes
-   Vertices:     1822
-   Halfedges:    5466
-   Edges:        2733
-   Halffacets:   1828
-   Facets:        914
-   Volumes:         2
+CGAL cache size in bytes: 9052000
+Total rendering time: 0:00:00.112
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      36
+   Vertices:     6528
+   Facets:      13196
+
+real	0m1.373s
+user	0m0.362s
+sys	0m0.185s
+== tapgrid3d_lcd_gehaeuse_en.stl
+Geometries in cache: 78
+Geometry cache size in bytes: 1333360
+CGAL Polyhedrons in cache: 22
+CGAL cache size in bytes: 9050750
+Total rendering time: 0:00:00.079
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      36
+   Vertices:     6527
+   Facets:      13194
+
+real	0m0.547s
+user	0m0.359s
+sys	0m0.152s
+== tapgrid3d_lcd_deckel.stl
+Geometries in cache: 34
+Geometry cache size in bytes: 386016
+CGAL Polyhedrons in cache: 27
+CGAL cache size in bytes: 2288000
+Total rendering time: 0:00:00.032
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      13
+   Vertices:     1680
+   Facets:       3408
+
+real	0m0.492s
+user	0m0.275s
+sys	0m0.136s
+Geometries in cache: 135
+Geometry cache size in bytes: 1927728
+CGAL Polyhedrons in cache: 50
+CGAL cache size in bytes: 15699000
+Total rendering time: 0:00:02.064
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      49
+   Vertices:     8548
+   Facets:      17288
+Geometries in cache: 78
+Geometry cache size in bytes: 1332688
+CGAL Polyhedrons in cache: 22
+CGAL cache size in bytes: 9052000
+Total rendering time: 0:00:00.177
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      36
+   Vertices:     6528
+   Facets:      13196
+Geometries in cache: 34
+Geometry cache size in bytes: 386016
+CGAL Polyhedrons in cache: 27
+CGAL cache size in bytes: 2288000
+Total rendering time: 0:00:00.124
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      13
+   Vertices:     1680
+   Facets:       3408
 bilder:
-total 372
-drwxr-xr-x 2 runner runner  4096 Dec  3 15:17 .
-drwxr-xr-x 5 runner runner  4096 Dec  3 15:17 ..
--rw-r--r-- 1 runner runner 69435 Dec  3 15:17 tapgrid3d_dsi_beide.png
--rw-r--r-- 1 runner runner 36503 Dec  3 15:17 tapgrid3d_dsi_deckel.png
--rw-r--r-- 1 runner runner 14071 Dec  3 15:17 tapgrid3d_dsi_gehaeuse.png
--rw-r--r-- 1 runner runner 65438 Dec  3 15:17 tapgrid3d_esp32_beide.png
--rw-r--r-- 1 runner runner 38798 Dec  3 15:17 tapgrid3d_esp32_deckel.png
--rw-r--r-- 1 runner runner 15715 Dec  3 15:17 tapgrid3d_esp32_gehaeuse.png
--rw-r--r-- 1 runner runner 68222 Dec  3 15:19 tapgrid3d_lcd_beide.png
--rw-r--r-- 1 runner runner 38018 Dec  3 15:19 tapgrid3d_lcd_deckel.png
--rw-r--r-- 1 runner runner 15671 Dec  3 15:19 tapgrid3d_lcd_gehaeuse.png
+total 488
+drwxr-xr-x 2 runner runner  4096 Dec  3 15:37 .
+drwxr-xr-x 5 runner runner  4096 Dec  3 15:37 ..
+-rw-r--r-- 1 runner runner 67035 Dec  3 15:37 tapgrid3d_c3_beide.png
+-rw-r--r-- 1 runner runner 38349 Dec  3 15:37 tapgrid3d_c3_deckel.png
+-rw-r--r-- 1 runner runner 15715 Dec  3 15:37 tapgrid3d_c3_gehaeuse.png
+-rw-r--r-- 1 runner runner 69435 Dec  3 15:37 tapgrid3d_dsi_beide.png
+-rw-r--r-- 1 runner runner 36503 Dec  3 15:37 tapgrid3d_dsi_deckel.png
+-rw-r--r-- 1 runner runner 14071 Dec  3 15:37 tapgrid3d_dsi_gehaeuse.png
+-rw-r--r-- 1 runner runner 65438 Dec  3 15:37 tapgrid3d_esp32_beide.png
+-rw-r--r-- 1 runner runner 38798 Dec  3 15:37 tapgrid3d_esp32_deckel.png
+-rw-r--r-- 1 runner runner 15715 Dec  3 15:37 tapgrid3d_esp32_gehaeuse.png
+-rw-r--r-- 1 runner runner 59935 Dec  3 15:43 tapgrid3d_lcd_beide.png
+-rw-r--r-- 1 runner runner 37347 Dec  3 15:43 tapgrid3d_lcd_deckel.png
+-rw-r--r-- 1 runner runner 15671 Dec  3 15:43 tapgrid3d_lcd_gehaeuse.png
 
 stl:
-total 21776
-drwxr-xr-x 2 runner runner    4096 Dec  3 15:17 .
-drwxr-xr-x 5 runner runner    4096 Dec  3 15:17 ..
--rw-r--r-- 1 runner runner  781670 Dec  3 15:17 tapgrid3d_dsi_deckel.stl
--rw-r--r-- 1 runner runner 4156777 Dec  3 15:17 tapgrid3d_dsi_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 4158962 Dec  3 15:17 tapgrid3d_dsi_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  689057 Dec  3 15:17 tapgrid3d_esp32_deckel.stl
--rw-r--r-- 1 runner runner 3395648 Dec  3 15:17 tapgrid3d_esp32_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3397494 Dec  3 15:17 tapgrid3d_esp32_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  557895 Dec  3 15:19 tapgrid3d_lcd_deckel.stl
--rw-r--r-- 1 runner runner 2566366 Dec  3 15:18 tapgrid3d_lcd_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 2567508 Dec  3 15:19 tapgrid3d_lcd_gehaeuse_en.stl
+total 27812
+drwxr-xr-x 2 runner runner    4096 Dec  3 15:37 .
+drwxr-xr-x 5 runner runner    4096 Dec  3 15:37 ..
+-rw-r--r-- 1 runner runner  494113 Dec  3 15:37 tapgrid3d_c3_deckel.stl
+-rw-r--r-- 1 runner runner 2307730 Dec  3 15:37 tapgrid3d_c3_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 2308872 Dec  3 15:37 tapgrid3d_c3_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  781670 Dec  3 15:37 tapgrid3d_dsi_deckel.stl
+-rw-r--r-- 1 runner runner 4156777 Dec  3 15:37 tapgrid3d_dsi_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 4158962 Dec  3 15:37 tapgrid3d_dsi_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  689057 Dec  3 15:37 tapgrid3d_esp32_deckel.stl
+-rw-r--r-- 1 runner runner 3395648 Dec  3 15:37 tapgrid3d_esp32_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3397494 Dec  3 15:37 tapgrid3d_esp32_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  715261 Dec  3 15:43 tapgrid3d_lcd_deckel.stl
+-rw-r--r-- 1 runner runner 3019325 Dec  3 15:43 tapgrid3d_lcd_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3021171 Dec  3 15:43 tapgrid3d_lcd_gehaeuse_en.stl
