@@ -66,8 +66,8 @@ LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 ROT, BLAU = "#ff0000", "#0000ff"
 HELLBLAU = "#00aaff"   # zweiter Gravurton (geringere Leistung) für den hellen Teil des Herstellerlogos
 
-# Herstellerlogo Taxis Instruments (Vektor aus logo_vektorisieren.py), dezent kleiner als „tapGrid“
-LOGO_DATEI = Path(__file__).resolve().parent / "taxis_logo.svg"
+# Herstellerlogo Taxis Instruments (Original-Vektor), dezent kleiner als „tapGrid“
+LOGO_DATEI = Path(__file__).resolve().parent.parent / "docs" / "taxis_instruments_logo.svg"
 LOGO_BREITE = 13.0     # mm
 
 
@@ -194,19 +194,27 @@ def schluessel_path(cx, cy, off):
 
 
 def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
-    """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm)."""
+    """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm).
+
+    Das Logo hat zwei Flächen: „hell“ (Schriftzug INSTRUMENTS und das i, liegt unter dem ganzen Logo)
+    und „dunkel“ (T und AXIS). Hellblau zuerst mit wenig Leistung gravieren, blau danach.
+    """
     if not LOGO_DATEI.exists():
         return ""
     svg = LOGO_DATEI.read_text(encoding="utf-8")
-    vb = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
-    s = breite / vb[2]
+    x0, y0, w, _h = (float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+    tx = ty = 0.0
+    m = re.search(r'<g[^>]*transform="translate\(([-\d.]+)[ ,]+([-\d.]+)\)"', svg)
+    if m:
+        tx, ty = float(m.group(1)), float(m.group(2))
+    s = breite / w
     teile = []
-    for teil, farbe in (("dunkel", BLAU), ("hell", HELLBLAU)):
+    for teil, farbe in (("hell", HELLBLAU), ("dunkel", BLAU)):
         m = re.search(rf'id="{teil}"[^>]* d="([^"]+)"', svg)
         if m:
-            teile.append(f'<path fill-rule="evenodd" fill="{farbe}" stroke="none" d="{m.group(1)}"/>')
-    return (f'<g transform="translate({x_rechts - breite:.3f},{y_oben:.3f}) scale({s:.5f})">'
-            + "".join(teile) + "</g>")
+            teile.append(f'<path fill="{farbe}" stroke="none" d="{m.group(1)}"/>')
+    return (f'<g transform="translate({x_rechts - breite:.3f},{y_oben:.3f}) scale({s:.6f}) '
+            f'translate({tx - x0:.3f},{ty - y0:.3f})">' + "".join(teile) + "</g>")
 
 
 # ------------------------------------------------------------------ Gehäuse aufbauen
