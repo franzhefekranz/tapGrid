@@ -593,3 +593,6 @@ aufbau.ntp;bild;;Beschriftung Schaltplan/Aufbau-Bild;Internet-Zeit (NTP);Interne
 aufbau.ntp_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;optional, sonst DS3231;optional, otherwise DS3231
 aufbau.echtzeit;bild;18;Beschriftung Schaltplan/Aufbau-Bild;Echtzeit (~1 s);real time (~1 s)
 aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhrzeit per NTP vom Server (chrony). Fällt das Netz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.;The clients get their time from the server via NTP (chrony). If the network fails, they buffer entries in RAM and submit them later.
+gehaeuse.karte;gehaeuse;24;Gravur auf der Gehäusefront (Großbuchstaben);KARTE HIER VORHALTEN;HOLD CARD HERE
+gehaeuse.ok;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);OK;OK
+gehaeuse.fehler;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);FEHLER;ERROR

@@ -24,7 +24,11 @@ Ausgabe: SVG in mm; rot = schneiden, blau = gravieren; Logo in seinen Originalfa
 import argparse
 import math
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from zeit import i18n   # noqa: E402
 
 # ------------------------------------------------------------------ Parameter (mm)
 T = 2.0                    # Materialstärke
@@ -45,7 +49,8 @@ RFID_RAHMEN_RAND = 5.0
 RFID_OBEN = 89.0                  # Oberkante RC522 ab Außenkante oben
 
 LED_D = 5.0                       # LED-Loch (5-mm-LED, Presssitz)
-LED_ABSTAND = 34.0
+LED_ABSTAND = 46.0                # Platz für das tapGrid-Logo zwischen den LEDs
+TAPGRID_LOGO_H = 6.5              # Höhe des gravierten tapGrid-Logos
 LED_VON_UNTEN = 11.0
 
 PI_LOCH_X, PI_LOCH_Y = 58.0, 49.0  # Lochbild Raspberry Pi 4
@@ -218,6 +223,73 @@ def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
             f'translate({tx - x0:.3f},{ty - y0:.3f})">' + "".join(teile) + "</g>")
 
 
+# tapGrid-Logo als reine Flächen (Laser füllt geschlossene Konturen): Bildmarke + Schriftzug
+def _schriftzug_pfad(text, groesse):
+    """Text als SVG-Pfad (DejaVu Sans Bold), Grundlinie y=0, Breite in mm."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+    for ordner in ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF"):
+        datei = Path(ordner) / "DejaVuSans-Bold.ttf"
+        if datei.exists():
+            break
+    else:
+        return None, 0.0
+    font = TTFont(str(datei))
+    gs, cmap = font.getGlyphSet(), font.getBestCmap()
+    s = groesse / font["head"].unitsPerEm
+    pen, x = SVGPathPen(gs), 0.0
+    for ch in text:
+        name = cmap[ord(ch)]
+        gs[name].draw(TransformPen(pen, (s, 0, 0, -s, x, 0)))
+        x += gs[name].width * s
+    return pen.getCommands(), x
+
+
+def tapgrid_logo_gravur(cx, cy, hoehe=TAPGRID_LOGO_H, farbe=BLAU):
+    """tapGrid-Logo (Punktraster, Haken, Funkwellen + Schriftzug), mittig um (cx, cy), Höhe in mm.
+
+    Wie im Original sind die Punkte heller: Ebene LOGO_GRAU (wenig Leistung), alles andere in `farbe`.
+    """
+    s = hoehe / 92.0                       # Bildmarke: Inhalt 6…98 in y (Koordinaten aus tapgrid_mark.svg)
+    punkte = "".join(f'<circle cx="{x}" cy="{y}" r="8"/>' for x, y in (
+        (14, 38), (40, 38), (14, 64), (40, 64), (66, 64), (14, 90), (40, 90), (66, 90)))
+    teile = []
+    for (x1, y1), (x2, y2) in (((30, 52), (42, 63)), ((42, 63), (68, 37))):   # Haken, 7 breit, eckige Enden
+        dx, dy = x2 - x1, y2 - y1
+        n = math.hypot(dx, dy)
+        ux, uy = dx / n * 3.5, dy / n * 3.5
+        px, py = -uy, ux
+        pkt = [(x1 - ux + px, y1 - uy + py), (x2 + ux + px, y2 + uy + py),
+               (x2 + ux - px, y2 + uy - py), (x1 - ux - px, y1 - uy - py)]
+        teile.append('<path d="M' + " L".join(f"{a:.2f},{b:.2f}" for a, b in pkt) + ' Z"/>')
+    for r in (16, 29, 42):                 # Funkwellen: Viertelkreisringe um (72, 52)
+        ra, ri = r + 3.5, r - 3.5
+        teile.append(f'<path d="M72,{52 - ra} A{ra},{ra} 0 0 1 {72 + ra},52 L{72 + ri},52 '
+                     f'A{ri},{ri} 0 0 0 72,{52 - ri} Z"/>')
+    marke_w = 112 * s
+    pfad, text_w = _schriftzug_pfad("tapGrid", hoehe * 0.85)
+    luecke = hoehe * 0.25
+    gesamt = marke_w + (luecke + text_w if pfad else 0)
+    x0 = cx - gesamt / 2
+    marke = f'transform="translate({x0 - 6 * s:.3f},{cy - hoehe / 2 - 6 * s:.3f}) scale({s:.5f})"'
+    o = [f'<g fill="{farbe}" stroke="none">',
+         f'<g {marke} fill="{LOGO_GRAU}">{punkte}</g>',
+         f'<g {marke}>{"".join(teile)}</g>']
+    if pfad:   # Grundlinie so, dass Kleinbuchstaben unten mit der Bildmarke abschließen
+        o.append(f'<path transform="translate({x0 + marke_w + luecke:.3f},{cy + hoehe / 2 - hoehe * 0.05:.3f})" d="{pfad}"/>')
+    o.append("</g>")
+    return "".join(o)
+
+
+# Gravurtexte in der gewählten Sprache (i18n/texte.csv, Schlüssel gehaeuse.*)
+SPRACHE = {"code": "de"}
+
+
+def T_(schluessel):
+    return i18n.t(schluessel, SPRACHE["code"])
+
+
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
     lcd = variante == "lcd"
@@ -264,14 +336,13 @@ def bauen(variante="dsi"):
         x0, y0 = rf_cx + 14 + r * math.cos(a0), rf_cy + r * math.sin(a0)
         x1, y1 = rf_cx + 14 + r * math.cos(a1), rf_cy + r * math.sin(a1)
         g.append(f'<path d="M{x0:.2f},{y0:.2f} A{r},{r} 0 0 1 {x1:.2f},{y1:.2f}" fill="none" stroke-width="1.2"/>')
-    g.append(f'<text x="{rf_cx:.2f}" y="{rf_cy + 26:.2f}" font-family="DejaVu Sans, Arial" font-size="4.2" '
-             f'text-anchor="middle" fill="{BLAU}" stroke="none">KARTE HIER VORHALTEN</text>')
-    g.append(f'<text x="{W / 2:.2f}" y="{H - LED_VON_UNTEN + 1.4:.2f}" font-size="4" font-weight="bold" '
-             f'font-family="DejaVu Sans, Arial" text-anchor="middle" fill="{BLAU}" stroke="none">tapGrid</text>')
+    g.append(f'<text x="{rf_cx:.2f}" y="{rf_cy + 20:.2f}" font-family="DejaVu Sans, Arial" font-size="4.2" '
+             f'text-anchor="middle" fill="{BLAU}" stroke="none">{T_("gehaeuse.karte")}</text>')
+    g.append(tapgrid_logo_gravur(W / 2, H - LED_VON_UNTEN))
     g.append(f'<text x="{W / 2 - LED_ABSTAND / 2 - 5:.2f}" y="{H - LED_VON_UNTEN + 1.3:.2f}" font-size="3.2" '
-             f'font-family="DejaVu Sans, Arial" text-anchor="end" fill="{BLAU}" stroke="none">OK</text>')
+             f'font-family="DejaVu Sans, Arial" text-anchor="end" fill="{BLAU}" stroke="none">{T_("gehaeuse.ok")}</text>')
     g.append(f'<text x="{W / 2 + LED_ABSTAND / 2 + 5:.2f}" y="{H - LED_VON_UNTEN + 1.3:.2f}" font-size="3.2" '
-             f'font-family="DejaVu Sans, Arial" fill="{BLAU}" stroke="none">FEHLER</text>')
+             f'font-family="DejaVu Sans, Arial" fill="{BLAU}" stroke="none">{T_("gehaeuse.fehler")}</text>')
 
     # Herstellerlogo klein oben rechts (DSI: über dem Displayfenster, LCD: oben neben dem Display)
     if lcd:
@@ -383,10 +454,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
     ap.add_argument("--variante", choices=["dsi", "lcd"], default="dsi")
+    ap.add_argument("--sprache", default="de", help="Sprache der Gravurtexte (de, en, …)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    SPRACHE["code"] = i18n.gueltig(a.sprache) or "de"
     teile, info = bauen(a.variante)
-    basis = "gehaeuse_tapgrid" + ("_lcd" if a.variante == "lcd" else "")
+    basis = "gehaeuse_tapgrid" + ("_lcd" if a.variante == "lcd" else "") + \
+        ("" if SPRACHE["code"] == "de" else "_" + SPRACHE["code"])
     name = a.out or (basis + ".svg" if not a.offset else f"{basis}_versatz{a.offset}.svg")
     with open(name, "w", encoding="utf-8") as f:
         f.write(svg(teile, a.offset))
