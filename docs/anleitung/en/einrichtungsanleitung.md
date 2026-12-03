@@ -318,27 +318,29 @@ polkit.addRule(function(action, subject) {
 
 *e) Connect:* on the PC with Remote Desktop Connection (Windows: `mstsc`, Linux: Remmina, macOS: Windows App) to `tapgrid` (port 3389), session **Xorg**, user name and password of the Pi. Logging out via the XFCE menu ends the session; just closing the window leaves it running.
 
+The resolution is set by the PC, not the Pi. Windows: before connecting, click **Show Options → Display** and choose the size, and save it as an `.rdp` file with **Save As**; there you can also enter values such as `desktopwidth:i:1600`, `desktopheight:i:900` and `smart sizing:i:1` (picture adapts to the window size). Remmina: **Resolution** in the profile, or **Dynamic resolution update** in the session. A new resolution only applies after logging out via the XFCE menu and connecting again. If the text is too small: increase **Settings → Appearance → Fonts → DPI**, e.g. to 120.
+
 If the window stays black after logging in or closes immediately: check `~/.xsession` and look at the messages (`cat ~/.xsession-errors`, `sudo journalctl -u xrdp-sesman`). Open port 3389 only within the company network, never to the internet.
 
 ## 5. Installing the software
 
 ### 5.1 Packages
 
-All required libraries come from the Raspberry Pi OS package sources; `pip` is not needed:
+All required libraries come from the Raspberry Pi OS package sources; `pip` is not needed. Raspberry Pi OS Lite lacks some tools used in this guide (git, unzip, i2cdetect, hwclock); the first line installs them.
 
 ```bash
+# All Pis with Raspberry Pi OS Lite (server and clients)
+sudo apt install -y git unzip i2c-tools util-linux-extra chrony
 # Server (Pi or VM)
-sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress \
-                    nginx chrony sqlite3 unzip
-# Server additionally, if it is a terminal with touch display itself
-sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus
-# … or with LCD 1602 (Lite, without desktop)
-sudo apt install -y python3-spidev python3-gpiozero python3-smbus
-# Client with touch display
-sudo apt install -y python3-pyqt6 python3-spidev python3-gpiozero python3-smbus chrony unzip
-# Client with LCD 1602 (Lite)
-sudo apt install -y python3-spidev python3-gpiozero python3-smbus chrony unzip
+sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress nginx sqlite3
+# Terminal with touch display (server or client): Qt draws directly to the display without a desktop
+sudo apt install -y python3-pyqt6 libgbm1 libdrm2 libegl1 \
+                    python3-spidev python3-gpiozero python3-lgpio python3-smbus
+# Terminal with LCD 1602 (server or client)
+sudo apt install -y python3-spidev python3-gpiozero python3-lgpio python3-smbus
 ```
+
+In the VM (Debian/Ubuntu) only the server line and `git unzip chrony`; the other packages are for the hardware on the Pi.
 
 ### 5.2 Copying the project to the Pi
 
@@ -485,7 +487,7 @@ Expected: `RC522 Version: 0x92 – Karte vorhalten`. Original chips report 0x91 
 
 | Output | Cause |
 | --- | --- |
-| `RC522 antwortet nicht (VersionReg=0x00)` or `0xFF` | wiring (usually MISO/MOSI swapped or 3.3 V missing) |
+| `RC522 antwortet nicht (VersionReg=0x00)` or `0xFF` | Stop the terminal service first (`sudo systemctl stop tapgrid-terminal tapgrid-terminal-lcd`); check the wiring by the labels (usually MISO/MOSI swapped, SDA not on pin 24 or 3.3 V missing); is the pin header soldered to the RC522? Connect RST to 3.3 V as a test. SPI loopback test: bridge MISO (pin 21) and MOSI (pin 19) on the Pi, `python3 -c "import spidev; s = spidev.SpiDev(); s.open(0, 0); print(s.xfer2([0x12, 0x34]))"` must show `[18, 52]` – then the Pi is fine and the module is probably defective |
 | `No such file or directory: /dev/spidev0.0` | SPI not enabled (4.2) or no restart |
 | Version ok, but no UID | the card is not a 13.56 MHz type (e.g. 125 kHz card) or too far away |
 
@@ -524,6 +526,14 @@ Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanen
 ## 7. Setting up autostart
 
 After this step both start automatically every time the Pi is switched on, without a desktop: the web interface and the terminal, each as a system service (touch display 7.2, LCD 7.4).
+
+If your user is not called `pi`: after copying the service files (in this chapter and in 7.6), switch the copies to your name. The files in the project folder stay unchanged so that `git pull` runs cleanly later.
+
+```bash
+sudo sed -i "s/^User=pi$/User=$USER/; s#/home/pi#$HOME#g; s/chown pi:pi/chown $USER:$USER/" /etc/systemd/system/tapgrid-*.service
+grep -n "User=\|/home/" /etc/systemd/system/tapgrid-*.service      # check
+sudo systemctl daemon-reload
+```
 
 ### 7.1 Web interface as a service
 
@@ -660,7 +670,7 @@ Once a month outside working hours:
 sudo apt update && sudo apt full-upgrade -y && sudo reboot
 ```
 
-New versions of tapGrid: overwrite the `tapgrid` folder with the new version, keeping `config.ini` and the `daten` folder, then `sudo systemctl restart tapgrid-web` and restart.
+New versions of tapGrid: `cd ~/tapgrid && git pull` (`config.ini` and the `daten` folder are kept), copy changed service files to `/etc/systemd/system/` again and run `sudo systemctl daemon-reload`, then restart. Without git: overwrite the `tapgrid` folder with the new version, keeping `config.ini` and `daten`.
 
 ### 8.3 Securing access
 
