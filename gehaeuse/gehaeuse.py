@@ -54,6 +54,9 @@ TAPGRID_LOGO_H = 14.0             # Höhe des gravierten tapGrid-Logos (Bildmark
 LED_VON_UNTEN = 11.0
 
 PI_LOCH_X, PI_LOCH_Y = 58.0, 49.0  # Lochbild Raspberry Pi 4
+# Platine 85 × 56 mm, Löcher 3,5 mm vom Rand auf der SD-Karten-Seite: Die Platinenmitte liegt 10 mm neben
+# der Mitte des Lochbilds, zur USB-/Netzwerk-Seite hin
+PI_PLATINE_VERSATZ = 85.0 / 2 - (3.5 + PI_LOCH_X / 2)
 PI_DX, PI_DY = 0.0, 0.0            # Versatz Pi-Mitte zur Displaymitte (von hinten gesehen)
 LANGLOCH = 6.0                      # Langlöcher für Toleranz
 M25 = 2.8
@@ -387,7 +390,10 @@ def bauen(variante="dsi"):
         ecx, ecy = W / 2, rfid_oben + RC522_H / 2 + 6
         rueck.gravur_hinten = [(ecx, ecy + ESP_LEISTE / 2, eb + 2 * ESP_LEISTE, el + ESP_LEISTE)]
     else:
-        pcx, pcy = (W / 2, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
+        # LCD: Pi quer auf der Rückwand, Bauteilseite nach vorne, GPIO-Leiste oben, USB-C unten,
+        # USB-/Netzwerkbuchsen von vorne gesehen rechts. Das Lochbild wird so verschoben, dass die
+        # Platine mittig sitzt (Rückwand von hinten gesehen: Buchsen links -> Lochbild nach rechts).
+        pcx, pcy = (W / 2 + PI_PLATINE_VERSATZ, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
         for sx in (-1, 1):
             for sy in (-1, 1):
                 rueck.langloch(pcx + sx * PI_LOCH_X / 2, pcy + sy * PI_LOCH_Y / 2, LANGLOCH, M25)

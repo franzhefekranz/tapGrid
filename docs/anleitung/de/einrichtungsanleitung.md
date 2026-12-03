@@ -676,7 +676,7 @@ SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung p
 
 Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter Sonne und nicht über einem Heizkörper.
 
-**LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt mit Abstandsbolzen auf der Rückwand (Langlöcher), RFID-Rahmen und LEDs wie oben.
+**LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt quer mit Abstandsbolzen auf der Rückwand (Langlöcher): Bauteilseite nach vorne, GPIO-Leiste oben, USB-C-Buchse unten zur Kabelöffnung, USB- und Netzwerkbuchsen von vorne gesehen rechts. Die Langlöcher sind so versetzt, dass die Platine dann mittig im Gehäuse sitzt. RFID-Rahmen und LEDs wie oben.
 
 **3 mm Sperrholz statt 2 mm:** die Dateien mit der Endung `_3mm` nehmen (z. B. `gehaeuse_tapgrid_lcd_3mm.svg`, erzeugt mit `python3 gehaeuse.py --variante lcd --material 3`). Die Innenmaße bleiben gleich, das Gehäuse wird außen in jeder Richtung 2 mm größer; Zinken, Ausschnitte und Gravur passen sich an. Der RC522 liest durch 3 mm Holz genauso zuverlässig; er muss nur direkt an der Innenseite der Front anliegen. Die Schrauben des LCD-Moduls brauchen 1 mm mehr Länge.
 

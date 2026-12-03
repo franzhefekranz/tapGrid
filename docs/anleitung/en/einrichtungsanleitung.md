@@ -679,7 +679,7 @@ Protect SSH access: a secure password for `pi`, and if possible key-based login 
 
 Mounting height: card symbol about 110–130 cm above the floor, not in direct sunlight and not above a radiator.
 
-**LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi sits on the back panel with standoffs (slots); RFID frame and LEDs as above.
+**LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi is mounted horizontally on the back panel with standoffs (slots): component side facing forward, GPIO header at the top, USB-C socket at the bottom towards the cable opening, USB and network sockets on the right as seen from the front. The slots are offset so that the board then sits centred in the enclosure. RFID frame and LEDs as above.
 
 **3 mm plywood instead of 2 mm:** use the files ending in `_3mm` (e.g. `gehaeuse_tapgrid_lcd_3mm.svg`, generated with `python3 gehaeuse.py --variante lcd --material 3`). The inner dimensions stay the same, the enclosure becomes 2 mm larger on the outside in every direction; finger joints, cut-outs and engraving adapt. The RC522 reads through 3 mm of wood just as reliably; it only has to sit directly against the inside of the front. The screws of the LCD module need to be 1 mm longer.
 
