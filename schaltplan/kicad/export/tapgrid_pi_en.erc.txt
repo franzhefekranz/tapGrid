@@ -1,9 +1,6 @@
-ERC report (2026-12-03T23:09:36+0000, Encoding UTF8)
+ERC report (2026-12-03T23:12:42+0000, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
-[pin_not_connected]: Pin not connected
-    ; error
-    @(248.92 mm, 73.66 mm): Symbol Q1 Pin 2 [C, Passive, Line]
 
- ** ERC messages: 1  Errors 1  Warnings 0
+ ** ERC messages: 0  Errors 0  Warnings 0
