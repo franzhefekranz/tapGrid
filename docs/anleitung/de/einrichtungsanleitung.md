@@ -87,6 +87,8 @@ Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physis
 
 ![Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`)](../bilder/de/e_schaltplan.png)
 
+Denselben Schaltplan gibt es als KiCad-Projekt und PDF, siehe Kapitel 13.
+
 ### 3.1 Display
 
 1. Flachbandkabel in den DSI-Anschluss des Pi stecken: Verriegelung hochziehen, Kabel bis zum Anschlag einschieben (Kontakte zur Platine), Verriegelung herunterdrücken. Beim Pi 5 den Anschluss DSI1 verwenden und das mitgelieferte 22-polige Kabel.
@@ -936,3 +938,16 @@ GPIO8 und GPIO9 sind Boot-Pins und müssen beim Start auf high liegen; die Pull-
 
 **Gehäuse:** `gehaeuse_tapgrid_c3.svg` (Laser) bzw. `gehaeuse/3d/stl/tapgrid3d_c3_*.stl` (3D-Druck) – wie die ESP32-Variante, nur mit kleinerer Halterung für das Board, USB-C nach unten.
 
+## 13. Schaltpläne (KiCad)
+
+Alle Schaltungen gibt es zusätzlich als KiCad-Projekt (KiCad 8 oder 9) im Ordner `schaltplan/kicad/`, mit eigener Bauteilbibliothek `tapgrid.kicad_sym`. Verbunden wird über Netzlabels: gleiche Namen sind miteinander verbunden. Die Pinbelegung ist dieselbe wie in Kapitel 3 und 12; die elektrische Regelprüfung (ERC) meldet keine Fehler.
+
+- **Ansehen und drucken:** `schaltplan/kicad/export/tapGrid_Schaltplaene_de.pdf` enthält alle drei Pläne (englisch: `tapGrid_schematics_en.pdf`), dazu je Plan eine SVG-Datei.
+- **Bearbeiten:** `tapgrid_pi.kicad_pro`, `tapgrid_esp32.kicad_pro` oder `tapgrid_esp32c3.kicad_pro` in KiCad öffnen.
+- **Neu erzeugen:** Die Pläne entstehen aus `python3 schaltplan/kicad/kicad_erzeugen.py`; nach dem Push prüft der Workflow „KiCad-Schaltpläne“ sie mit KiCad und exportiert PDF und SVG neu.
+
+![Bild 5: Raspberry Pi (Terminal oder Server) mit RC522, LEDs, Summer, LCD 1602 und DS3231](../bilder/de/e_kicad_pi.png)
+
+![Bild 6: ESP32-Terminal mit Pegelwandler und LCD 1602](../bilder/de/e_kicad_esp32.png)
+
+![Bild 7: Terminal mit ESP32-C3 Super Mini](../bilder/de/e_kicad_esp32c3.png)

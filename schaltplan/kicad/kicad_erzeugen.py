@@ -344,7 +344,7 @@ def leds_und_summer(p, x0, y0, netze):
     r = p.setzen("R", xs, y0, T["1k"])
     q_ = p.setzen("NPN", xs + 7.62, y0 + 15.24, "BC547 / S8050")
     bz = p.setzen("Summer", xs + 10.16, y0 - 2.54, T["summer"])
-    d = p.setzen("D", xs + 25.4, y0 - 1.27, T["diode"])
+    d = p.setzen("D", xs + 27.94, y0 - 1.27, T["diode"])
     p.label(r, "1", netze[2])
     # R -> Basis
     rb, qb = p.pin(r, "2"), p.pin(q_, "1")

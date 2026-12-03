@@ -428,7 +428,24 @@ def diagramme(sprache, ziel: Path):
         subprocess.run(["rsvg-convert", "-w", str(breite), "-b", "white", "-o", str(ziel / f"{name}.png"), str(svg)],
                        check=True)
         svg.unlink()
-    print("  ", ziel, "e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*")
+    kicad_bilder(sprache, ziel)
+    print("  ", ziel, "e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
+
+
+def kicad_bilder(sprache, ziel: Path):
+    """KiCad-Schaltpläne (SVG-Export des Workflows „KiCad-Schaltpläne“) als PNG, Rand weggeschnitten."""
+    from PIL import Image, ImageOps
+    export = WURZEL / "schaltplan" / "kicad" / "export"
+    for name in ("tapgrid_pi", "tapgrid_esp32", "tapgrid_esp32c3"):
+        svg = export / (name + ("" if sprache == "de" else "_" + sprache) + ".svg")
+        if not svg.exists():
+            continue
+        png = ziel / f"e_kicad_{name.split('_', 1)[1]}.png"
+        subprocess.run(["rsvg-convert", "-w", "2600", "-b", "white", "-o", str(png), str(svg)], check=True)
+        bild = Image.open(png).convert("RGB")
+        maske = ImageOps.invert(bild.convert("L").point(lambda v: 255 if v > 235 else 0))
+        x0, y0, x1, y1 = maske.getbbox()
+        bild.crop((max(x0 - 30, 0), max(y0 - 30, 0), x1 + 30, y1 + 30)).save(png, optimize=True)
 
 
 def main():
