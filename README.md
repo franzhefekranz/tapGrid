@@ -198,6 +198,9 @@ Nimm die erste Datei, wenn deine Lasersoftware die Kerf-Kompensation macht; sons
 
 Teile: Front (Displayfenster, Kartensymbol, 2 LED-Löcher), Rückwand (2 Schlüssellöcher für Wandmontage, Langlöcher für M2,5-Abstandsbolzen zum Pi, Kabeldurchlass für USB-C, Lüftung), Deckel + Boden (Lüftungslöcher), 2 Seiten, Displayrahmen und RFID-Rahmen.
 
+**3D-Druck:** `gehaeuse/3d/` – Gehäuse aus einem Stück (Front nach unten drucken) und Deckel mit vier Rastzungen, die in Fenster der Seitenwände einschnappen; gleiche Maße, Ausschnitte und Gravur (0,6 mm vertieft) wie die Laserfassung, je Variante `dsi`, `lcd`, `esp32` und Sprache. STL in `gehaeuse/3d/stl/`, OpenSCAD-Quellen `gehaeuse/3d/*.scad`, erzeugt mit `python3 gehaeuse/gehaeuse3d.py`. PETG empfohlen.
+
+
 Aufbau:
 1. Display in den Displayrahmen legen, Rahmen so hinter die Front leimen, dass die aktive Fläche im Fenster sitzt.
 2. RFID-Rahmen hinter das Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen (Heißkleber/Klebepad). Lesen durch 2 mm Holz funktioniert; der Treiber stellt die maximale Empfangsverstärkung ein.

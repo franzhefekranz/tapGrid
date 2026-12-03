@@ -677,6 +677,17 @@ Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter 
 
 **LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt mit Abstandsbolzen auf der Rückwand (Langlöcher), RFID-Rahmen und LEDs wie oben.
 
+**3D-Druck statt Laser** (`gehaeuse/3d/`): Das Gehäuse ist aus einem Stück, der Deckel (Rückwand) schnappt mit vier Rastzungen ein. Maße, Ausschnitte und Gravur sind dieselben wie beim Lasergehäuse; Display- und RFID-Rahmen sind innen an die Front angedruckt.
+
+![Bild 3a: 3D-Druck-Gehäuse (LCD-Variante), Deckel mit Rastzungen](../bilder/de/e_gehaeuse_3d.png)
+
+- **Dateien:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (englische Gravur: `_en`) und `stl/tapgrid3d_<variante>_deckel.stl`, Varianten `dsi`, `lcd` und `esp32`. Zum Anpassen die OpenSCAD-Dateien `tapgrid3d_<variante>_<sprache>.scad`.
+- **Drucken:** Gehäuse mit der Front nach unten, Deckel mit der Außenseite nach unten, beides ohne Stützen. PETG ist am besten, weil die Rastzungen darin dauerhaft federn; PLA geht auch. 0,2 mm Schichthöhe, 3 Wandlinien.
+- **Farbige Schrift:** Die Gravur ist 0,6 mm tief. Mit der Farbe der Front beginnen, nach 0,6 mm (bei 0,2 mm Schichthöhe nach der 3. Schicht) auf die Schriftfarbe wechseln und zwei Schichten später zurück.
+- **Zusammenbau:** Display bzw. LCD, RC522 und LEDs wie oben einsetzen; den RC522 im angedruckten Rahmen mit Heißkleber fixieren. Pi bzw. ESP32 sitzen auf dem Deckel. Kabel durch den Durchlass führen, Deckel aufsetzen und eindrücken, bis alle vier Nasen hörbar in den Fenstern der Seitenwände einrasten.
+- **Öffnen:** die vier Nasen nacheinander mit einem kleinen Schraubendreher durch die Fenster nach innen drücken und den Deckel abziehen.
+- **Ändern:** nach Änderungen an `gehaeuse/gehaeuse.py` die Dateien mit `python3 gehaeuse/gehaeuse3d.py` neu erzeugen; STL und Vorschaubilder rendert der Workflow „3D-Gehäuse rendern“ nach dem Push.
+
 ### 8.5 Abnahme-Checkliste
 
 - [ ] Pi startet nach Stromunterbrechung ohne Eingriff, Terminal erscheint im Vollbild

@@ -680,6 +680,17 @@ Mounting height: card symbol about 110–130 cm above the floor, not in direct s
 
 **LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi sits on the back panel with standoffs (slots); RFID frame and LEDs as above.
 
+**3D printing instead of laser** (`gehaeuse/3d/`): the enclosure is one piece, the lid (back panel) snaps in with four latches. Dimensions, cut-outs and engraving are the same as for the laser enclosure; the display and RFID frames are printed onto the inside of the front.
+
+![Figure 3a: 3D-printed enclosure (LCD variant), lid with snap latches](../bilder/en/e_gehaeuse_3d.png)
+
+- **Files:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (English engraving: `_en`) and `stl/tapgrid3d_<variante>_deckel.stl` (lid), variants `dsi`, `lcd` and `esp32`. To make changes, use the OpenSCAD files `tapgrid3d_<variante>_<sprache>.scad`.
+- **Printing:** enclosure with the front face down, lid with the outside down, both without supports. PETG works best because the latches stay springy in it; PLA works too. 0.2 mm layer height, 3 walls.
+- **Coloured lettering:** the engraving is 0.6 mm deep. Start with the colour of the front, switch to the lettering colour after 0.6 mm (after the 3rd layer at 0.2 mm layer height) and back two layers later.
+- **Assembly:** fit the display or LCD, RC522 and LEDs as above; fix the RC522 in the printed frame with hot glue. The Pi or ESP32 sits on the lid. Route the cables through the opening, put the lid on and press it in until all four latches click audibly into the windows in the side walls.
+- **Opening:** push the four latches inwards one after the other through the windows with a small screwdriver and pull off the lid.
+- **Changes:** after changing `gehaeuse/gehaeuse.py`, regenerate the files with `python3 gehaeuse/gehaeuse3d.py`; the workflow “3D-Gehäuse rendern” renders the STL files and preview images after the push.
+
 ### 8.5 Acceptance checklist
 
 - [ ] Pi starts without intervention after a power interruption, terminal appears in full screen
