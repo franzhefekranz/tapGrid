@@ -32,6 +32,7 @@ DEFAULTS = {
         "sperrzeit_sekunden": "60",  # gleiche Karte innerhalb dieser Zeit ignorieren
         "anzeige_sekunden": "5",
         "mauszeiger": "nein",
+        "drehung": "0",            # Touch-Display ohne Desktop: 0 | 90 | 180 | 270 (Bild und Touch)
     },
     "web": {
         "host": "0.0.0.0",

@@ -1,6 +1,0 @@
-[Desktop Entry]
-# nach ~/.config/autostart/ kopieren -> Terminal startet nach dem Desktop-Login automatisch
-Type=Application
-Name=tapGrid Terminal
-Exec=/bin/sh -c "cd /home/pi/tapgrid && python3 -m terminal.terminal >> /home/pi/tapgrid/daten/terminal.log 2>&1"
-X-GNOME-Autostart-enabled=true

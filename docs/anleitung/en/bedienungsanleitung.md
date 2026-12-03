@@ -66,7 +66,7 @@ If you did not clock in the morning or in the evening, request the missing entry
 
 ### Notes for the administration
 
-- Close the terminal (maintenance): tap the top left corner of the screen 5× quickly.
+- Restart the terminal: tap the top left corner of the screen 5 times quickly; it restarts after 3 seconds. To stop it for maintenance, see the setup guide, section 7.3.
 - Line at the bottom of the idle screen: state of the card reader (e.g. “RFID reader ready” or an error message).
 
 ### Server not reachable

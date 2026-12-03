@@ -19,6 +19,7 @@ Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten
 ```
 tapgrid/
 ├── terminal/terminal.py      Vollbild-Terminal (PyQt6) für 800×480, optional + LCD
+├── terminal/anzeige.py       Touch-Terminal ohne Desktop: Qt eglfs/linuxfb direkt aufs Display
 ├── terminal/headless.py      Terminal ohne Desktop mit LCD 1602 (auch Pi OS Lite)
 ├── terminal/kern.py          Backends: lokal (Server) / remote (Client, HTTPS, Offline-Puffer)
 ├── terminal/lcd1602.py       LCD 1602 über I²C (PCF8574)
@@ -79,7 +80,7 @@ Ausführlich: Einrichtungsanleitung, Kapitel 11 „Sprachen“.
 
 | Teil | Hinweis |
 |---|---|
-| Raspberry Pi 4 (oder 5) | Raspberry Pi OS (64-bit) mit Desktop nur fürs Touch-Display; mit LCD oder ohne Terminal Raspberry Pi OS Lite, Desktop bei Bedarf per Remotedesktop (xrdp) |
+| Raspberry Pi 4 (oder 5) | Raspberry Pi OS Lite (64-bit), ohne Desktop – auch mit Touch-Display; Desktop bei Bedarf per Remotedesktop (xrdp) |
 | Waveshare 4.3inch DSI LCD | Bild über DSI-Kabel, 5 V/GND über Pogo-Pins bzw. Pin 2/6 |
 | RC522 RFID-Modul 13,56 MHz | MIFARE-Karten/Schlüsselanhänger; **nur 3,3 V** |
 | LED grün + rot 5 mm, 2× 330 Ω | Status |
@@ -96,7 +97,7 @@ Verdrahtung: siehe `schaltplan/schaltplan_uebersicht.svg` (RC522: SDA→Pin 24, 
 sudo apt update
 sudo apt install python3-pyqt6 python3-flask python3-openpyxl python3-reportlab \
                  python3-spidev python3-gpiozero python3-waitress
-sudo raspi-config        # Interface Options → SPI aktivieren; Display → Screen Blanking: aus
+sudo raspi-config        # Interface Options → SPI aktivieren; Display → Screen Blanking: aus; Boot: Console
 ```
 
 Display einrichten: laut Waveshare-Wiki für das 4.3inch DSI LCD die passende `dtoverlay`-Zeile in `/boot/firmware/config.txt` eintragen und neu starten.
@@ -116,11 +117,11 @@ Autostart:
 ```bash
 sudo cp systemd/tapgrid-web.service /etc/systemd/system/
 sudo systemctl enable --now tapgrid-web          # Weboberfläche: http://<pi-ip>:8080
-mkdir -p ~/.config/autostart
-cp systemd/tapgrid-terminal.desktop ~/.config/autostart/   # Terminal nach Desktop-Login
+sudo cp systemd/tapgrid-terminal.service /etc/systemd/system/
+sudo systemctl enable --now tapgrid-terminal     # Touch-Terminal ohne Desktop (Qt eglfs/linuxfb auf tty1)
 ```
 
-Terminal im Vollbild beenden: 5× schnell in die linke obere Ecke tippen (oder Strg+Q).
+Das Touch-Terminal läuft ohne Desktop: Qt zeichnet direkt auf das Display (`eglfs`, ohne Grafiktreiber `linuxfb`), Bild und Touch drehen mit `drehung = 180` in `config.ini`. 5× in die linke obere Ecke tippen startet es neu; anhalten mit `sudo systemctl stop tapgrid-terminal`.
 
 ## Bedienung
 

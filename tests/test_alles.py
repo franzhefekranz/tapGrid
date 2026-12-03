@@ -273,6 +273,28 @@ def test_puffer_ort():
         assert kern.puffer_ort("/proc/nicht/da.jsonl") == (kern.PUFFER_RAM, False)
 
 
+def test_anzeige_ohne_desktop():
+    from terminal import anzeige
+    tc = {"drehung": "180", "mauszeiger": "nein"}
+    env = {}
+    assert anzeige.einrichten(tc, env, "linux", "/dev/dri/card1", True) == "eglfs"
+    assert env["QT_QPA_EGLFS_ROTATION"] == "180" and env["QT_QPA_EGLFS_HIDECURSOR"] == "1"
+    assert env["QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS"] == "rotate=180"
+    env = {}
+    assert anzeige.einrichten({"drehung": "270"}, env, "linux", "/dev/dri/card0", False) == "linuxfb"
+    assert env["QT_QPA_PLATFORM"] == "linuxfb:rotation=270"
+    env = {}
+    assert anzeige.einrichten({}, env, "linux", "", None) == "linuxfb" and "ROTATION" not in str(env)
+    assert anzeige.einrichten({}, {"DISPLAY": ":0"}, "linux", "/dev/dri/card1", True) == ""
+    assert anzeige.einrichten({}, {"WAYLAND_DISPLAY": "w"}, "linux", "/dev/dri/card1", True) == ""
+    assert anzeige.einrichten({}, {"QT_QPA_PLATFORM": "offscreen"}, "linux") == ""
+    d = Path(TMP, "drm")
+    for name, st in (("card0-Writeback-1", "disconnected"), ("card1-DSI-1", "connected")):
+        (d / name).mkdir(parents=True)
+        (d / name / "status").write_text(st + "\n")
+    assert anzeige.drm_karte(str(d)) == "/dev/dri/card1"
+
+
 def test_lcd_kodierung():
     from terminal.lcd1602 import LCD1602
     l = LCD1602.__new__(LCD1602)
@@ -335,5 +357,6 @@ if __name__ == "__main__":
     test_selbst_und_validierung(con)
     test_api_und_client(con)
     test_puffer_ort()
+    test_anzeige_ohne_desktop()
     test_sprachen(con)
     print("ALLE TESTS OK")

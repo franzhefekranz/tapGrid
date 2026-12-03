@@ -5,9 +5,9 @@ a606caa631d;ueberschrift;0. Aufbau: ein Server, beliebig viele Terminals;0. Stru
 ad85816d4d8;absatz;Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS bereit und nimmt die Buchungen aller Terminals an. Die **Client-Terminals** speichern selbst nichts: Sie buchen per HTTPS beim Server, ihre SD-Karte ist nach der Einrichtung schreibgeschützt. Optional überträgt der Server jede Änderung in Echtzeit in eine externe Datenbank.;A **server** holds the only database, provides the web interface via HTTPS and receives the entries of all terminals. The **client terminals** store nothing themselves: they send entries to the server via HTTPS, and their SD card is write-protected after setup. Optionally the server copies every change in real time to an external database.
 a4e5420bbd7;bild;Bild 0: Aufbau von tapGrid;Figure 0: Structure of tapGrid
 aec59a983ed;tabelle;| Gerät | Hardware | Betriebssystem | Abschnitte |;| Device | Hardware | Operating system | Sections |
-a741eaf33af;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Touch-Display oder LCD 1602 + RC522 als eigenes Terminal | Raspberry Pi OS Lite (64-bit), von SSD; nur mit Touch-Display die Version mit Desktop | 1–5, 7, 8; Remotedesktop 4.8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD; the version with desktop only with a touch display | 1–5, 7, 8; remote desktop 4.8 |"
+ae8e0c6618d;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Touch-Display oder LCD 1602 + RC522 als eigenes Terminal | Raspberry Pi OS Lite (64-bit), von SSD | 1–5, 7, 8; Remotedesktop 4.8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD | 1–5, 7, 8; remote desktop 4.8 |"
 a0d7f17e71f;tabelle;| Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |;| Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
-adf1aecfcdc;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |"
+a98fa8a00bc;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |"
 ab889d1edfb;tabelle;| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |;| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |
 a5fc830bbf5;tabelle;| Client mit ESP32 (WLAN) | ESP32 DevKit, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Arduino-Firmware aus `client_esp32/` | 5.5, 12 |;| Client with ESP32 (WiFi) | ESP32 DevKit, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Arduino firmware from `client_esp32/` | 5.5, 12 |
 aae8b8c62dc;absatz;Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.;Order: first set up the server completely (including HTTPS), then create each terminal in the web interface and set up the client.
@@ -29,9 +29,9 @@ a7aa4c7c3f2;tabelle;| M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display b
 a43151254db;tabelle;| Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |;| Enclosure (laser cut, 2 mm plywood) | terminals | touch or LCD variant from `gehaeuse/` |
 af74398d356;absatz;Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (das Projekt kommt von GitHub).;You also need a PC with an SD card reader or a USB port for the SSD, and internet access on the Pi (the project comes from GitHub).
 ae939c5b914;ueberschrift;2. Betriebssystem installieren;2. Installing the operating system
-a3a8a097a57;absatz;"Welche Version von Raspberry Pi OS (64-bit) nötig ist, hängt vom Display ab. Nur ein Terminal mit **Touch-Display** braucht die Version **mit Desktop**, weil die Terminal-Oberfläche darauf läuft. Für ein Terminal mit LCD 1602 und für einen Server ohne Touch-Display (ganz ohne eigenes Terminal oder nur mit LCD) genügt **Raspberry Pi OS Lite (64-bit)** (2.2). Einen Desktop zum Verwalten gibt es dort bei Bedarf per Remotedesktop (4.8); der Pi selbst startet ohne Oberfläche.";"Which version of Raspberry Pi OS (64-bit) you need depends on the display. Only a terminal with a **touch display** needs the version **with desktop**, because the terminal interface runs on it. For a terminal with LCD 1602 and for a server without a touch display (no terminal of its own, or only an LCD), **Raspberry Pi OS Lite (64-bit)** is enough (2.2). A desktop for administration is available there on demand via remote desktop (4.8); the Pi itself starts without a graphical interface."
+a87ee2727f3;absatz;"Alle Geräte laufen mit **Raspberry Pi OS Lite (64-bit)**, also ohne Desktop. Auch das Touch-Terminal braucht keinen: Es zeichnet direkt auf das Display und startet als Dienst (7.2). Einen Desktop zum Verwalten gibt es am Server bei Bedarf per Remotedesktop (4.8); der Pi selbst startet ohne Oberfläche.";"All devices run **Raspberry Pi OS Lite (64-bit)**, i.e. without a desktop. The touch terminal does not need one either: it draws directly to the display and starts as a service (7.2). A desktop for administration is available on the server on demand via remote desktop (4.8); the Pi itself starts without a graphical interface."
 aa80937b20c;liste;Auf dem PC den **Raspberry Pi Imager** von raspberrypi.com installieren und starten.;Install and start the **Raspberry Pi Imager** from raspberrypi.com on the PC.
-af5b1b910c1;liste;**Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS (64-bit) bzw. Raspberry Pi OS Lite (64-bit), siehe oben. **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.;**Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit) or Raspberry Pi OS Lite (64-bit), see above. **Storage**: the SD card or the SSD in the USB adapter.
+a8f2b139711;liste;**Gerät**: Raspberry Pi 4 (bzw. 5). **Betriebssystem**: Raspberry Pi OS Lite (64-bit) (unter „Raspberry Pi OS (other)“). **Speicher**: die SD-Karte bzw. die SSD im USB-Adapter.;**Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS Lite (64-bit) (under “Raspberry Pi OS (other)”). **Storage**: the SD card or the SSD in the USB adapter.
 a9e7206da89;liste;Bei der Frage nach Anpassungen **Einstellungen bearbeiten** wählen und eintragen:;When asked about customisation, choose **Edit settings** and enter:
 a22a2fcc740;liste;Hostname: `tapgrid` (dann ist die Weboberfläche später unter `https://tapgrid.local` erreichbar);Hostname: `tapgrid` (the web interface will then be reachable at `https://tapgrid.local`)
 aa4d73108bf;liste;Benutzername `pi` und ein sicheres Passwort. Ein anderer Name geht auch, dann in allen Pfaden dieser Anleitung `pi` ersetzen.;"Username `pi` and a secure password. Another name works too; then replace `pi` in all paths in this guide."
@@ -49,8 +49,8 @@ a42e984d100;liste;Im Raspberry Pi Imager als **Speicher** die SSD wählen und wi
 af9b6726e8b;liste;Platine mit dem U-Verbinder an einen **blauen USB-3-Anschluss** des Pi stecken, keine SD-Karte einlegen, einschalten.;Connect the board with the U connector to a **blue USB 3 port** of the Pi, insert no SD card, switch on.
 ac143e043ad;absatz;Neuere Pi 4 starten ohne SD-Karte automatisch von USB. Startet er nicht: einmal mit einer SD-Karte booten und `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot** wählen, dann ohne Karte neu starten. Prüfen, dass das System wirklich auf der SSD läuft:;Newer Pi 4 boards boot from USB automatically without an SD card. If it does not start: boot once with an SD card and choose `sudo raspi-config` → **Advanced Options → Boot Order → USB Boot**, then restart without the card. Check that the system really runs from the SSD:
 ad47beff09b;code;findmnt /            # erwartet: /dev/sda2 (SSD), nicht /dev/mmcblk0p2 (SD-Karte);findmnt /            # expected: /dev/sda2 (SSD), not /dev/mmcblk0p2 (SD card)
-a6fa72174a0;ueberschrift;2.2 Lite für LCD-Terminals und Server ohne Touch-Display;2.2 Lite for LCD terminals and servers without touch display
-ace27634d40;absatz;"Für ein Terminal mit LCD 1602 und für einen Server ohne Touch-Display im Imager **Raspberry Pi OS Lite (64-bit)** wählen (unter „Raspberry Pi OS (other)“). Es braucht keinen Desktop, startet schneller, braucht weniger Speicher und läuft als Client auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`; der Server heißt weiter `tapgrid`.";"For a terminal with LCD 1602 and for a server without a touch display, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster, uses less memory and, as a client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`."
+aa90dee1c35;ueberschrift;2.2 Clients: eigener Hostname;2.2 Clients: unique hostname
+ac1f4b2ab5a;absatz;"Lite startet schneller, braucht weniger Speicher und läuft als LCD-Client auch auf einem Pi Zero 2 W. Hostnamen je Terminal eindeutig vergeben, z. B. `terminal-werkstatt`; der Server heißt weiter `tapgrid`.";"Lite starts faster, uses less memory and, as an LCD client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`."
 a7d501eee7b;ueberschrift;3. Hardware anschließen;3. Connecting the hardware
 ac0b8a07f34;absatz;Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physischen Nummern der 40-poligen Leiste: Pin 1 (3V3) ist die Ecke neben dem SD-Kartenschlitz, ungerade Pins innen, gerade Pins am Platinenrand.;Only wire with the power switched off. The pin numbers are the physical numbers of the 40-pin header: pin 1 (3V3) is the corner next to the SD card slot, odd pins on the inside, even pins at the board edge.
 a66f7d7b993;bild;Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`);Figure 1: Circuit diagram with pin assignment (from `schaltplan/schaltplan_uebersicht.png`, as Fritzing file `tapgrid.fzz`)
@@ -108,13 +108,13 @@ dtoverlay=vc4-kms-dsi-7inch";"dtoverlay=vc4-kms-v3d
 dtoverlay=vc4-kms-dsi-7inch"
 a94c5826c8a;absatz;"Das ist die Angabe aus dem Waveshare-Wiki für das 4,3""-DSI-Display mit 800 × 480 ([Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS)). Am Pi 5 ist DSI1 der empfohlene Anschluss; nur wenn das Display an DSI0 hängt, lautet die zweite Zeile `dtoverlay=vc4-kms-dsi-7inch,dsi0`. Speichern (Strg+O, Enter, Strg+X) und neu starten: `sudo reboot`. Touch funktioniert danach ohne weiteren Treiber.";"This is the setting from the Waveshare wiki for the 4.3"" DSI display with 800 × 480 ([Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS)). On the Pi 5, DSI1 is the recommended connector; only if the display is connected to DSI0 is the second line `dtoverlay=vc4-kms-dsi-7inch,dsi0`. Save (Ctrl+O, Enter, Ctrl+X) and restart: `sudo reboot`. Touch then works without any further driver."
 aa28ee49f20;absatz;Neuere Waveshare-Modelle mit der Bezeichnung **4.3-DSI-TOUCH-A** (480 × 800, Hochformat) brauchen einen anderen Treiber. Steht diese Bezeichnung auf deinem Display, gilt die [Anleitung für 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) statt der beiden Zeilen oben.;Newer Waveshare models labelled **4.3-DSI-TOUCH-A** (480 × 800, portrait) need a different driver. If your display carries this label, follow the [guide for 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) instead of the two lines above.
-aa766bd4429;ueberschrift;4.2 SPI, Desktop-Autologin und Bildschirmschoner;4.2 SPI, desktop autologin and screen blanking
-a4734924abb;code;"sudo raspi-config nonint do_spi 0          # SPI einschalten (für den RC522)
-sudo raspi-config nonint do_boot_behaviour B4   # Desktop mit automatischer Anmeldung
+ac91a8b5691;ueberschrift;4.2 SPI und Bildschirmschoner;4.2 SPI and screen blanking
+a5d1627e941;code;"sudo raspi-config nonint do_spi 0          # SPI einschalten (für den RC522)
+sudo raspi-config nonint do_boot_behaviour B1   # Textkonsole, keine automatische Anmeldung
 sudo raspi-config nonint do_blanking 1     # Bildschirmabschaltung aus";"sudo raspi-config nonint do_spi 0          # enable SPI (for the RC522)
-sudo raspi-config nonint do_boot_behaviour B4   # desktop with automatic login
+sudo raspi-config nonint do_boot_behaviour B1   # text console, no automatic login
 sudo raspi-config nonint do_blanking 1     # screen blanking off"
-a6c37354313;absatz;Dasselbe geht interaktiv mit `sudo raspi-config` unter **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** und **Display Options → Screen Blanking → No**. Ohne diese Einstellung geht das Display nach etwa zehn Minuten ohne Berührung aus, und Mitarbeiter sehen beim Stempeln nichts. Danach neu starten.;The same can be done interactively with `sudo raspi-config` under **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** and **Display Options → Screen Blanking → No**. Without this setting the display switches off after about ten minutes without touch, and employees see nothing when clocking. Restart afterwards.
+a8cea706639;absatz;Dasselbe geht interaktiv mit `sudo raspi-config` unter **Interface Options → SPI**, **System Options → Boot / Auto Login → Console** und **Display Options → Screen Blanking → No**. Ohne die letzte Einstellung kann das Display nach etwa zehn Minuten ohne Berührung ausgehen, und Mitarbeiter sehen beim Stempeln nichts. Danach neu starten.;The same can be done interactively with `sudo raspi-config` under **Interface Options → SPI**, **System Options → Boot / Auto Login → Console** and **Display Options → Screen Blanking → No**. Without the last setting the display may switch off after about ten minutes without touch, and employees see nothing when clocking. Then restart.
 acfec5d3ed3;absatz;Prüfen, ob SPI aktiv ist:;Check whether SPI is active:
 ad64a94bcda;code;ls /dev/spidev0.*        # erwartet: /dev/spidev0.0  /dev/spidev0.1;ls /dev/spidev0.*        # expected: /dev/spidev0.0  /dev/spidev0.1
 ab037a4f2fe;absatz;Mit LCD 1602 oder DS3231 zusätzlich I²C einschalten und die Geräte suchen:;With LCD 1602 or DS3231, also enable I²C and search for the devices:
@@ -123,9 +123,9 @@ sudo apt install -y i2c-tools
 i2cdetect -y 1          # erwartet: 27 (oder 3f) für das LCD, 68 für die DS3231";"sudo raspi-config nonint do_i2c 0
 sudo apt install -y i2c-tools
 i2cdetect -y 1          # expected: 27 (or 3f) for the LCD, 68 for the DS3231"
-a0f1c6b6c58;absatz;"Ohne Touch-Display (Lite: LCD-Client, Server mit LCD oder ganz ohne Terminal) entfallen Desktop-Autologin, Bildschirmabschaltung und 4.1/4.3; der Pi startet im Textmodus.";"Without a touch display (Lite: LCD client, server with LCD or without any terminal), desktop autologin, screen blanking and 4.1/4.3 do not apply; the Pi starts in text mode."
+a4657d0503f;absatz;Ohne Touch-Display (LCD-Client, Server mit LCD oder ganz ohne Terminal) entfallen Bildschirmabschaltung und 4.1/4.3.;Without a touch display (LCD client, server with LCD or without any terminal), screen blanking and 4.1/4.3 do not apply.
 a25edb5cf40;ueberschrift;4.3 Bildschirm drehen (nur bei Bedarf);4.3 Rotating the screen (only if needed)
-afbde3784c7;absatz;Steht das Bild nach dem Einbau auf dem Kopf: im Desktop **Menü → Einstellungen → Screen Configuration → Screen → DSI-1 → Orientation** wählen und **Apply**. Unter Bookworm wird der Touch dabei automatisch mitgedreht, wenn im Layout-Editor **Touchscreen** angehakt ist.;If the picture is upside down after mounting: on the desktop choose **Menu → Preferences → Screen Configuration → Screen → DSI-1 → Orientation** and **Apply**. Under Bookworm the touch input is rotated as well if **Touchscreen** is ticked in the layout editor.
+a0b22c0fa58;absatz;Steht das Bild nach dem Einbau auf dem Kopf: in `config.ini` unter `[terminal]` `drehung = 180` eintragen (auch 90 oder 270) und das Terminal neu starten (`sudo systemctl restart tapgrid-terminal`). Bild und Touch werden zusammen gedreht.;If the picture is upside down after installation: enter `drehung = 180` under `[terminal]` in `config.ini` (90 or 270 also work) and restart the terminal (`sudo systemctl restart tapgrid-terminal`). Picture and touch are rotated together.
 abcdefa3edc;ueberschrift;4.4 Feste Adresse im Netzwerk;4.4 Fixed address in the network
 a0adaeeeb7e;absatz;Damit die Weboberfläche immer unter derselben Adresse erreichbar ist, am einfachsten im Router (z. B. FRITZ!Box: Heimnetz → Netzwerk → Gerät → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“) eine feste Adresse für `tapgrid` vergeben. Alternativ direkt am Pi mit NetworkManager (Adressen an das eigene Netz anpassen):;To make the web interface always reachable at the same address, the easiest way is to assign a fixed address for `tapgrid` in the router (e.g. FRITZ!Box: Home Network → Network → device → “Always assign this network device the same IPv4 address”). Alternatively directly on the Pi with NetworkManager (adapt the addresses to your network):
 a0fc8819dc7;code;"nmcli con show                         # Namen der Verbindung ermitteln, z. B. ""Wired connection 1""
@@ -169,7 +169,7 @@ sudo systemctl restart chrony
 chronyc sources        # the line with ^* points to the server"
 a3b4e2f9fed;absatz;"In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige. Die Zeile `rtcsync` in der Datei meldet dem System, dass die Uhr gestellt ist; daran erkennt das Terminal eine sichere Uhrzeit für den Puffer (7.6).";"`chrony-client.conf` contains `tapgrid.local`; adjust it for a different name or a fixed IP. The server records live entries with its own time anyway; the client's clock only matters for entries it buffers during a network outage, and for the display. The line `rtcsync` in the file tells the system that the clock is set; this is how the terminal recognises a reliable time for the buffer (7.6)."
 a3d7aa9fcaf;ueberschrift;4.8 Server: Remotedesktop bei Bedarf (XFCE und xrdp);4.8 Server: remote desktop on demand (XFCE and xrdp)
-ae184aa384d;absatz;"Der Server mit Lite startet ohne Oberfläche; auf einem angeschlossenen LCD läuft das Terminal. Wer trotzdem einen Desktop zum Verwalten möchte (Weboberfläche im Browser auf dem Pi, Dateien, Terminalfenster), öffnet ihn nur bei Bedarf per Remotedesktop vom PC aus. Der Pi selbst zeigt dabei nichts an.";"The server with Lite starts without a graphical interface; the terminal runs on a connected LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing."
+a192cb3e8b0;absatz;"Der Server startet ohne Oberfläche; auf einem angeschlossenen Touch-Display oder LCD läuft das Terminal. Wer trotzdem einen Desktop zum Verwalten möchte (Weboberfläche im Browser auf dem Pi, Dateien, Terminalfenster), öffnet ihn nur bei Bedarf per Remotedesktop vom PC aus. Der Pi selbst zeigt dabei nichts an.";"The server starts without a graphical interface; the terminal runs on a connected touch display or LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing."
 acb14eeea71;absatz;*a) Pakete installieren:* mit `--no-install-recommends`, sonst kommt der Anmeldebildschirm `lightdm` mit, der beim Start eine Oberfläche öffnen würde. `xorgxrdp` ist der Grafikteil von xrdp und muss ausdrücklich dabei sein.;*a) Install packages:* with `--no-install-recommends`, otherwise the login screen `lightdm` comes along and would open a graphical interface at startup. `xorgxrdp` is the graphics part of xrdp and must be included explicitly.
 a3e1146e07f;code;"sudo apt install -y --no-install-recommends xfce4 xfce4-terminal xfce4-taskmanager \
      thunar mousepad dbus-x11 xrdp xorgxrdp fonts-dejavu adwaita-icon-theme
@@ -334,7 +334,7 @@ a512039a4e0;tabelle;| `RC522 antwortet nicht (VersionReg=0x00)` oder `0xFF` | Ve
 a9aa667fdcb;tabelle;| `No such file or directory: /dev/spidev0.0` | SPI nicht aktiviert (4.2) oder kein Neustart |;| `No such file or directory: /dev/spidev0.0` | SPI not enabled (4.2) or no restart |
 aa1d4924795;tabelle;| Version ok, aber keine UID | Karte ist kein 13,56-MHz-Typ (z. B. 125-kHz-Karte) oder zu weit entfernt |;| Version ok, but no UID | the card is not a 13.56 MHz type (e.g. 125 kHz card) or too far away |
 a9ba5949f37;ueberschrift;6.2 Terminal;6.2 Terminal
-a6c154e1f0b;absatz;Im Terminalfenster **auf dem Desktop des Pi** (nicht per SSH) starten:;Start it in a terminal window **on the desktop of the Pi** (not via SSH):
+a5333e52188;absatz;"Per SSH oder an der Textkonsole starten; das Terminal erscheint bildschirmfüllend auf dem Display des Pi (ohne Desktop):";"Start via SSH or at the text console; the terminal appears full screen on the Pi's display (without desktop):"
 a3a61374813;code;"cd ~/tapgrid
 python3 -m terminal.terminal";"cd ~/tapgrid
 python3 -m terminal.terminal"
@@ -353,7 +353,7 @@ a1c81e59cd2;liste;Terminal erneut starten, Karte vorhalten: grün „KOMMEN“.;
 aa8032c7768;liste;In der Weboberfläche unter **Meine Zeiten** des Testmitarbeiters die Buchung prüfen.;Check the entry in the web interface under **My times** of the test employee.
 a4f671210e3;absatz;"Beide Programme danach mit Strg+C bzw. Strg+Q beenden; den Dauerbetrieb übernimmt der Autostart.";"Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanent operation."
 a7117fdbaa6;ueberschrift;7. Autostart einrichten;7. Setting up autostart
-a3f10c03c62;absatz;Nach diesem Schritt startet beides nach jedem Einschalten von selbst: die Weboberfläche als Systemdienst und das Terminal, mit Touch-Display nach der automatischen Desktop-Anmeldung (7.2), mit LCD als Dienst ohne Desktop (7.4).;After this step both start automatically every time the Pi is switched on: the web interface as a system service, and the terminal – with touch display after the automatic desktop login (7.2), with LCD as a service without desktop (7.4).
+ab3ffd20970;absatz;Nach diesem Schritt startet beides nach jedem Einschalten von selbst und ohne Desktop: die Weboberfläche und das Terminal, jeweils als Systemdienst (Touch-Display 7.2, LCD 7.4).;After this step both start automatically every time the Pi is switched on, without a desktop: the web interface and the terminal, each as a system service (touch display 7.2, LCD 7.4).
 aa8edf66c47;ueberschrift;7.1 Weboberfläche als Dienst;7.1 Web interface as a service
 a67b3d080be;code;"sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -363,54 +363,23 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now tapgrid-web
 systemctl status tapgrid-web        # expected: active (running)"
 a72cf673761;absatz;Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet nach einem Absturz nach 3 Sekunden neu. Fehlermeldungen ansehen: `journalctl -u tapgrid-web -n 50`.;For a username other than `pi`, adapt `User=` and `WorkingDirectory=` in the file first. After a crash the service restarts after 3 seconds. Show error messages: `journalctl -u tapgrid-web -n 50`.
-a5cd233aa52;ueberschrift;7.2 Terminal nach dem Login;7.2 Terminal after login
-a7c7dcd21eb;absatz;Zuerst ein Startskript anlegen, das das Terminal nach einem Absturz neu startet:;First create a start script that restarts the terminal after a crash:
-af06462b829;code;"cat > ~/tapgrid/start_terminal.sh <<'EOF'
-#!/bin/sh
-cd /home/pi/tapgrid
-sleep 5
-while true; do
-  python3 -m terminal.terminal >> daten/terminal.log 2>&1
-  sleep 3
-done
-EOF
-chmod +x ~/tapgrid/start_terminal.sh";"cat > ~/tapgrid/start_terminal.sh <<'EOF'
-#!/bin/sh
-cd /home/pi/tapgrid
-sleep 5
-while true; do
-  python3 -m terminal.terminal >> daten/terminal.log 2>&1
-  sleep 3
-done
-EOF
-chmod +x ~/tapgrid/start_terminal.sh"
-a33a7bafe36;absatz;Dann den Autostart-Eintrag anlegen:;Then create the autostart entry:
-ae55d876d60;code;"mkdir -p ~/.config/autostart
-cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=tapGrid Terminal
-Exec=/home/pi/tapgrid/start_terminal.sh
-EOF
-sudo reboot";"mkdir -p ~/.config/autostart
-cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=tapGrid Terminal
-Exec=/home/pi/tapgrid/start_terminal.sh
-EOF
-sudo reboot"
-aa907e736b4;absatz;Nach dem Neustart erscheint das Terminal im Vollbild. Startet es nicht, nutzt die Installation den labwc-Autostart. Dann so einrichten (die erste Zeile übernimmt die Standardeinträge des Desktops, damit Taskleiste und Hintergrund erhalten bleiben):;After the restart the terminal appears in full screen. If it does not start, the installation uses the labwc autostart. Then set it up like this (the first line takes over the desktop's default entries so that the taskbar and background are kept):
-adc41f9e5e2;code;"mkdir -p ~/.config/labwc
-[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
-echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart";"mkdir -p ~/.config/labwc
-[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
-echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart"
-a4dca3e7518;absatz;Der Ort `~/.config/labwc/autostart` ist laut [Arch-Wiki zu labwc](https://wiki.archlinux.org/title/Labwc) der vorgesehene Platz für Programme, die mit dem Desktop starten sollen.;According to the [Arch wiki on labwc](https://wiki.archlinux.org/title/Labwc), `~/.config/labwc/autostart` is the intended place for programs that should start with the desktop.
+af3019b40ac;ueberschrift;7.2 Touch-Terminal als Dienst (ohne Desktop);7.2 Touch terminal as a service (without desktop)
+a866bef8177;absatz;Das Terminal zeichnet ohne Desktop direkt auf das Display: über den Grafiktreiber (Qt-Plattform `eglfs`), ohne ihn über den Bildspeicher (`linuxfb`). Es wählt das selbst. Der Dienst übernimmt die erste Textkonsole (tty1), auf dem Display erscheint also keine Anmeldung.;Without a desktop, the terminal draws directly to the display: via the graphics driver (Qt platform `eglfs`), or without it via the frame buffer (`linuxfb`). It chooses this itself. The service takes over the first text console (tty1), so no login prompt appears on the display.
+a9d2f6a1e18;code;"sudo cp ~/tapgrid/systemd/tapgrid-terminal.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal
+journalctl -u tapgrid-terminal -f            # Meldungen live, erwartet: „Anzeige ohne Desktop: eglfs“";"sudo cp ~/tapgrid/systemd/tapgrid-terminal.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal
+journalctl -u tapgrid-terminal -f            # live messages, expected: “Anzeige ohne Desktop: eglfs”"
+aac40e039d4;absatz;Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet das Terminal nach einem Absturz nach 3 Sekunden neu.;If your user name is not `pi`, adjust `User=` and `WorkingDirectory=` in the file first. The service restarts the terminal 3 seconds after a crash.
+ab89a770556;absatz;"Bleibt das Display schwarz oder bricht der Start mit „Could not open display“ ab: `sudo apt install -y libgbm1 libdrm2 libegl1` und neu starten; hilft das nicht, in der Dienstdatei unter `[Service]` die Zeile `Environment=QT_QPA_PLATFORM=linuxfb` ergänzen.";"If the display stays black or startup aborts with “Could not open display”: `sudo apt install -y libgbm1 libdrm2 libegl1` and restart; if that does not help, add the line `Environment=QT_QPA_PLATFORM=linuxfb` under `[Service]` in the service file."
 af3491e5d7b;ueberschrift;7.3 Wartung am Terminal;7.3 Maintenance on the terminal
-aa7dfe44790;absatz;Wegen der Neustart-Schleife öffnet sich das Terminal nach dem Beenden (5× oben links tippen) nach 3 Sekunden wieder. Für Wartung per SSH stoppen:;Because of the restart loop, the terminal opens again 3 seconds after being closed (tap the top left 5×). For maintenance via SSH, stop it:
-ae85d23f621;code;"pkill -f start_terminal.sh; pkill -f terminal.terminal";"pkill -f start_terminal.sh; pkill -f terminal.terminal"
-ad73b93cc65;absatz;Nach der Wartung `sudo reboot` oder das Skript wieder starten. Das Protokoll des Terminals steht in `~/tapgrid/daten/terminal.log`.;After maintenance run `sudo reboot` or start the script again. The terminal's log is in `~/tapgrid/daten/terminal.log`.
+acccd674437;absatz;"5× oben links tippen beendet das Terminal; der Dienst startet es nach 3 Sekunden neu. Für Wartung per SSH anhalten und danach wieder starten:";"Tapping the top left corner 5 times ends the terminal; the service restarts it after 3 seconds. For maintenance via SSH, stop it and start it again afterwards:"
+ad70a34b3cd;code;"sudo systemctl stop tapgrid-terminal          # Leser, LEDs und Display sind frei
+sudo systemctl start tapgrid-terminal";"sudo systemctl stop tapgrid-terminal          # reader, LEDs and display are free
+sudo systemctl start tapgrid-terminal"
+a52bae24d99;absatz;Das Protokoll steht im Journal: `journalctl -u tapgrid-terminal -n 100`.;The log is in the journal: `journalctl -u tapgrid-terminal -n 100`.
 aa0e647dc1c;ueberschrift;7.4 LCD-Terminal (Client oder Server): Terminal als Dienst;7.4 LCD terminal (client or server): terminal as a service
 aa2a385fc62;code;"sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
 sudo systemctl daemon-reload
@@ -513,10 +482,10 @@ a42803a4810;tabelle;| Problem | Prüfen / Lösung |;| Problem | Check / solution
 a4d5783c85c;tabelle;"| Display bleibt schwarz | Zeilen in `config.txt` (4.1), DSI-Kabel richtig herum und verriegelt; beim Pi 5 DSI1 bzw. `,dsi0` |";"| Display stays black | lines in `config.txt` (4.1), DSI cable the right way round and latched; on the Pi 5 DSI1 or `,dsi0` |"
 a1dbd998309;tabelle;"| Display zeigt Bild, Touch geht nicht | Displaymodell prüfen (4.3-DSI-TOUCH-A braucht eigenen Treiber); Neustart |";"| Display shows a picture, touch does not work | check the display model (4.3-DSI-TOUCH-A needs its own driver); restart |"
 aa86d5e6203;tabelle;| Display geht nach einigen Minuten aus | Bildschirmabschaltung aus (4.2), Neustart |;| Display switches off after a few minutes | screen blanking off (4.2), restart |
-ad404cc3cbf;tabelle;"| Terminal startet nicht automatisch | `~/tapgrid/daten/terminal.log` lesen; Autostart-Variante labwc probieren (7.2); Desktop-Autologin aktiv? |";"| Terminal does not start automatically | read `~/tapgrid/daten/terminal.log`; try the labwc autostart variant (7.2); desktop autologin active? |"
+a1c03c97df4;tabelle;"| Terminal startet nicht automatisch | `systemctl status tapgrid-terminal`, `journalctl -u tapgrid-terminal -n 50`; Display schwarz: Hinweise in 7.2 |";"| Terminal does not start automatically | `systemctl status tapgrid-terminal`, `journalctl -u tapgrid-terminal -n 50`; black display: notes in 7.2 |"
 ab6be0159ed;tabelle;"| „RFID-Leser Fehler“ am Terminal | `python3 -m zeit.rfid_mfrc522` ausführen (6.1); Terminal vorher stoppen (7.3), sonst ist der Leser belegt |";"| “RFID reader error” on the terminal | run `python3 -m zeit.rfid_mfrc522` (6.1); stop the terminal first (7.3), otherwise the reader is busy |"
 a5b6215b965;tabelle;| Karte wird durch das Holz nicht gelesen | RC522 direkt an der Front-Innenseite? Metall in der Nähe? Karte flach und mittig halten |;| Card is not read through the wood | RC522 directly on the inside of the front? Metal nearby? Hold the card flat and centred |
-a54795acf81;tabelle;"| Summer/LEDs ohne Funktion | Polung der LEDs, BC547-Anschlüsse; in `terminal.log` nach „GPIO-Rückmeldung deaktiviert“ suchen |";"| Buzzer/LEDs not working | polarity of the LEDs, BC547 connections; search `terminal.log` for “GPIO-Rückmeldung deaktiviert” |"
+a5305b66c9e;tabelle;"| Summer/LEDs ohne Funktion | Polung der LEDs, BC547-Anschlüsse; im Journal (`journalctl -u tapgrid-terminal`) nach „GPIO-Rückmeldung deaktiviert“ suchen |";"| Buzzer/LEDs not working | Polarity of the LEDs, BC547 connections; search the journal (`journalctl -u tapgrid-terminal`) for “GPIO-Rückmeldung deaktiviert” |"
 ab19bd545d7;tabelle;"| Weboberfläche nicht erreichbar | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; IP-Adresse mit `hostname -I` prüfen; `.local`-Namen funktionieren nicht in jedem Netz, dann die IP verwenden |";"| Web interface not reachable | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; check the IP address with `hostname -I`; `.local` names do not work in every network, then use the IP |"
 a79f161d079;tabelle;"| Uhrzeit falsch | `timedatectl`; Internetzugang; Pi 4 ohne Internet: RTC-Modul (4.5) |";"| Wrong time | `timedatectl`; internet access; Pi 4 without internet: RTC module (4.5) |"
 a659b8b7b01;tabelle;"| Admin-Passwort vergessen | per SSH: `python3 -c ""import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\""update users set pw_hash=?,pw_aendern=1 where username='admin'\"",(h('NeuesPasswort1'),));c.commit()""` im Ordner `~/tapgrid` |";"| Admin password forgotten | via SSH: `python3 -c ""import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\""update users set pw_hash=?,pw_aendern=1 where username='admin'\"",(h('NeuesPasswort1'),));c.commit()""` in the `~/tapgrid` folder |"
@@ -532,13 +501,13 @@ a030c554b25;tabelle;| `hwclock: Cannot access the Hardware Clock` | Zeile `dtove
 ae942e18295;tabelle;| Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |;| Mirroring red in the settings | credentials in `[spiegel]`, firewall/port of the external database, `journalctl -u tapgrid-spiegel -n 50` |
 a3cf2389e2c;tabelle;| Browser zeigt „502 Bad Gateway“ | nginx läuft, die Anwendung nicht: `systemctl status tapgrid-web` |;| Browser shows “502 Bad Gateway” | nginx runs, the application does not: `systemctl status tapgrid-web` |
 ace277881e7;absatz;Nützliche Befehle:;Useful commands:
-aae11243410;code;"hostname -I                               # IP-Adresse des Pi
+adee6482ffa;code;"hostname -I                               # IP-Adresse des Pi
 vcgencmd measure_temp                     # Temperatur (im Gehäuse unter 70 °C)
 vcgencmd get_throttled                    # 0x0 = Stromversorgung in Ordnung
-tail -f ~/tapgrid/daten/terminal.log";"hostname -I                               # IP address of the Pi
+journalctl -u tapgrid-terminal -f              # bzw. tapgrid-terminal-lcd";"hostname -I                               # IP address of the Pi
 vcgencmd measure_temp                     # temperature (below 70 °C in the enclosure)
-vcgencmd get_throttled                    # 0x0 = power supply ok
-tail -f ~/tapgrid/daten/terminal.log"
+vcgencmd get_throttled                    # 0x0 = power supply OK
+journalctl -u tapgrid-terminal -f              # or tapgrid-terminal-lcd"
 a01c5664031;absatz;Quellen für die Display-Einrichtung: [Waveshare-Wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).;Sources for the display setup: [Waveshare wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).
 a20210f7aa8;ueberschrift;10. Server in einer Linux-VM (VirtualBox);10. Server in a Linux VM (VirtualBox)
 aa4e93b0ecd;absatz;"Der Server-Teil braucht keine Pi-Hardware und läuft genauso in einer Linux-VM, z. B. auf einem vorhandenen Windows- oder Linux-Rechner mit VirtualBox. Die Terminals bleiben Raspberry Pis. In der VM entfallen DS3231, Display und Kartenleser; sie kann kein eigenes Terminal sein.";"The server part needs no Pi hardware and runs just the same in a Linux VM, e.g. on an existing Windows or Linux computer with VirtualBox. The terminals remain Raspberry Pis. In the VM, the DS3231, display and card reader are omitted; it cannot be a terminal itself."

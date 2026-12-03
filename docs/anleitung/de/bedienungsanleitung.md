@@ -63,7 +63,7 @@ Haben Sie morgens oder abends nicht gestempelt, beantragen Sie die fehlende Buch
 
 ### Hinweise für die Verwaltung
 
-- Terminal beenden (Wartung): 5× schnell in die linke obere Ecke des Bildschirms tippen.
+- Terminal neu starten: 5× schnell in die linke obere Ecke des Bildschirms tippen; es startet nach 3 Sekunden neu. Zum Anhalten für Wartung siehe Einrichtungsanleitung 7.3.
 - Zeile unten im Ruhebildschirm: Zustand des Kartenlesers (z. B. „RFID-Leser bereit“ oder eine Fehlermeldung).
 
 ### Server nicht erreichbar

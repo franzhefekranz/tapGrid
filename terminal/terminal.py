@@ -218,6 +218,10 @@ class Terminal(QWidget):
 
 
 def main():
+    from terminal import anzeige
+    plattform = anzeige.einrichten(config.load()["terminal"])   # ohne Desktop: Qt direkt aufs Display
+    if plattform:
+        print(f"Anzeige ohne Desktop: {plattform}", file=sys.stderr)
     app = QApplication(sys.argv)
     app.setFont(QFont("DejaVu Sans", 12))
     w = Terminal()

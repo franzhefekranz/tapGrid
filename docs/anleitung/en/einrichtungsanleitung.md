@@ -14,9 +14,9 @@ A **server** holds the only database, provides the web interface via HTTPS and r
 
 | Device | Hardware | Operating system | Sections |
 | --- | --- | --- | --- |
-| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD; the version with desktop only with a touch display | 1–5, 7, 8; remote desktop 4.8 |
+| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD | 1–5, 7, 8; remote desktop 4.8 |
 | Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
-| Client with touch | Raspberry Pi 4 (or 3/5), 4.3" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS (64-bit) with desktop | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |
+| Client with touch | Raspberry Pi 4 (or 3/5), 4.3" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |
 | Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |
 | Client with ESP32 (WiFi) | ESP32 DevKit, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Arduino firmware from `client_esp32/` | 5.5, 12 |
 
@@ -46,10 +46,10 @@ You also need a PC with an SD card reader or a USB port for the SSD, and interne
 
 ## 2. Installing the operating system
 
-Which version of Raspberry Pi OS (64-bit) you need depends on the display. Only a terminal with a **touch display** needs the version **with desktop**, because the terminal interface runs on it. For a terminal with LCD 1602 and for a server without a touch display (no terminal of its own, or only an LCD), **Raspberry Pi OS Lite (64-bit)** is enough (2.2). A desktop for administration is available there on demand via remote desktop (4.8); the Pi itself starts without a graphical interface.
+All devices run **Raspberry Pi OS Lite (64-bit)**, i.e. without a desktop. The touch terminal does not need one either: it draws directly to the display and starts as a service (7.2). A desktop for administration is available on the server on demand via remote desktop (4.8); the Pi itself starts without a graphical interface.
 
 1. Install and start the **Raspberry Pi Imager** from raspberrypi.com on the PC.
-2. **Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS (64-bit) or Raspberry Pi OS Lite (64-bit), see above. **Storage**: the SD card or the SSD in the USB adapter.
+2. **Device**: Raspberry Pi 4 (or 5). **Operating system**: Raspberry Pi OS Lite (64-bit) (under “Raspberry Pi OS (other)”). **Storage**: the SD card or the SSD in the USB adapter.
 3. When asked about customisation, choose **Edit settings** and enter:
    - Hostname: `tapgrid` (the web interface will then be reachable at `https://tapgrid.local`)
    - Username `pi` and a secure password. Another name works too; then replace `pi` in all paths in this guide.
@@ -80,9 +80,9 @@ Newer Pi 4 boards boot from USB automatically without an SD card. If it does not
 findmnt /            # expected: /dev/sda2 (SSD), not /dev/mmcblk0p2 (SD card)
 ```
 
-### 2.2 Lite for LCD terminals and servers without touch display
+### 2.2 Clients: unique hostname
 
-For a terminal with LCD 1602 and for a server without a touch display, choose **Raspberry Pi OS Lite (64-bit)** in the Imager (under “Raspberry Pi OS (other)”). It needs no desktop, starts faster, uses less memory and, as a client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`.
+Lite starts faster, uses less memory and, as an LCD client, also runs on a Pi Zero 2 W. Give each terminal a unique hostname, e.g. `terminal-werkstatt`; the server stays `tapgrid`.
 
 ## 3. Connecting the hardware
 
@@ -185,15 +185,15 @@ This is the setting from the Waveshare wiki for the 4.3" DSI display with 800 ×
 
 Newer Waveshare models labelled **4.3-DSI-TOUCH-A** (480 × 800, portrait) need a different driver. If your display carries this label, follow the [guide for 4.3-DSI-TOUCH-A](https://docs.waveshare.com/4.3-DSI-TOUCH-A/User-Guide-Rpi) instead of the two lines above.
 
-### 4.2 SPI, desktop autologin and screen blanking
+### 4.2 SPI and screen blanking
 
 ```bash
 sudo raspi-config nonint do_spi 0          # enable SPI (for the RC522)
-sudo raspi-config nonint do_boot_behaviour B4   # desktop with automatic login
+sudo raspi-config nonint do_boot_behaviour B1   # text console, no automatic login
 sudo raspi-config nonint do_blanking 1     # screen blanking off
 ```
 
-The same can be done interactively with `sudo raspi-config` under **Interface Options → SPI**, **System Options → Boot / Auto Login → Desktop Autologin** and **Display Options → Screen Blanking → No**. Without this setting the display switches off after about ten minutes without touch, and employees see nothing when clocking. Restart afterwards.
+The same can be done interactively with `sudo raspi-config` under **Interface Options → SPI**, **System Options → Boot / Auto Login → Console** and **Display Options → Screen Blanking → No**. Without the last setting the display may switch off after about ten minutes without touch, and employees see nothing when clocking. Then restart.
 
 Check whether SPI is active:
 
@@ -209,11 +209,11 @@ sudo apt install -y i2c-tools
 i2cdetect -y 1          # expected: 27 (or 3f) for the LCD, 68 for the DS3231
 ```
 
-Without a touch display (Lite: LCD client, server with LCD or without any terminal), desktop autologin, screen blanking and 4.1/4.3 do not apply; the Pi starts in text mode.
+Without a touch display (LCD client, server with LCD or without any terminal), screen blanking and 4.1/4.3 do not apply.
 
 ### 4.3 Rotating the screen (only if needed)
 
-If the picture is upside down after mounting: on the desktop choose **Menu → Preferences → Screen Configuration → Screen → DSI-1 → Orientation** and **Apply**. Under Bookworm the touch input is rotated as well if **Touchscreen** is ticked in the layout editor.
+If the picture is upside down after installation: enter `drehung = 180` under `[terminal]` in `config.ini` (90 or 270 also work) and restart the terminal (`sudo systemctl restart tapgrid-terminal`). Picture and touch are rotated together.
 
 ### 4.4 Fixed address in the network
 
@@ -277,7 +277,7 @@ chronyc sources        # the line with ^* points to the server
 
 ### 4.8 Server: remote desktop on demand (XFCE and xrdp)
 
-The server with Lite starts without a graphical interface; the terminal runs on a connected LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing.
+The server starts without a graphical interface; the terminal runs on a connected touch display or LCD. If you still want a desktop for administration (web interface in a browser on the Pi, files, terminal window), open it only when needed via remote desktop from a PC. The Pi itself shows nothing.
 
 *a) Install packages:* with `--no-install-recommends`, otherwise the login screen `lightdm` comes along and would open a graphical interface at startup. `xorgxrdp` is the graphics part of xrdp and must be included explicitly.
 
@@ -488,7 +488,7 @@ Expected: `RC522 Version: 0x92 – Karte vorhalten`. Original chips report 0x91 
 
 ### 6.2 Terminal
 
-Start it in a terminal window **on the desktop of the Pi** (not via SSH):
+Start via SSH or at the text console; the terminal appears full screen on the Pi's display (without desktop):
 
 ```bash
 cd ~/tapgrid
@@ -520,7 +520,7 @@ Then quit both programs with Ctrl+C or Ctrl+Q; autostart takes over for permanen
 
 ## 7. Setting up autostart
 
-After this step both start automatically every time the Pi is switched on: the web interface as a system service, and the terminal – with touch display after the automatic desktop login (7.2), with LCD as a service without desktop (7.4).
+After this step both start automatically every time the Pi is switched on, without a desktop: the web interface and the terminal, each as a system service (touch display 7.2, LCD 7.4).
 
 ### 7.1 Web interface as a service
 
@@ -533,55 +533,31 @@ systemctl status tapgrid-web        # expected: active (running)
 
 For a username other than `pi`, adapt `User=` and `WorkingDirectory=` in the file first. After a crash the service restarts after 3 seconds. Show error messages: `journalctl -u tapgrid-web -n 50`.
 
-### 7.2 Terminal after login
+### 7.2 Touch terminal as a service (without desktop)
 
-First create a start script that restarts the terminal after a crash:
-
-```bash
-cat > ~/tapgrid/start_terminal.sh <<'EOF'
-#!/bin/sh
-cd /home/pi/tapgrid
-sleep 5
-while true; do
-  python3 -m terminal.terminal >> daten/terminal.log 2>&1
-  sleep 3
-done
-EOF
-chmod +x ~/tapgrid/start_terminal.sh
-```
-
-Then create the autostart entry:
+Without a desktop, the terminal draws directly to the display: via the graphics driver (Qt platform `eglfs`), or without it via the frame buffer (`linuxfb`). It chooses this itself. The service takes over the first text console (tty1), so no login prompt appears on the display.
 
 ```bash
-mkdir -p ~/.config/autostart
-cat > ~/.config/autostart/tapgrid-terminal.desktop <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=tapGrid Terminal
-Exec=/home/pi/tapgrid/start_terminal.sh
-EOF
-sudo reboot
+sudo cp ~/tapgrid/systemd/tapgrid-terminal.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now tapgrid-terminal
+journalctl -u tapgrid-terminal -f            # live messages, expected: “Anzeige ohne Desktop: eglfs”
 ```
 
-After the restart the terminal appears in full screen. If it does not start, the installation uses the labwc autostart. Then set it up like this (the first line takes over the desktop's default entries so that the taskbar and background are kept):
+If your user name is not `pi`, adjust `User=` and `WorkingDirectory=` in the file first. The service restarts the terminal 3 seconds after a crash.
 
-```bash
-mkdir -p ~/.config/labwc
-[ -f ~/.config/labwc/autostart ] || cp /etc/xdg/labwc/autostart ~/.config/labwc/autostart
-echo '/home/pi/tapgrid/start_terminal.sh &' >> ~/.config/labwc/autostart
-```
-
-According to the [Arch wiki on labwc](https://wiki.archlinux.org/title/Labwc), `~/.config/labwc/autostart` is the intended place for programs that should start with the desktop.
+If the display stays black or startup aborts with “Could not open display”: `sudo apt install -y libgbm1 libdrm2 libegl1` and restart; if that does not help, add the line `Environment=QT_QPA_PLATFORM=linuxfb` under `[Service]` in the service file.
 
 ### 7.3 Maintenance on the terminal
 
-Because of the restart loop, the terminal opens again 3 seconds after being closed (tap the top left 5×). For maintenance via SSH, stop it:
+Tapping the top left corner 5 times ends the terminal; the service restarts it after 3 seconds. For maintenance via SSH, stop it and start it again afterwards:
 
 ```bash
-pkill -f start_terminal.sh; pkill -f terminal.terminal
+sudo systemctl stop tapgrid-terminal          # reader, LEDs and display are free
+sudo systemctl start tapgrid-terminal
 ```
 
-After maintenance run `sudo reboot` or start the script again. The terminal's log is in `~/tapgrid/daten/terminal.log`.
+The log is in the journal: `journalctl -u tapgrid-terminal -n 100`.
 
 ### 7.4 LCD terminal (client or server): terminal as a service
 
@@ -738,10 +714,10 @@ Additionally for server and clients:
 | Display stays black | lines in `config.txt` (4.1), DSI cable the right way round and latched; on the Pi 5 DSI1 or `,dsi0` |
 | Display shows a picture, touch does not work | check the display model (4.3-DSI-TOUCH-A needs its own driver); restart |
 | Display switches off after a few minutes | screen blanking off (4.2), restart |
-| Terminal does not start automatically | read `~/tapgrid/daten/terminal.log`; try the labwc autostart variant (7.2); desktop autologin active? |
+| Terminal does not start automatically | `systemctl status tapgrid-terminal`, `journalctl -u tapgrid-terminal -n 50`; black display: notes in 7.2 |
 | “RFID reader error” on the terminal | run `python3 -m zeit.rfid_mfrc522` (6.1); stop the terminal first (7.3), otherwise the reader is busy |
 | Card is not read through the wood | RC522 directly on the inside of the front? Metal nearby? Hold the card flat and centred |
-| Buzzer/LEDs not working | polarity of the LEDs, BC547 connections; search `terminal.log` for “GPIO-Rückmeldung deaktiviert” |
+| Buzzer/LEDs not working | Polarity of the LEDs, BC547 connections; search the journal (`journalctl -u tapgrid-terminal`) for “GPIO-Rückmeldung deaktiviert” |
 | Web interface not reachable | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; check the IP address with `hostname -I`; `.local` names do not work in every network, then use the IP |
 | Wrong time | `timedatectl`; internet access; Pi 4 without internet: RTC module (4.5) |
 | Admin password forgotten | via SSH: `python3 -c "import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\"update users set pw_hash=?,pw_aendern=1 where username='admin'\",(h('NeuesPasswort1'),));c.commit()"` in the `~/tapgrid` folder |
@@ -766,8 +742,8 @@ Useful commands:
 ```bash
 hostname -I                               # IP address of the Pi
 vcgencmd measure_temp                     # temperature (below 70 °C in the enclosure)
-vcgencmd get_throttled                    # 0x0 = power supply ok
-tail -f ~/tapgrid/daten/terminal.log
+vcgencmd get_throttled                    # 0x0 = power supply OK
+journalctl -u tapgrid-terminal -f              # or tapgrid-terminal-lcd
 ```
 
 Sources for the display setup: [Waveshare wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).

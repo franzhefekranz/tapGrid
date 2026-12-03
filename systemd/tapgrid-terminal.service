@@ -1,0 +1,33 @@
+# Touch-Terminal ohne Desktop (Raspberry Pi OS Lite): Qt zeichnet direkt auf das Display (eglfs/linuxfb).
+#   sudo cp systemd/tapgrid-terminal.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tapgrid-terminal
+[Unit]
+Description=tapGrid Terminal (Touch-Display, ohne Desktop)
+After=network-online.target time-sync.target tapgrid-puffer.service systemd-user-sessions.service
+Wants=network-online.target tapgrid-puffer.service
+# das Display gehört dem Terminal, nicht der Anmelde-Konsole
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+User=pi
+# video/render: Display (DRM), input: Touch, tty: Textkonsole ausblenden, spi/i2c/gpio: Leser, LCD, LEDs
+SupplementaryGroups=video render input tty spi i2c gpio
+WorkingDirectory=/home/pi/tapgrid
+# eigene Sitzung auf tty1 (wie ein Kiosk): logind gibt Display und Touch frei
+PAMName=login
+UtmpIdentifier=tty1
+UtmpMode=user
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty-fail
+ExecStartPre=-/bin/sh -c 'setterm --cursor off --blank 0 > /dev/tty1'
+ExecStart=/usr/bin/python3 -m terminal.terminal
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
