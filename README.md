@@ -4,6 +4,8 @@
 
 [![Anleitungen als PDF](https://github.com/franzhefekranz/tapGrid/actions/workflows/anleitungen-pdf.yml/badge.svg)](https://github.com/franzhefekranz/tapGrid/actions/workflows/anleitungen-pdf.yml)
 
+**Website:** https://franzhefekranz.github.io/tapGrid/ (Deutsch) · https://franzhefekranz.github.io/tapGrid/en/ (English) · **Wiki:** https://github.com/franzhefekranz/tapGrid/wiki
+
 Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten → automatisch Kommen/Gehen) mit Weboberfläche für Mitarbeiter, Mitarbeiter mit Selbsterfassung, Personalabteilung (HR) und Administrator.
 
 **Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fällt das Netz kurz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.
@@ -63,6 +65,8 @@ python3 tools/sprachen.py import fr uebersetzung/fr_uebersetzt.xlsx
 python3 tools/sprachen.py pruefen                # Platzhalter, LCD-Längen
 python3 tools/sprachen.py anleitungen            # docs/anleitung/fr/
 python3 tools/screenshots.py fr                  # Bilder der Anleitung in der neuen Sprache
+python3 tools/website.py                         # Website (dist/website), auch per Workflow „Website“
+python3 tools/wiki.py                            # Wiki (dist/wiki), auch per Workflow „Wiki“
 ```
 
 Ausführlich: Einrichtungsanleitung, Kapitel 11 „Sprachen“.

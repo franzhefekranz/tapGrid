@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+     pandoc-Vorlage für die Online-Anleitungen der Website (tools/website.py) -->
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title$</title>
+<link rel="icon" type="image/svg+xml" href="../tapgrid_mark.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="kopf"><div class="in">
+  <a class="marke" href="$startseite$"><img src="../tapgrid_mark.svg" alt=""><span>tap<b>Grid</b></span></a>
+  <nav><a href="$startseite$">$zurueck$</a>$if(pdf)$<a href="../pdf/$pdf$">PDF</a>$endif$<a href="https://github.com/franzhefekranz/tapGrid">GitHub</a></nav>
+  <span class="sprachen">$sprachwahl$</span>
+</div></header>
+<div class="anleitung">
+<nav id="TOC" role="doc-toc">
+$table-of-contents$
+</nav>
+<main>
+<h1>$title$</h1>
+$if(subtitle)$<p class="untertitel">$subtitle$</p>$endif$
+$body$
+</main>
+</div>
+<footer class="fuss"><div class="in">
+  <span><b>tap<span class="gruen">Grid</span></b> · $fuss$</span>
+  <img src="../taxis_logo.svg" alt="Taxis Instruments">
+</div></footer>
+</body>
+</html>

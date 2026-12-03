@@ -7,7 +7,7 @@ subtitle: "Server, Terminals, Hardware und Betrieb"
 
 Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS bereit und nimmt die Buchungen aller Terminals an. Die **Client-Terminals** speichern selbst nichts: Sie buchen per HTTPS beim Server, ihre SD-Karte ist nach der Einrichtung schreibgeschützt. Optional überträgt der Server jede Änderung in Echtzeit in eine externe Datenbank.
 
-![Bild 0: Aufbau von tapGrid](../bilder/e_aufbau.png)
+![Bild 0: Aufbau von tapGrid](../bilder/de/e_aufbau.png)
 
 | Gerät | Hardware | Betriebssystem | Abschnitte |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Für ein Terminal mit LCD 1602 im Imager **Raspberry Pi OS Lite (64-bit)** wähl
 
 Alles nur im ausgeschalteten Zustand verdrahten. Die Pin-Nummern sind die physischen Nummern der 40-poligen Leiste: Pin 1 (3V3) ist die Ecke neben dem SD-Kartenschlitz, ungerade Pins innen, gerade Pins am Platinenrand.
 
-![Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`)](../bilder/e_schaltplan.png)
+![Bild 1: Schaltplan mit Pinbelegung (aus `schaltplan/schaltplan_uebersicht.png`, als Fritzing-Datei `tapgrid.fzz`)](../bilder/de/e_schaltplan.png)
 
 ### 3.1 Display
 

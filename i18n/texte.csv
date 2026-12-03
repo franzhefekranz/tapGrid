@@ -499,3 +499,97 @@ lcd.cap.kommen2;demo;;Bildunterschrift LCD-Bild;Buchung, Seite 2 (2,5 s): Heute 
 lcd.cap.offline;demo;;Bildunterschrift LCD-Bild;Server nicht erreichbar: Buchung im Puffer;Server not reachable: entry buffered
 lcd.cap.unbekannt;demo;;Bildunterschrift LCD-Bild;Unbekannte Karte mit UID;Unknown card with UID
 lcd.cap.server_offline;demo;;Bildunterschrift LCD-Bild;Ruhezustand ohne Serververbindung;Idle without server connection
+site.titel;website;;Website: Seitentitel;tapGrid – Open-Source-Zeiterfassung mit RFID;tapGrid – open source time tracking with RFID
+site.beschreibung;website;;Website: Meta-Beschreibung;Arbeitszeiterfassung mit Raspberry Pi, RFID-Terminal und Weboberfläche – Open Source von Taxis Instruments.;Time tracking with Raspberry Pi, RFID terminal and web interface – open source by Taxis Instruments.
+site.hero_titel;website;;Website: große Überschrift;Zeiterfassung, die man einfach an die Wand hängt;Time tracking you simply hang on the wall
+site.hero_text;website;;Website;Karte vorhalten, fertig: tapGrid bucht automatisch Kommen und Gehen. Ein Raspberry Pi als Server, beliebig viele Terminals mit Touch-Display oder LCD, eine Weboberfläche für Mitarbeiter, Personalabteilung und Administratoren.;Hold your card, done: tapGrid records clock in and clock out automatically. A Raspberry Pi as server, any number of terminals with touch display or LCD, and a web interface for employees, HR and administrators.
+site.btn_github;website;;Website: Schaltfläche;Quellcode auf GitHub;Source code on GitHub
+site.btn_anleitungen;website;;Website: Schaltfläche;Anleitungen;Guides
+site.lizenz_kurz;website;;Website;Freie Software unter GPL-3.0;Free software under GPL-3.0
+site.funktionen;website;;Website: Abschnitt;Was tapGrid kann;What tapGrid does
+site.f1_t;website;;Website: Funktion;Stempeln in unter einer Sekunde;Clocking in under a second
+site.f1_x;website;;Website;RFID-Karte oder Schlüsselanhänger vorhalten. Das Terminal entscheidet selbst zwischen Kommen und Gehen und meldet sich mit Farbe, Ton und LED.;Hold an RFID card or key fob. The terminal decides between clock in and clock out by itself and answers with colour, sound and LED.
+site.f2_t;website;;Website: Funktion;Weboberfläche mit Rollen;Web interface with roles
+site.f2_x;website;;Website;"Mitarbeiter sehen Zeiten, Saldo und Urlaub; HR korrigiert, genehmigt und verwaltet Karten; Administratoren richten alles ein.";"Employees see times, balance and leave; HR corrects, approves and manages cards; administrators set everything up."
+site.f3_t;website;;Website: Funktion;Selbsterfassung mit Vier-Augen-Prinzip;Self-recording with four-eyes principle
+site.f3_x;website;;Website;"Außendienst und Homeoffice erfassen ihre Zeiten selbst; HR validiert sie. Jede Korrektur bleibt nachvollziehbar.";"Field staff and home workers record their own times; HR validates them. Every correction stays traceable."
+site.f4_t;website;;Website: Funktion;Mehrere Terminals, ein Server;Several terminals, one server
+site.f4_x;website;;Website;Clients buchen per HTTPS beim Server, puffern bei Netzausfall im Arbeitsspeicher und schreiben nichts auf ihre SD-Karte.;Clients record entries on the server via HTTPS, buffer in RAM during network outages and write nothing to their SD card.
+site.f5_t;website;;Website: Funktion;Gleitzeit, Pausen, Feiertage;Flexitime, breaks, holidays
+site.f5_x;website;;Website;Saldo, Urlaub, Pausenabzug nach Arbeitszeitgesetz und Feiertage aller Bundesländer werden automatisch berechnet.;Balance, leave, break deduction under the German Working Hours Act and holidays of all federal states are calculated automatically.
+site.f6_t;website;;Website: Funktion;Export und Spiegelung;Export and mirroring
+site.f6_x;website;;Website;"Monatsnachweise als PDF, Excel und CSV; auf Wunsch Echtzeit-Spiegelung nach PostgreSQL, MariaDB oder SQLite.";"Monthly records as PDF, Excel and CSV; optionally real-time mirroring to PostgreSQL, MariaDB or SQLite."
+site.f7_t;website;;Website: Funktion;Sicher im eigenen Netz;Secure in your own network
+site.f7_x;website;;Website;HTTPS mit eigener Zertifizierungsstelle, Token je Terminal, Echtzeituhr DS3231 als Zeitquelle für alle Geräte.;HTTPS with your own certificate authority, a token per terminal, DS3231 real-time clock as time source for all devices.
+site.f8_t;website;;Website: Funktion;Mehrsprachig;Multilingual
+site.f8_x;website;;Website;"Deutsch und Englisch eingebaut; weitere Sprachen sind eine neue Spalte in einer Excel-Tabelle.";"German and English built in; further languages are a new column in an Excel table."
+site.bilder;website;;Website: Abschnitt;So sieht es aus;What it looks like
+site.bild_terminal;website;;Website: Bildunterschrift;"Terminal mit 4,3""-Touch-Display";"Terminal with 4.3"" touch display"
+site.bild_web;website;;Website: Bildunterschrift;Monatsansicht in der Weboberfläche;Monthly view in the web interface
+site.bild_meldungen;website;;Website: Bildunterschrift;Meldungen am Terminal;Messages on the terminal
+site.bild_lcd;website;;Website: Bildunterschrift;Variante mit LCD 1602;Variant with LCD 1602
+site.aufbau;website;;Website: Abschnitt;Aufbau;Architecture
+site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Linux-VM. Die Terminals sind Raspberry Pis mit RC522-Leser und buchen verschlüsselt beim Server.;A server holds the database and the web interface – as a Raspberry Pi with SSD or as a Linux VM. The terminals are Raspberry Pis with an RC522 reader and record entries on the server encrypted.
+site.hardware;website;;Website: Abschnitt;Hardware zum Nachbauen;Hardware to build yourself
+site.hardware_x;website;;Website;"Raspberry Pi, Waveshare 4,3""-DSI-Display oder LCD 1602, RC522, zwei LEDs und ein Summer. Gehäuse aus 2 mm Sperrholz zum Lasern, Schaltplan als Fritzing-Datei – alles im Repository.";"Raspberry Pi, Waveshare 4.3"" DSI display or LCD 1602, RC522, two LEDs and a buzzer. Enclosure from 2 mm plywood for laser cutting, circuit diagram as Fritzing file – all in the repository."
+site.bild_gehaeuse;website;;Website: Bildunterschrift;Gehäuse zum Lasern (Fingerzinken, Presspassung);Laser-cut enclosure (finger joints, press fit)
+site.bild_schaltplan;website;;Website: Bildunterschrift;Schaltplan;Circuit diagram
+site.doku;website;;Website: Abschnitt;Dokumentation;Documentation
+site.doku_bedienung;website;;Website;Bedienungsanleitung;User guide
+site.doku_bedienung_x;website;;Website;für Mitarbeiter, Personalabteilung und Administratoren;for employees, HR and administrators
+site.doku_einrichtung;website;;Website;Einrichtungsanleitung;Setup guide
+site.doku_einrichtung_x;website;;Website;Server, Terminals, Hardware, HTTPS, Betrieb;server, terminals, hardware, HTTPS, operation
+site.online;website;;Website: Link;Online lesen;Read online
+site.pdf;website;;Website: Link;PDF;PDF
+site.wiki;website;;Website;Wiki;Wiki
+site.wiki_x;website;;Website;Kurzanleitungen und häufige Fragen;Quick guides and FAQ
+site.loslegen;website;;Website: Abschnitt;Loslegen;Get started
+site.loslegen_x;website;;Website;Projekt holen, Datenbank anlegen, Weboberfläche starten – die Einrichtungsanleitung führt Schritt für Schritt bis zum fertigen Terminal.;Get the project, create the database, start the web interface – the setup guide leads you step by step to the finished terminal.
+site.fuss;website;;Website: Fußzeile;Ein Projekt von Taxis Instruments · Freie Software unter der GNU GPL v3;A project by Taxis Instruments · Free software under the GNU GPL v3
+site.zurueck;website;;Website: Link in den Online-Anleitungen;Zur Startseite;Back to home page
+plan.titel;bild;;Beschriftung Schaltplan/Aufbau-Bild;tapGrid-Terminal – Schaltplan;tapGrid terminal – circuit diagram
+plan.untertitel;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3"" DSI oder LCD 1602 (I²C) · DS3231-RTC am Server";"Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3"" DSI or LCD 1602 (I²C) · DS3231 RTC on the server"
+plan.leiste;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 – J8 (40-polig);Raspberry Pi 4 – J8 (40 pins)
+plan.verdrahtung;bild;;Beschriftung Schaltplan/Aufbau-Bild;Verdrahtung;Wiring
+plan.irq;bild;;Beschriftung Schaltplan/Aufbau-Bild;nicht angeschlossen;not connected
+plan.display;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 2 / Pin 6 – nur falls das Display eigene Stromanschlüsse hat;pin 2 / pin 6 – only if the display has its own power pins
+plan.led_gruen;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED grün;LED green
+plan.led_rot;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED rot;LED red
+plan.led_gruen_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Pin 16 (GPIO23) → R1 330 Ω → Anode; Kathode → Pin 25 GND";"pin 16 (GPIO23) → R1 330 Ω → anode; cathode → pin 25 GND"
+plan.led_rot_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Pin 18 (GPIO24) → R2 330 Ω → Anode; Kathode → Pin 30 GND";"pin 18 (GPIO24) → R2 330 Ω → anode; cathode → pin 30 GND"
+plan.summer;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer;Buzzer
+plan.summer_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 12 (GPIO18) → R3 1 kΩ → Basis BC547;pin 12 (GPIO18) → R3 1 kΩ → base BC547
+plan.summer_x2;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Emitter → Pin 14 GND; Kollektor → Summer −; Summer + → Pin 4 (5 V)";"emitter → pin 14 GND; collector → buzzer −; buzzer + → pin 4 (5 V)"
+plan.lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 (opt.);LCD 1602 (opt.)
+plan.lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;VCC → Pin 4 (5 V), GND → Pin 39, SDA → Pin 3, SCL → Pin 5;VCC → pin 4 (5 V), GND → pin 39, SDA → pin 3, SCL → pin 5
+plan.rtc;bild;;Beschriftung Schaltplan/Aufbau-Bild;DS3231 (Server);DS3231 (server)
+plan.rtc_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;VCC → Pin 1 (3,3 V), GND → Pin 9, SDA → Pin 3, SCL → Pin 5;VCC → pin 1 (3.3 V), GND → pin 9, SDA → pin 3, SCL → pin 5
+plan.pin;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin;Pin
+plan.led_treiber;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED-Treiber (2×);LED driver (2×)
+plan.summer_treiber;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer-Treiber;Buzzer driver
+plan.summer_aktiv;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer (aktiv, 5 V);Buzzer (active, 5 V)
+plan.h1;bild;;Beschriftung Schaltplan/Aufbau-Bild;RC522 nur an 3,3 V (nicht 5 V). SPI und I²C aktivieren: sudo raspi-config → Interface Options.;RC522 only on 3.3 V (not 5 V). Enable SPI and I²C: sudo raspi-config → Interface Options.
+plan.h2;bild;;Beschriftung Schaltplan/Aufbau-Bild;Magnetischer Summer (Spule): zusätzlich 1N4148 antiparallel. Piezo-Summer: keine Diode nötig.;Magnetic buzzer (coil): add a 1N4148 antiparallel. Piezo buzzer: no diode needed.
+plan.h3;bild;;Beschriftung Schaltplan/Aufbau-Bild;"LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch; sicherer: Pull-ups entfernen oder Pegelwandler.";"The PCF8574 LCD adapter has pull-ups to 5 V: usually not critical; safer: remove the pull-ups or use a level shifter."
+plan.h4;bild;;Beschriftung Schaltplan/Aufbau-Bild;DS3231-Modul ZS-042 lädt die Knopfzelle: bei CR2032 (nicht aufladbar) Diode/Widerstand der Ladeschaltung entfernen.;The ZS-042 DS3231 module charges the coin cell: with a CR2032 (not rechargeable) remove the diode/resistor of the charging circuit.
+plan.h5;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD (Client) und DS3231 (Server) teilen sich den I²C-Bus (Adressen 0x27/0x3F und 0x68) – beide gleichzeitig möglich.;LCD (client) and DS3231 (server) share the I²C bus (addresses 0x27/0x3F and 0x68) – both are possible at the same time.
+aufbau.titel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Aufbau der Zeiterfassung;Structure of the time tracking
+aufbau.client;bild;;Beschriftung Schaltplan/Aufbau-Bild;Client-Terminal;Client terminal
+aufbau.client_touch;bild;;Beschriftung Schaltplan/Aufbau-Bild;"4,3""-Touch + RC522";"4.3"" touch + RC522"
+aufbau.client_touch_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;SD schreibgeschützt;SD write-protected
+aufbau.client_lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 + RC522;LCD 1602 + RC522
+aufbau.client_lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pi OS Lite, SD schreibgeschützt;Pi OS Lite, SD write-protected
+aufbau.pcs;bild;;Beschriftung Schaltplan/Aufbau-Bild;Büro-PCs;Office PCs
+aufbau.browser;bild;;Beschriftung Schaltplan/Aufbau-Bild;Browser (HTTPS);Browser (HTTPS)
+aufbau.server;bild;;Beschriftung Schaltplan/Aufbau-Bild;Server;Server
+aufbau.server_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 + SSD + DS3231 – oder Linux-VM;Raspberry Pi 4 + SSD + DS3231 – or Linux VM
+aufbau.web;bild;;Beschriftung Schaltplan/Aufbau-Bild;Weboberfläche + API (Flask);Web interface + API (Flask)
+aufbau.db;bild;;Beschriftung Schaltplan/Aufbau-Bild;SQLite-Datenbank (auf SSD);SQLite database (on SSD)
+aufbau.zeit;bild;;Beschriftung Schaltplan/Aufbau-Bild;chrony · Zeit;chrony · time
+aufbau.spiegel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Spiegel-Dienst;Mirror service
+aufbau.extern;bild;;Beschriftung Schaltplan/Aufbau-Bild;Externe Datenbank;External database
+aufbau.extern_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;oder SQLite-Datei auf NAS;or SQLite file on a NAS
+aufbau.ntp;bild;;Beschriftung Schaltplan/Aufbau-Bild;Internet-Zeit (NTP);Internet time (NTP)
+aufbau.ntp_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;optional, sonst DS3231;optional, otherwise DS3231
+aufbau.echtzeit;bild;18;Beschriftung Schaltplan/Aufbau-Bild;Echtzeit (~1 s);real time (~1 s)
+aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhrzeit per NTP vom Server (chrony). Fällt das Netz aus, puffern sie Buchungen im Arbeitsspeicher und reichen sie nach.;The clients get their time from the server via NTP (chrony). If the network fails, they buffer entries in RAM and submit them later.

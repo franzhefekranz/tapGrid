@@ -10,7 +10,7 @@ subtitle: "Server, terminals, hardware and operation"
 
 A **server** holds the only database, provides the web interface via HTTPS and receives the entries of all terminals. The **client terminals** store nothing themselves: they send entries to the server via HTTPS, and their SD card is write-protected after setup. Optionally the server copies every change in real time to an external database.
 
-![Figure 0: Structure of tapGrid](../bilder/e_aufbau.png)
+![Figure 0: Structure of tapGrid](../bilder/en/e_aufbau.png)
 
 | Device | Hardware | Operating system | Sections |
 | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ For a terminal with LCD 1602, choose **Raspberry Pi OS Lite (64-bit)** in the Im
 
 Only wire with the power switched off. The pin numbers are the physical numbers of the 40-pin header: pin 1 (3V3) is the corner next to the SD card slot, odd pins on the inside, even pins at the board edge.
 
-![Figure 1: Circuit diagram with pin assignment (from `schaltplan/schaltplan_uebersicht.png`, as Fritzing file `tapgrid.fzz`)](../bilder/e_schaltplan.png)
+![Figure 1: Circuit diagram with pin assignment (from `schaltplan/schaltplan_uebersicht.png`, as Fritzing file `tapgrid.fzz`)](../bilder/en/e_schaltplan.png)
 
 ### 3.1 Display
 

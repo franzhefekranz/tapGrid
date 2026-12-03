@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="790" viewBox="0 0 1160 790" font-family="DejaVu Sans, Arial" font-size="13">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="32" font-size="20" font-weight="bold">tapGrid terminal – circuit diagram</text>
+<text x="20" y="52" fill="#555">Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3" DSI or LCD 1602 (I²C) · DS3231 RTC on the server</text>
+<rect x="60" y="90" width="300" height="550" fill="#f2f8f3" stroke="#1b7f3a" stroke-width="2" rx="6"/>
+<text x="210" y="110" text-anchor="middle" font-weight="bold">Raspberry Pi 4 – J8 (40 pins)</text>
+<circle cx="195" cy="130" r="8" fill="#ff7f00" stroke="#333"/>
+<text x="195" y="134" font-size="8" text-anchor="middle" fill="#fff">1</text>
+<text x="181" y="134" text-anchor="end" font-size="11" fill="#000">3V3</text>
+<circle cx="225" cy="130" r="8" fill="#e00000" stroke="#333"/>
+<text x="225" y="134" font-size="8" text-anchor="middle" fill="#fff">2</text>
+<text x="239" y="134" font-size="11" fill="#000">5V</text>
+<circle cx="195" cy="156" r="8" fill="#1abc9c" stroke="#333"/>
+<text x="195" y="160" font-size="8" text-anchor="middle" fill="#fff">3</text>
+<text x="181" y="160" text-anchor="end" font-size="11" fill="#000">GPIO2 SDA</text>
+<circle cx="225" cy="156" r="8" fill="#e00000" stroke="#333"/>
+<text x="225" y="160" font-size="8" text-anchor="middle" fill="#fff">4</text>
+<text x="239" y="160" font-size="11" fill="#000">5V</text>
+<circle cx="195" cy="182" r="8" fill="#2980b9" stroke="#333"/>
+<text x="195" y="186" font-size="8" text-anchor="middle" fill="#fff">5</text>
+<text x="181" y="186" text-anchor="end" font-size="11" fill="#000">GPIO3 SCL</text>
+<circle cx="225" cy="182" r="8" fill="#000000" stroke="#333"/>
+<text x="225" y="186" font-size="8" text-anchor="middle" fill="#fff">6</text>
+<text x="239" y="186" font-size="11" fill="#000">GND</text>
+<circle cx="195" cy="208" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="212" font-size="8" text-anchor="middle" fill="#fff">7</text>
+<text x="181" y="212" text-anchor="end" font-size="11" fill="#999">GPIO4</text>
+<circle cx="225" cy="208" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="212" font-size="8" text-anchor="middle" fill="#fff">8</text>
+<text x="239" y="212" font-size="11" fill="#999">GPIO14 TXD</text>
+<circle cx="195" cy="234" r="8" fill="#000000" stroke="#333"/>
+<text x="195" y="238" font-size="8" text-anchor="middle" fill="#fff">9</text>
+<text x="181" y="238" text-anchor="end" font-size="11" fill="#000">GND</text>
+<circle cx="225" cy="234" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="238" font-size="8" text-anchor="middle" fill="#fff">10</text>
+<text x="239" y="238" font-size="11" fill="#999">GPIO15 RXD</text>
+<circle cx="195" cy="260" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="264" font-size="8" text-anchor="middle" fill="#fff">11</text>
+<text x="181" y="264" text-anchor="end" font-size="11" fill="#999">GPIO17</text>
+<circle cx="225" cy="260" r="8" fill="#d35400" stroke="#333"/>
+<text x="225" y="264" font-size="8" text-anchor="middle" fill="#fff">12</text>
+<text x="239" y="264" font-size="11" fill="#000">GPIO18</text>
+<circle cx="195" cy="286" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="290" font-size="8" text-anchor="middle" fill="#fff">13</text>
+<text x="181" y="290" text-anchor="end" font-size="11" fill="#999">GPIO27</text>
+<circle cx="225" cy="286" r="8" fill="#000000" stroke="#333"/>
+<text x="225" y="290" font-size="8" text-anchor="middle" fill="#fff">14</text>
+<text x="239" y="290" font-size="11" fill="#000">GND</text>
+<circle cx="195" cy="312" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="316" font-size="8" text-anchor="middle" fill="#fff">15</text>
+<text x="181" y="316" text-anchor="end" font-size="11" fill="#999">GPIO22</text>
+<circle cx="225" cy="312" r="8" fill="#27ae60" stroke="#333"/>
+<text x="225" y="316" font-size="8" text-anchor="middle" fill="#fff">16</text>
+<text x="239" y="316" font-size="11" fill="#000">GPIO23</text>
+<circle cx="195" cy="338" r="8" fill="#ff7f00" stroke="#333"/>
+<text x="195" y="342" font-size="8" text-anchor="middle" fill="#fff">17</text>
+<text x="181" y="342" text-anchor="end" font-size="11" fill="#000">3V3</text>
+<circle cx="225" cy="338" r="8" fill="#c0392b" stroke="#333"/>
+<text x="225" y="342" font-size="8" text-anchor="middle" fill="#fff">18</text>
+<text x="239" y="342" font-size="11" fill="#000">GPIO24</text>
+<circle cx="195" cy="364" r="8" fill="#2c7be5" stroke="#333"/>
+<text x="195" y="368" font-size="8" text-anchor="middle" fill="#fff">19</text>
+<text x="181" y="368" text-anchor="end" font-size="11" fill="#000">GPIO10 MOSI</text>
+<circle cx="225" cy="364" r="8" fill="#000000" stroke="#333"/>
+<text x="225" y="368" font-size="8" text-anchor="middle" fill="#fff">20</text>
+<text x="239" y="368" font-size="11" fill="#000">GND</text>
+<circle cx="195" cy="390" r="8" fill="#8e44ad" stroke="#333"/>
+<text x="195" y="394" font-size="8" text-anchor="middle" fill="#fff">21</text>
+<text x="181" y="394" text-anchor="end" font-size="11" fill="#000">GPIO9 MISO</text>
+<circle cx="225" cy="390" r="8" fill="#7f8c8d" stroke="#333"/>
+<text x="225" y="394" font-size="8" text-anchor="middle" fill="#fff">22</text>
+<text x="239" y="394" font-size="11" fill="#000">GPIO25</text>
+<circle cx="195" cy="416" r="8" fill="#f1c40f" stroke="#333"/>
+<text x="195" y="420" font-size="8" text-anchor="middle" fill="#fff">23</text>
+<text x="181" y="420" text-anchor="end" font-size="11" fill="#000">GPIO11 SCLK</text>
+<circle cx="225" cy="416" r="8" fill="#16a085" stroke="#333"/>
+<text x="225" y="420" font-size="8" text-anchor="middle" fill="#fff">24</text>
+<text x="239" y="420" font-size="11" fill="#000">GPIO8 CE0</text>
+<circle cx="195" cy="442" r="8" fill="#000000" stroke="#333"/>
+<text x="195" y="446" font-size="8" text-anchor="middle" fill="#fff">25</text>
+<text x="181" y="446" text-anchor="end" font-size="11" fill="#000">GND</text>
+<circle cx="225" cy="442" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="446" font-size="8" text-anchor="middle" fill="#fff">26</text>
+<text x="239" y="446" font-size="11" fill="#999">GPIO7 CE1</text>
+<circle cx="195" cy="468" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="472" font-size="8" text-anchor="middle" fill="#fff">27</text>
+<text x="181" y="472" text-anchor="end" font-size="11" fill="#999">ID_SD</text>
+<circle cx="225" cy="468" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="472" font-size="8" text-anchor="middle" fill="#fff">28</text>
+<text x="239" y="472" font-size="11" fill="#999">ID_SC</text>
+<circle cx="195" cy="494" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="498" font-size="8" text-anchor="middle" fill="#fff">29</text>
+<text x="181" y="498" text-anchor="end" font-size="11" fill="#999">GPIO5</text>
+<circle cx="225" cy="494" r="8" fill="#000000" stroke="#333"/>
+<text x="225" y="498" font-size="8" text-anchor="middle" fill="#fff">30</text>
+<text x="239" y="498" font-size="11" fill="#000">GND</text>
+<circle cx="195" cy="520" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="524" font-size="8" text-anchor="middle" fill="#fff">31</text>
+<text x="181" y="524" text-anchor="end" font-size="11" fill="#999">GPIO6</text>
+<circle cx="225" cy="520" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="524" font-size="8" text-anchor="middle" fill="#fff">32</text>
+<text x="239" y="524" font-size="11" fill="#999">GPIO12</text>
+<circle cx="195" cy="546" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="550" font-size="8" text-anchor="middle" fill="#fff">33</text>
+<text x="181" y="550" text-anchor="end" font-size="11" fill="#999">GPIO13</text>
+<circle cx="225" cy="546" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="550" font-size="8" text-anchor="middle" fill="#fff">34</text>
+<text x="239" y="550" font-size="11" fill="#999">GND</text>
+<circle cx="195" cy="572" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="576" font-size="8" text-anchor="middle" fill="#fff">35</text>
+<text x="181" y="576" text-anchor="end" font-size="11" fill="#999">GPIO19</text>
+<circle cx="225" cy="572" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="576" font-size="8" text-anchor="middle" fill="#fff">36</text>
+<text x="239" y="576" font-size="11" fill="#999">GPIO16</text>
+<circle cx="195" cy="598" r="8" fill="#ccc" stroke="#333"/>
+<text x="195" y="602" font-size="8" text-anchor="middle" fill="#fff">37</text>
+<text x="181" y="602" text-anchor="end" font-size="11" fill="#999">GPIO26</text>
+<circle cx="225" cy="598" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="602" font-size="8" text-anchor="middle" fill="#fff">38</text>
+<text x="239" y="602" font-size="11" fill="#999">GPIO20</text>
+<circle cx="195" cy="624" r="8" fill="#000000" stroke="#333"/>
+<text x="195" y="628" font-size="8" text-anchor="middle" fill="#fff">39</text>
+<text x="181" y="628" text-anchor="end" font-size="11" fill="#000">GND</text>
+<circle cx="225" cy="624" r="8" fill="#ccc" stroke="#333"/>
+<text x="225" y="628" font-size="8" text-anchor="middle" fill="#fff">40</text>
+<text x="239" y="628" font-size="11" fill="#999">GPIO21</text>
+<text x="470" y="90" font-size="15" font-weight="bold">Wiring</text>
+<rect x="470" y="105" width="14" height="14" fill="#ff7f00"/>
+<text x="492" y="116" font-weight="bold">RC522 3.3V</text>
+<text x="630" y="116">Pin 17 (3,3 V)</text>
+<rect x="470" y="129" width="14" height="14" fill="#000"/>
+<text x="492" y="140" font-weight="bold">RC522 GND</text>
+<text x="630" y="140">Pin 20 (GND)</text>
+<rect x="470" y="153" width="14" height="14" fill="#16a085"/>
+<text x="492" y="164" font-weight="bold">RC522 SDA (CS)</text>
+<text x="630" y="164">Pin 24 (GPIO8 CE0)</text>
+<rect x="470" y="177" width="14" height="14" fill="#f1c40f"/>
+<text x="492" y="188" font-weight="bold">RC522 SCK</text>
+<text x="630" y="188">Pin 23 (GPIO11 SCLK)</text>
+<rect x="470" y="201" width="14" height="14" fill="#2c7be5"/>
+<text x="492" y="212" font-weight="bold">RC522 MOSI</text>
+<text x="630" y="212">Pin 19 (GPIO10 MOSI)</text>
+<rect x="470" y="225" width="14" height="14" fill="#8e44ad"/>
+<text x="492" y="236" font-weight="bold">RC522 MISO</text>
+<text x="630" y="236">Pin 21 (GPIO9 MISO)</text>
+<rect x="470" y="249" width="14" height="14" fill="#7f8c8d"/>
+<text x="492" y="260" font-weight="bold">RC522 RST</text>
+<text x="630" y="260">Pin 22 (GPIO25)</text>
+<rect x="470" y="273" width="14" height="14" fill="#ccc"/>
+<text x="492" y="284" font-weight="bold">RC522 IRQ</text>
+<text x="630" y="284">not connected</text>
+<rect x="470" y="297" width="14" height="14" fill="#e00000"/>
+<text x="492" y="308" font-weight="bold">Display 5V / GND</text>
+<text x="630" y="308">pin 2 / pin 6 – only if the display has its own power pins</text>
+<rect x="470" y="321" width="14" height="14" fill="#27ae60"/>
+<text x="492" y="332" font-weight="bold">LED green</text>
+<text x="630" y="332">pin 16 (GPIO23) → R1 330 Ω → anode; cathode → pin 25 GND</text>
+<rect x="470" y="345" width="14" height="14" fill="#c0392b"/>
+<text x="492" y="356" font-weight="bold">LED red</text>
+<text x="630" y="356">pin 18 (GPIO24) → R2 330 Ω → anode; cathode → pin 30 GND</text>
+<rect x="470" y="369" width="14" height="14" fill="#d35400"/>
+<text x="492" y="380" font-weight="bold">Buzzer</text>
+<text x="630" y="380">pin 12 (GPIO18) → R3 1 kΩ → base BC547</text>
+<rect x="470" y="393" width="14" height="14" fill="#555"/>
+<text x="492" y="404" font-weight="bold"></text>
+<text x="630" y="404">emitter → pin 14 GND; collector → buzzer −; buzzer + → pin 4 (5 V)</text>
+<rect x="470" y="417" width="14" height="14" fill="#1abc9c"/>
+<text x="492" y="428" font-weight="bold">LCD 1602 (opt.)</text>
+<text x="630" y="428">VCC → pin 4 (5 V), GND → pin 39, SDA → pin 3, SCL → pin 5</text>
+<rect x="470" y="441" width="14" height="14" fill="#6b2fa3"/>
+<text x="492" y="452" font-weight="bold">DS3231 (server)</text>
+<text x="630" y="452">VCC → pin 1 (3.3 V), GND → pin 9, SDA → pin 3, SCL → pin 5</text>
+<text x="470" y="500" font-size="15" font-weight="bold">LED driver (2×)</text>
+<g stroke="#000" stroke-width="2" fill="none"><line x1="470" y1="530" x2="510" y2="530"/><rect x="510" y="522" width="50" height="16"/><line x1="560" y1="530" x2="600" y2="530"/><path d="M600,518 L600,542 L620,530 Z" fill="#c0392b"/><line x1="620" y1="518" x2="620" y2="542"/><line x1="620" y1="530" x2="660" y2="530"/><line x1="660" y1="522" x2="660" y2="538"/></g>
+<text x="470" y="522" font-size="11">GPIO</text><text x="515" y="556" font-size="11">330 Ω</text><text x="668" y="534" font-size="11">GND</text>
+<text x="760" y="500" font-size="15" font-weight="bold">Buzzer driver</text>
+<g stroke="#000" stroke-width="2" fill="none"><line x1="760" y1="580" x2="790" y2="580"/><rect x="790" y="572" width="44" height="16"/><line x1="834" y1="580" x2="870" y2="580"/><line x1="870" y1="562" x2="870" y2="598"/><line x1="870" y1="572" x2="895" y2="555"/><line x1="870" y1="588" x2="895" y2="605"/><path d="M888,596 L895,605 L884,604" /><line x1="895" y1="555" x2="895" y2="545"/><rect x="880" y="520" width="30" height="25"/><line x1="895" y1="520" x2="895" y2="508"/><line x1="895" y1="605" x2="895" y2="625"/><line x1="885" y1="625" x2="905" y2="625"/></g>
+<text x="760" y="572" font-size="11">GPIO18</text><text x="792" y="604" font-size="11">1 kΩ</text><text x="916" y="538" font-size="11">Buzzer (active, 5 V)</text><text x="902" y="512" font-size="11">+5 V</text><text x="902" y="585" font-size="11">BC547</text><text x="912" y="629" font-size="11">GND</text>
+<text x="60" y="680" fill="#555" font-size="12.5">• RC522 only on 3.3 V (not 5 V). Enable SPI and I²C: sudo raspi-config → Interface Options.</text>
+<text x="60" y="699" fill="#555" font-size="12.5">• Magnetic buzzer (coil): add a 1N4148 antiparallel. Piezo buzzer: no diode needed.</text>
+<text x="60" y="718" fill="#555" font-size="12.5">• The PCF8574 LCD adapter has pull-ups to 5 V: usually not critical; safer: remove the pull-ups or use a level shifter.</text>
+<text x="60" y="737" fill="#555" font-size="12.5">• The ZS-042 DS3231 module charges the coin cell: with a CR2032 (not rechargeable) remove the diode/resistor of the charging circuit.</text>
+<text x="60" y="756" fill="#555" font-size="12.5">• LCD (client) and DS3231 (server) share the I²C bus (addresses 0x27/0x3F and 0x68) – both are possible at the same time.</text>
+</svg>

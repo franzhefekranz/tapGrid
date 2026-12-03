@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+     Vorlage der Projekt-Website; tools/website.py füllt sie je Sprache aus i18n/texte.csv -->
+<html lang="{{ t('sprache.code_html') }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t('site.titel') }}</title>
+<meta name="description" content="{{ t('site.beschreibung') }}">
+<link rel="icon" type="image/svg+xml" href="{{ wurzel }}tapgrid_mark.svg">
+{% for code in sprachen %}<link rel="alternate" hreflang="{{ code }}" href="{{ basis_url }}{{ '' if code == standard else code ~ '/' }}">
+{% endfor %}<link rel="stylesheet" href="{{ wurzel }}style.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="in">
+    <a class="marke" href="{{ wurzel }}{{ '' if sprache == standard else sprache ~ '/' }}"><img src="{{ wurzel }}tapgrid_mark.svg" alt=""><span>tap<b>Grid</b></span></a>
+    <nav>
+      <a href="#funktionen">{{ t('site.funktionen') }}</a>
+      <a href="#aufbau">{{ t('site.aufbau') }}</a>
+      <a href="#doku">{{ t('site.doku') }}</a>
+      <a href="{{ repo }}">GitHub</a>
+    </nav>
+    <span class="sprachen">{% for code, name in sprachen.items() %}{% if code == sprache %}<b>{{ name }}</b>{% else %}<a href="{{ wurzel }}{{ '' if code == standard else code ~ '/' }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="in">
+    <div class="text">
+      <h1>{{ t('site.hero_titel') }}</h1>
+      <p class="lead">{{ t('site.hero_text') }}</p>
+      <p class="knoepfe">
+        <a class="btn" href="{{ repo }}">{{ t('site.btn_github') }}</a>
+        <a class="btn hell" href="#doku">{{ t('site.btn_anleitungen') }}</a>
+      </p>
+      <p class="klein">{{ t('site.lizenz_kurz') }} · Raspberry Pi · Python · RC522</p>
+    </div>
+    <figure class="geraet">
+      <img src="{{ wurzel }}bilder/{{ bilder }}/bild02.png" alt="{{ t('site.bild_terminal') }}">
+      <figcaption>{{ t('site.bild_terminal') }}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="funktionen" class="abschnitt">
+  <div class="in">
+    <h2>{{ t('site.funktionen') }}</h2>
+    <div class="raster">
+      {% for i in range(1, 9) %}
+      <div class="kachel"><span class="nr">{{ '%02d'|format(i) }}</span><h3>{{ t('site.f%d_t'|format(i)) }}</h3><p>{{ t('site.f%d_x'|format(i)) }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt grau">
+  <div class="in">
+    <h2>{{ t('site.bilder') }}</h2>
+    <figure class="breit"><img src="{{ wurzel }}bilder/{{ bilder }}/bild05.png" alt="{{ t('site.bild_web') }}" loading="lazy"><figcaption>{{ t('site.bild_web') }}</figcaption></figure>
+    <div class="zwei">
+      <figure><img src="{{ wurzel }}bilder/{{ bilder }}/bild03.png" alt="{{ t('site.bild_meldungen') }}" loading="lazy"><figcaption>{{ t('site.bild_meldungen') }}</figcaption></figure>
+      <figure><img src="{{ wurzel }}bilder/{{ bilder }}/bild3b.png" alt="{{ t('site.bild_lcd') }}" loading="lazy"><figcaption>{{ t('site.bild_lcd') }}</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="aufbau" class="abschnitt">
+  <div class="in zwei text-bild">
+    <div>
+      <h2>{{ t('site.aufbau') }}</h2>
+      <p>{{ t('site.aufbau_x') }}</p>
+      <h2>{{ t('site.hardware') }}</h2>
+      <p>{{ t('site.hardware_x') }}</p>
+    </div>
+    <figure><img src="{{ wurzel }}bilder/{{ bilder }}/e_aufbau.png" alt="{{ t('site.aufbau') }}" loading="lazy"></figure>
+  </div>
+  <div class="in zwei">
+    <figure><img src="{{ wurzel }}bilder/e_gehaeuse_zuschnitt.png" alt="{{ t('site.bild_gehaeuse') }}" loading="lazy"><figcaption>{{ t('site.bild_gehaeuse') }}</figcaption></figure>
+    <figure><img src="{{ wurzel }}bilder/{{ bilder }}/e_schaltplan.png" alt="{{ t('site.bild_schaltplan') }}" loading="lazy"><figcaption>{{ t('site.bild_schaltplan') }}</figcaption></figure>
+  </div>
+</section>
+
+<section id="doku" class="abschnitt grau">
+  <div class="in">
+    <h2>{{ t('site.doku') }}</h2>
+    <div class="raster drei">
+      <div class="kachel doku"><h3>{{ t('site.doku_bedienung') }}</h3><p>{{ t('site.doku_bedienung_x') }}</p>
+        <p class="links"><a href="{{ wurzel }}{{ sprache }}/bedienungsanleitung.html">{{ t('site.online') }}</a>{% if pdf_bedienung %} · <a href="{{ wurzel }}pdf/{{ pdf_bedienung }}">{{ t('site.pdf') }}</a>{% endif %}</p></div>
+      <div class="kachel doku"><h3>{{ t('site.doku_einrichtung') }}</h3><p>{{ t('site.doku_einrichtung_x') }}</p>
+        <p class="links"><a href="{{ wurzel }}{{ sprache }}/einrichtungsanleitung.html">{{ t('site.online') }}</a>{% if pdf_einrichtung %} · <a href="{{ wurzel }}pdf/{{ pdf_einrichtung }}">{{ t('site.pdf') }}</a>{% endif %}</p></div>
+      <div class="kachel doku"><h3>{{ t('site.wiki') }}</h3><p>{{ t('site.wiki_x') }}</p>
+        <p class="links"><a href="{{ repo }}/wiki{{ '' if sprache == standard else '/' ~ wiki_start }}">{{ t('site.wiki') }}</a></p></div>
+    </div>
+    <h2 class="abstand">{{ t('site.loslegen') }}</h2>
+    <p>{{ t('site.loslegen_x') }}</p>
+<pre><code>git clone {{ repo }}.git tapgrid
+cd tapgrid &amp;&amp; cp config.example.ini config.ini
+python3 tools/init_db.py
+python3 -m web.app</code></pre>
+  </div>
+</section>
+
+<footer class="fuss">
+  <div class="in">
+    <span><b>tap<span class="gruen">Grid</span></b> · {{ t('site.fuss') }}</span>
+    <a href="https://github.com/franzhefekranz"><img src="{{ wurzel }}taxis_logo.svg" alt="Taxis Instruments"></a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+#
+# Baut die Projekt-Website (Deutsch/Englisch, Online-Anleitungen, PDFs) und veröffentlicht sie
+# unter https://franzhefekranz.github.io/tapGrid/
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/**"
+      - "i18n/**"
+      - "tools/website.py"
+      - "tools/sprachen.py"
+      - "tools/anleitungen_pdf.py"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends pandoc fonts-dejavu-core python3-jinja2
+
+      - name: PDFs bauen
+        env:
+          CHROME: google-chrome
+        run: python3 tools/anleitungen_pdf.py
+
+      - name: Website bauen
+        run: python3 tools/website.py
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/website
+
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

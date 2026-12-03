@@ -7,8 +7,15 @@ Alle Bauteile (Pi-GPIO-Leiste, RC522, LEDs, Widerstände, Transistor, Summer, Di
 eigene Fritzing-Teile in der .fzz eingebettet, damit die Datei ohne Zusatz-Bibliotheken öffnet.
 Breadboard- und Schaltplanansicht enthalten verdrahtete Leitungen; die Leiterplattenansicht zeigt Luftlinien.
 """
+import os
+import shutil
+import subprocess
+import sys
 import zipfile
 from xml.sax.saxutils import escape
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from zeit import i18n   # noqa: E402
 
 DPI = 90  # Fritzing-Szene: 90 px pro Zoll
 
@@ -305,18 +312,19 @@ def bauen():
 
 
 # ------------------------------------------------------------------ Übersichts-Schaltplan (SVG, druckbar)
-def uebersicht():
-    """Gut lesbarer Schaltplan als SVG (unabhängig von Fritzing)."""
+def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
+    """Gut lesbarer Schaltplan als SVG (unabhängig von Fritzing), Beschriftung aus i18n/texte.csv."""
+    T = lambda k: i18n.t("plan." + k, sprache)   # noqa: E731
     W, H = 1160, 790
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
          f'font-family="DejaVu Sans, Arial" font-size="13">',
          '<rect width="100%" height="100%" fill="#fff"/>',
-         '<text x="20" y="32" font-size="20" font-weight="bold">tapGrid-Terminal – Schaltplan</text>',
-         '<text x="20" y="52" fill="#555">Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3" DSI oder LCD 1602 (I²C) · DS3231-RTC am Server</text>']
+         f'<text x="20" y="32" font-size="20" font-weight="bold">{escape(T("titel"))}</text>',
+         f'<text x="20" y="52" fill="#555">{escape(T("untertitel"))}</text>']
     # Pi-Leiste
     x0, y0 = 60, 90
     o.append(f'<rect x="{x0}" y="{y0}" width="300" height="{20*26+30}" fill="#f2f8f3" stroke="#1b7f3a" stroke-width="2" rx="6"/>')
-    o.append(f'<text x="{x0+150}" y="{y0+20}" text-anchor="middle" font-weight="bold">Raspberry Pi 4 – J8 (40-polig)</text>')
+    o.append(f'<text x="{x0+150}" y="{y0+20}" text-anchor="middle" font-weight="bold">{escape(T("leiste"))}</text>')
     benutzt = {}
     for (a, ap), (b, bp), farbe, sig in NETZE:
         for n, p in ((a, ap), (b, bp)):
@@ -338,20 +346,21 @@ def uebersicht():
             o.append(f'<text x="{cx+14}" y="{cy+4}" font-size="11" fill="{"#000" if i in benutzt else "#999"}">{escape(name)}</text>')
     # Tabelle rechts
     tx, ty = 470, 90
-    o.append(f'<text x="{tx}" y="{ty}" font-size="15" font-weight="bold">Verdrahtung</text>')
+    o.append(f'<text x="{tx}" y="{ty}" font-size="15" font-weight="bold">{escape(T("verdrahtung"))}</text>')
     zeilen = [
         ("RC522 3.3V", "Pin 17 (3,3 V)", "#ff7f00"), ("RC522 GND", "Pin 20 (GND)", "#000"),
         ("RC522 SDA (CS)", "Pin 24 (GPIO8 CE0)", "#16a085"), ("RC522 SCK", "Pin 23 (GPIO11 SCLK)", "#f1c40f"),
         ("RC522 MOSI", "Pin 19 (GPIO10 MOSI)", "#2c7be5"), ("RC522 MISO", "Pin 21 (GPIO9 MISO)", "#8e44ad"),
-        ("RC522 RST", "Pin 22 (GPIO25)", "#7f8c8d"), ("RC522 IRQ", "nicht angeschlossen", "#ccc"),
-        ("Display 5V / GND", "Pin 2 / Pin 6 – nur falls das Display eigene Stromanschlüsse hat", "#e00000"),
-        ("LED grün", "Pin 16 (GPIO23) → R1 330 Ω → Anode; Kathode → Pin 25 GND", "#27ae60"),
-        ("LED rot", "Pin 18 (GPIO24) → R2 330 Ω → Anode; Kathode → Pin 30 GND", "#c0392b"),
-        ("Summer", "Pin 12 (GPIO18) → R3 1 kΩ → Basis BC547", "#d35400"),
-        ("", "Emitter → Pin 14 GND; Kollektor → Summer −; Summer + → Pin 4 (5 V)", "#555"),
-        ("LCD 1602 (opt.)", "VCC → Pin 4 (5 V), GND → Pin 39, SDA → Pin 3, SCL → Pin 5", "#1abc9c"),
-        ("DS3231 (Server)", "VCC → Pin 1 (3,3 V), GND → Pin 9, SDA → Pin 3, SCL → Pin 5", "#6b2fa3"),
+        ("RC522 RST", "Pin 22 (GPIO25)", "#7f8c8d"), ("RC522 IRQ", T("irq"), "#ccc"),
+        ("Display 5V / GND", T("display"), "#e00000"),
+        (T("led_gruen"), T("led_gruen_x"), "#27ae60"),
+        (T("led_rot"), T("led_rot_x"), "#c0392b"),
+        (T("summer"), T("summer_x"), "#d35400"),
+        ("", T("summer_x2"), "#555"),
+        (T("lcd"), T("lcd_x"), "#1abc9c"),
+        (T("rtc"), T("rtc_x"), "#6b2fa3"),
     ]
+    zeilen = [(a, b.replace("Pin ", T("pin") + " ") if sprache != "de" else b, f) for a, b, f in zeilen]
     for i, (a, b, f) in enumerate(zeilen):
         yy = ty + 26 + i * 24
         o.append(f'<rect x="{tx}" y="{yy-11}" width="14" height="14" fill="{f}"/>')
@@ -359,7 +368,7 @@ def uebersicht():
         o.append(f'<text x="{tx+160}" y="{yy}">{escape(b)}</text>')
     # Kleinschaltungen
     sx, sy = 470, 500
-    o.append(f'<text x="{sx}" y="{sy}" font-size="15" font-weight="bold">LED-Treiber (2×)</text>')
+    o.append(f'<text x="{sx}" y="{sy}" font-size="15" font-weight="bold">{escape(T("led_treiber"))}</text>')
     o.append(f'<g stroke="#000" stroke-width="2" fill="none">'
              f'<line x1="{sx}" y1="{sy+30}" x2="{sx+40}" y2="{sy+30}"/><rect x="{sx+40}" y="{sy+22}" width="50" height="16"/>'
              f'<line x1="{sx+90}" y1="{sy+30}" x2="{sx+130}" y2="{sy+30}"/>'
@@ -369,7 +378,7 @@ def uebersicht():
     o.append(f'<text x="{sx}" y="{sy+22}" font-size="11">GPIO</text><text x="{sx+45}" y="{sy+56}" font-size="11">330 Ω</text>'
              f'<text x="{sx+198}" y="{sy+34}" font-size="11">GND</text>')
     bx, by = 760, 500
-    o.append(f'<text x="{bx}" y="{by}" font-size="15" font-weight="bold">Summer-Treiber</text>')
+    o.append(f'<text x="{bx}" y="{by}" font-size="15" font-weight="bold">{escape(T("summer_treiber"))}</text>')
     o.append(f'<g stroke="#000" stroke-width="2" fill="none">'
              f'<line x1="{bx}" y1="{by+80}" x2="{bx+30}" y2="{by+80}"/><rect x="{bx+30}" y="{by+72}" width="44" height="16"/>'
              f'<line x1="{bx+74}" y1="{by+80}" x2="{bx+110}" y2="{by+80}"/><line x1="{bx+110}" y1="{by+62}" x2="{bx+110}" y2="{by+98}"/>'
@@ -379,21 +388,19 @@ def uebersicht():
              f'<line x1="{bx+135}" y1="{by+20}" x2="{bx+135}" y2="{by+8}"/><line x1="{bx+135}" y1="{by+105}" x2="{bx+135}" y2="{by+125}"/>'
              f'<line x1="{bx+125}" y1="{by+125}" x2="{bx+145}" y2="{by+125}"/></g>')
     o.append(f'<text x="{bx}" y="{by+72}" font-size="11">GPIO18</text><text x="{bx+32}" y="{by+104}" font-size="11">1 kΩ</text>'
-             f'<text x="{bx+156}" y="{by+38}" font-size="11">Summer (aktiv, 5 V)</text><text x="{bx+142}" y="{by+12}" font-size="11">+5 V</text>'
+             f'<text x="{bx+156}" y="{by+38}" font-size="11">{escape(T("summer_aktiv"))}</text><text x="{bx+142}" y="{by+12}" font-size="11">+5 V</text>'
              f'<text x="{bx+142}" y="{by+85}" font-size="11">BC547</text><text x="{bx+152}" y="{by+129}" font-size="11">GND</text>')
-    for i, hinweis in enumerate([
-            "RC522 nur an 3,3 V (nicht 5 V). SPI und I²C aktivieren: sudo raspi-config → Interface Options.",
-            "Magnetischer Summer (Spule): zusätzlich 1N4148 antiparallel. Piezo-Summer: keine Diode nötig.",
-            "LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch; sicherer: Pull-ups entfernen oder Pegelwandler.",
-            "DS3231-Modul ZS-042 lädt die Knopfzelle: bei CR2032 (nicht aufladbar) Diode/Widerstand der Ladeschaltung entfernen.",
-            "LCD (Client) und DS3231 (Server) teilen sich den I²C-Bus (Adressen 0x27/0x3F und 0x68) – beide gleichzeitig möglich."]):
+    for i, hinweis in enumerate(T(f"h{n}") for n in range(1, 6)):
         o.append(f'<text x="60" y="{680 + i * 19}" fill="#555" font-size="12.5">• {escape(hinweis)}</text>')
     o.append('</svg>')
-    with open("schaltplan_uebersicht.svg", "w", encoding="utf-8") as f:
+    with open(datei, "w", encoding="utf-8") as f:
         f.write("\n".join(o))
+    if shutil.which("rsvg-convert"):
+        subprocess.run(["rsvg-convert", "-o", datei.replace(".svg", ".png"), datei], check=True)
 
 
 if __name__ == "__main__":
     bauen()
-    uebersicht()
-    print("tapgrid.fzz und schaltplan_uebersicht.svg erzeugt")
+    for code in i18n.sprachen():
+        uebersicht(code, "schaltplan_uebersicht.svg" if code == i18n.QUELLE else f"schaltplan_uebersicht_{code}.svg")
+    print("tapgrid.fzz und schaltplan_uebersicht*.svg erzeugt")

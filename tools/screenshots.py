@@ -5,6 +5,7 @@
 
     python3 tools/screenshots.py en          # -> docs/anleitung/bilder/en/bild*.png
     python3 tools/screenshots.py de fr       # mehrere Sprachen
+    python3 tools/screenshots.py en --nur-diagramme   # nur Aufbau-Bild und Schaltplan (ohne Chrome)
 
 Legt eine Testdatenbank mit erfundenen Mitarbeitern an (Texte aus i18n/texte.csv, Bereich „demo“),
 startet die Weboberfläche lokal und fotografiert alle Seiten mit Chrome. Die Terminalbilder
@@ -346,14 +347,87 @@ def fotografieren(sprache: str, ziel: Path):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# --------------------------------------------------------------------------- Aufbau und Schaltplan
+def aufbau_svg(sprache) -> str:
+    """Architekturbild als SVG, Beschriftung aus i18n/texte.csv (Schlüssel aufbau.*)."""
+    from zeit import i18n
+    t = lambda k: html.escape(i18n.t("aufbau." + k, sprache))   # noqa: E731
+    halo = 'paint-order="stroke" stroke="#fff" stroke-width="6" stroke-linejoin="round"'
+
+    def box(x, y, w, h, rand, fuell, zeilen):
+        o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fuell}" stroke="{rand}" stroke-width="3"/>']
+        y0 = y + h / 2 - (len(zeilen) - 1) * 16
+        for i, (txt, art) in enumerate(zeilen):
+            gr, gew, fa = {"t": (21, "bold", "#000"), "n": (20, "normal", "#111"), "k": (17, "normal", "#555")}[art]
+            o.append(f'<text x="{x + w / 2}" y="{y0 + i * 32 + 7}" text-anchor="middle" font-size="{gr}" '
+                     f'font-weight="{gew}" fill="{fa}">{txt}</text>')
+        return "".join(o)
+
+    def zeile(x, y, w, txt):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="50" rx="6" fill="#fff" stroke="#9fb3d6" stroke-width="1.5"/>'
+                f'<text x="{x + w / 2}" y="{y + 32}" text-anchor="middle" font-size="20">{txt}</text>')
+
+    g, gf = "#1b7f3a", "#f2f8f3"
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" width="1650" height="840" viewBox="0 0 1650 840" '
+         'font-family="DejaVu Sans, Arial, sans-serif">',
+         '<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+         '<path d="M0,0 L10,5 L0,10 Z" fill="#555"/></marker></defs>',
+         '<rect width="1650" height="840" fill="#fff"/>',
+         f'<text x="30" y="45" font-size="30" font-weight="bold">{t("titel")}</text>',
+         box(60, 105, 345, 120, g, gf, [(t("client"), "t"), (t("client_touch"), "n"), (t("client_touch_x"), "k")]),
+         box(60, 360, 345, 120, g, gf, [(t("client"), "t"), (t("client_lcd"), "n"), (t("client_lcd_x"), "k")]),
+         box(60, 615, 345, 120, "#888", "#f5f5f5", [(t("pcs"), "t"), (t("browser"), "n")]),
+         '<rect x="570" y="225" width="510" height="405" rx="14" fill="#eef3fb" stroke="#1f5fbf" stroke-width="3"/>',
+         f'<text x="825" y="270" text-anchor="middle" font-size="28" font-weight="bold">{t("server")}</text>',
+         f'<text x="825" y="300" text-anchor="middle" font-size="18" fill="#555">{t("server_x")}</text>',
+         zeile(607, 322, 435, "nginx · HTTPS :443"), zeile(607, 385, 435, t("web")), zeile(607, 448, 435, t("db")),
+         zeile(607, 511, 210, t("zeit")), zeile(832, 511, 210, t("spiegel")),
+         box(1245, 285, 345, 135, "#6b2fa3", "#f6effb", [(t("extern"), "t"), ("PostgreSQL / MariaDB", "n"),
+                                                         (t("extern_x"), "k")]),
+         box(1245, 510, 345, 105, "#9a6700", "#fff8e6", [(t("ntp"), "t"), (t("ntp_x"), "k")]),
+         '<g fill="none" stroke="#555" stroke-width="3">',
+         '<path d="M405,165 C500,165 500,345 603,345" marker-end="url(#p)"/>',
+         '<path d="M405,420 C500,420 500,352 603,352" marker-end="url(#p)"/>',
+         '<path d="M405,675 C560,675 520,360 603,360" marker-end="url(#p)"/>',
+         '<path d="M1045,537 L1140,537 C1195,537 1185,353 1240,353" marker-end="url(#p)"/>',
+         '<path d="M1417,617 C1417,700 760,700 712,572" stroke-dasharray="9 7" marker-end="url(#p)"/></g>',
+         f'<g font-size="17" fill="#333"><text x="232" y="300" text-anchor="middle">HTTPS + Token ⟶</text>'
+         f'<text x="420" y="705" {halo}>HTTPS</text><text x="1088" y="563" font-size="15">{t("echtzeit")}</text>'
+         f'<text x="1080" y="712" {halo}>NTP</text></g>',
+         f'<text x="30" y="795" font-size="17" fill="#555">{t("fuss")}</text>',
+         '</svg>']
+    return "\n".join(o)
+
+
+def diagramme(sprache, ziel: Path):
+    """e_aufbau.png und e_schaltplan.png für eine Sprache (braucht rsvg-convert)."""
+    ziel.mkdir(parents=True, exist_ok=True)
+    svg = ziel / "e_aufbau.svg"
+    svg.write_text(aufbau_svg(sprache), encoding="utf-8")
+    subprocess.run(["rsvg-convert", "-o", str(ziel / "e_aufbau.png"), str(svg)], check=True)
+    svg.unlink()
+    alt = Path.cwd()
+    try:
+        os.chdir(WURZEL / "schaltplan")
+        sys.path.insert(0, str(WURZEL / "schaltplan"))
+        import fritzing_erzeugen
+        fritzing_erzeugen.uebersicht(sprache, str(ziel / "e_schaltplan.svg"))
+    finally:
+        os.chdir(alt)
+    (ziel / "e_schaltplan.svg").unlink()
+    print("  ", ziel / "e_aufbau.png", ziel / "e_schaltplan.png")
+
+
 def main():
     from zeit import i18n
-    sprachen = sys.argv[1:] or [s for s in i18n.sprachen()]
+    sprachen = [a for a in sys.argv[1:] if not a.startswith("--")] or list(i18n.sprachen())
     for s in sprachen:
         if not i18n.gueltig(s):
             sys.exit(f"Sprache {s} gibt es nicht in i18n/texte.csv")
         print(f"Sprache {s}:")
-        fotografieren(s, ZIEL / s)
+        diagramme(s, ZIEL / s)
+        if "--nur-diagramme" not in sys.argv:
+            fotografieren(s, ZIEL / s)
 
 
 if __name__ == "__main__":
