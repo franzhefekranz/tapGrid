@@ -40,8 +40,11 @@ class RC522:
                 time.sleep(0.05)
                 self._rst.on()
                 time.sleep(0.05)
-            except Exception:
-                self._rst = None   # RST kann alternativ fest an 3,3 V hängen
+            except Exception as e:   # RST kann alternativ fest an 3,3 V hängen
+                self._rst = None
+                import sys
+                print(f"RC522: RST an GPIO{rst_gpio} nicht schaltbar ({e}) – RST muss dann an 3,3 V hängen",
+                      file=sys.stderr)
         self.init(gain)
 
     # ------------------------------------------------------------------ Low level
@@ -74,7 +77,8 @@ class RC522:
             self._set(TxControlReg, 0x03)       # Antenne ein
         v = self.version()
         if v in (0x00, 0xFF):
-            raise RC522Error(f"RC522 antwortet nicht (VersionReg=0x{v:02X}) – Verkabelung/SPI prüfen")
+            raise RC522Error(f"RC522 antwortet nicht (VersionReg=0x{v:02X}) – Verkabelung/SPI prüfen; "
+                             f"0x00: MISO, RST oder 3,3 V fehlen; 0xFF: MISO hängt fest oder falscher CS-Pin")
 
     def close(self):
         try:
