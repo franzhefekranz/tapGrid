@@ -195,6 +195,7 @@ Gravur auf der Front: Kartensymbol, „KARTE HIER VORHALTEN“, das tapGrid-Logo
 `gehaeuse/gehaeuse_tapgrid.svg` – 2 mm Sperrholz, Fingerzinken mit Presspassung, außen 128 × 150 × 50 mm, rot = schneiden, blau = gravieren.
 `gehaeuse/gehaeuse_tapgrid_versatz0.075.svg` – dieselben Teile, Konturen je Seite um 0,075 mm (= 0,15 mm gesamt) versetzt.
 Nimm die erste Datei, wenn deine Lasersoftware die Kerf-Kompensation macht; sonst die zweite. Andere Werte: `python3 gehaeuse.py --offset 0.1`.
+3 mm Sperrholz: Dateien mit `_3mm` (`python3 gehaeuse.py --variante lcd --material 3`); gleiche Innenmaße, außen je Richtung 2 mm größer. Der RC522 liest durch 3 mm genauso.
 
 Teile: Front (Displayfenster, Kartensymbol, 2 LED-Löcher), Rückwand (2 Schlüssellöcher für Wandmontage, Langlöcher für M2,5-Abstandsbolzen zum Pi, Kabeldurchlass für USB-C, Lüftung), Deckel + Boden (Lüftungslöcher), 2 Seiten, Displayrahmen und RFID-Rahmen.
 

@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from zeit import i18n   # noqa: E402
 
 # ------------------------------------------------------------------ Parameter (mm)
-T = 2.0                    # Materialstärke
+T = 2.0                    # Materialstärke (Option --material; Innenmaße bleiben gleich)
 INNEN_TIEFE = 46.0         # Platz für Stapel Display + Pi (+ NVMe-Platine) von Front-Innenseite bis Rückwand
 B_AUSSEN = 128.0           # Außenbreite
 H_AUSSEN = 150.0           # Außenhöhe
@@ -301,20 +301,24 @@ def bauen(variante="dsi"):
     else:
         W, H, D = B_AUSSEN, H_AUSSEN, INNEN_TIEFE + 2 * T
         rfid_oben = RFID_OBEN
-    nW, nH, nD = anzahl(W), anzahl(H), anzahl(D - 2 * T)
+    # Lagen und Ausschnitte sind für 2 mm Material bemessen (W, H). Bei anderer Stärke wachsen die
+    # Außenmaße um 2·d, alles auf Front und Rückwand rückt um d nach innen – die Innenmaße bleiben gleich.
+    d = T - 2.0
+    WA, HA = W + 2 * d, H + 2 * d
+    nW, nH, nD = anzahl(WA), anzahl(HA), anzahl(D - 2 * T)
     A = lambda L, n: kante_voll(L, n, True)       # noqa: E731  Zinken an den Ecken
     B = lambda L, n: kante_voll(L, n, False)      # noqa: E731
     teile = []
 
     # Koordinaten der Teile: x nach rechts, y nach oben (Umriss); Löcher werden später gespiegelt
-    front = Teil("Front", W, H, [A(W, nW), A(H, nH), A(W, nW), A(H, nH)])
-    rueck = Teil("Rückwand", W, H, [A(W, nW), A(H, nH), A(W, nW), A(H, nH)])
+    front = Teil("Front", WA, HA, [A(WA, nW), A(HA, nH), A(WA, nW), A(HA, nH)])
+    rueck = Teil("Rückwand", WA, HA, [A(WA, nW), A(HA, nH), A(WA, nW), A(HA, nH)])
     for p in (front, rueck):
         p.loecher_y_oben = True
-    deckel = Teil("Deckel", W, D, [B(W, nW), kante_innen(D, nD, False), B(W, nW), kante_innen(D, nD, False)])
-    boden = Teil("Boden", W, D, [B(W, nW), kante_innen(D, nD, False), B(W, nW), kante_innen(D, nD, False)])
-    seite_l = Teil("Seite links", D, H, [kante_innen(D, nD, True), B(H, nH), kante_innen(D, nD, True), B(H, nH)])
-    seite_r = Teil("Seite rechts", D, H, [kante_innen(D, nD, True), B(H, nH), kante_innen(D, nD, True), B(H, nH)])
+    deckel = Teil("Deckel", WA, D, [B(WA, nW), kante_innen(D, nD, False), B(WA, nW), kante_innen(D, nD, False)])
+    boden = Teil("Boden", WA, D, [B(WA, nW), kante_innen(D, nD, False), B(WA, nW), kante_innen(D, nD, False)])
+    seite_l = Teil("Seite links", D, HA, [kante_innen(D, nD, True), B(HA, nH), kante_innen(D, nD, True), B(HA, nH)])
+    seite_r = Teil("Seite rechts", D, HA, [kante_innen(D, nD, True), B(HA, nH), kante_innen(D, nD, True), B(HA, nH)])
 
     # --- Front (Koordinaten von oben links, Blick von vorne)
     disp_cx, disp_cy = W / 2, DISP_OBEN + DISP_H / 2
@@ -369,11 +373,11 @@ def bauen(variante="dsi"):
 
     # --- Deckel/Boden Lüftung
     for p in (deckel, boden):
-        nx = int((W - 30) // LUEFT_RASTER)
+        nx = int((WA - 30) // LUEFT_RASTER)
         ny = int((D - 14) // LUEFT_RASTER)
         for ix in range(nx + 1):
             for iy in range(ny + 1):
-                x = W / 2 + (ix - nx / 2) * LUEFT_RASTER
+                x = WA / 2 + (ix - nx / 2) * LUEFT_RASTER
                 y = D / 2 + (iy - ny / 2) * LUEFT_RASTER
                 if (ix + iy) % 2 == 0:
                     p.kreis(x, y, LUEFT_D)
@@ -394,7 +398,14 @@ def bauen(variante="dsi"):
     if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
         teile += [Teil("ESP32-Leiste links", ESP_LEISTE, el), Teil("ESP32-Leiste rechts", ESP_LEISTE, el),
                   Teil("ESP32-Leiste oben", eb + 2 * ESP_LEISTE, ESP_LEISTE)]
-    info = {"W": W, "H": H, "D": D, "nW": nW, "nH": nH, "nD": nD}
+    if d:   # Front und Rückwand: Ausschnitte und Gravur um d nach innen schieben
+        for t in (front, rueck):
+            t.loecher = [(l[0], l[1] + d, l[2] + d) + tuple(l[3:]) for l in t.loecher]
+            if t.gravur:
+                t.gravur = [f'<g transform="translate({d:.3f},{d:.3f})">' + "".join(t.gravur) + "</g>"]
+            if getattr(t, "gravur_hinten", None):
+                t.gravur_hinten = [(cx + d, cy + d, w, h) for (cx, cy, w, h) in t.gravur_hinten]
+    info = {"W": WA, "H": HA, "D": D, "nW": nW, "nH": nH, "nD": nD}
     return teile, info
 
 
@@ -462,12 +473,14 @@ if __name__ == "__main__":
     ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
     ap.add_argument("--variante", choices=["dsi", "lcd", "esp32", "c3"], default="dsi")
     ap.add_argument("--sprache", default="de", help="Sprache der Gravurtexte (de, en, …)")
+    ap.add_argument("--material", type=float, default=2.0, help="Materialstärke in mm (2 oder 3)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    T = a.material
     SPRACHE["code"] = i18n.gueltig(a.sprache) or "de"
     teile, info = bauen(a.variante)
     basis = "gehaeuse_tapgrid" + ("" if a.variante == "dsi" else "_" + a.variante) + \
-        ("" if SPRACHE["code"] == "de" else "_" + SPRACHE["code"])
+        ("" if T == 2.0 else f"_{T:g}mm") + ("" if SPRACHE["code"] == "de" else "_" + SPRACHE["code"])
     name = a.out or (basis + ".svg" if not a.offset else f"{basis}_versatz{a.offset}.svg")
     with open(name, "w", encoding="utf-8") as f:
         f.write(svg(teile, a.offset))

@@ -680,6 +680,8 @@ Mounting height: card symbol about 110–130 cm above the floor, not in direct s
 
 **LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi sits on the back panel with standoffs (slots); RFID frame and LEDs as above.
 
+**3 mm plywood instead of 2 mm:** use the files ending in `_3mm` (e.g. `gehaeuse_tapgrid_lcd_3mm.svg`, generated with `python3 gehaeuse.py --variante lcd --material 3`). The inner dimensions stay the same, the enclosure becomes 2 mm larger on the outside in every direction; finger joints, cut-outs and engraving adapt. The RC522 reads through 3 mm of wood just as reliably; it only has to sit directly against the inside of the front. The screws of the LCD module need to be 1 mm longer.
+
 **3D printing instead of laser** (`gehaeuse/3d/`): the enclosure is one piece, the lid (back panel) snaps in with four latches. Dimensions, cut-outs and engraving are the same as for the laser enclosure; the display and RFID frames are printed onto the inside of the front.
 
 ![Figure 3a: 3D-printed enclosure (LCD variant), lid with snap latches](../bilder/en/e_gehaeuse_3d.png)
