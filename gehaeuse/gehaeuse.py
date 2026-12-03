@@ -207,8 +207,8 @@ def schluessel_path(cx, cy, off):
 def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
     """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm).
 
-    Zeichen TI von Taxis Instruments mit zwei Flächen, die sich nicht überlappen: „hell“ (das i)
-    und „dunkel“ (das T, Kreis des i ausgespart). Grau mit wenig Leistung, schwarz mit voller Leistung.
+    Zeichen TI von Taxis Instruments mit zwei Flächen, die sich nicht überlappen: „kontur“ (nur der Umriss des i)
+    und „dunkel“ (das T, Kreis des i ausgespart). Beide mit voller Leistung (schwarz).
     """
     if not LOGO_DATEI.exists():
         return ""
@@ -220,7 +220,7 @@ def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
         tx, ty = float(m.group(1)), float(m.group(2))
     s = breite / w
     teile = []
-    for teil, farbe in (("hell", LOGO_GRAU), ("dunkel", LOGO_SCHWARZ)):
+    for teil, farbe in (("kontur", LOGO_SCHWARZ), ("dunkel", LOGO_SCHWARZ)):
         m = re.search(rf'id="{teil}"[^>]* d="([^"]+)"', svg)
         if m:
             teile.append(f'<path fill="{farbe}" fill-rule="evenodd" stroke="none" d="{m.group(1)}"/>')
