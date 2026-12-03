@@ -652,13 +652,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid 7e726759-bc1e-5e05-82b6-38769b624d54))
-	(text "ESP32 DevKit: the pin layout differs between 30- and 38-pin boards,
-the GPIO numbers are printed on the board.
-RC522 on 3.3 V, LCD on 5 V (from the USB connector).
-Without level shifter: remove the pull-ups on the LCD adapter
-and connect SDA_3V3/SCL_3V3 directly.
-BC547 (flat side facing you): C-B-E, S8050: E-B-C.
-Diode only with a magnetic buzzer."
+	(text "ESP32 DevKit: the pin layout differs between 30- and 38-pin boards,\nthe GPIO numbers are printed on the board.\nRC522 on 3.3 V, LCD on 5 V (from the USB connector).\nWithout level shifter: remove the pull-ups on the LCD adapter\nand connect SDA_3V3/SCL_3V3 directly.\nBC547 (flat side facing you): C-B-E, S8050: E-B-C.\nDiode only with a magnetic buzzer."
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

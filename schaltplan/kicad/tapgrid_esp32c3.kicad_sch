@@ -654,14 +654,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid b681dcd9-d193-5333-ad2f-feb7a36e203d))
-	(text "ESP32-C3 Super Mini: in config.h BOARD_C3_SUPERMINI aktivieren.
-GPIO2 (Boot-Pin) und GPIO20/21 frei lassen (Pin 21 stört das WLAN).
-GPIO8/9 sind Boot-Pins: die I2C-Pull-ups halten sie beim Start auf high.
-RC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).
-Ohne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen
-und SDA_3V3/SCL_3V3 direkt anschließen.
-BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.
-Diode nur bei magnetischem Summer."
+	(text "ESP32-C3 Super Mini: in config.h BOARD_C3_SUPERMINI aktivieren.\nGPIO2 (Boot-Pin) und GPIO20/21 frei lassen (Pin 21 stört das WLAN).\nGPIO8/9 sind Boot-Pins: die I2C-Pull-ups halten sie beim Start auf high.\nRC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).\nOhne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen\nund SDA_3V3/SCL_3V3 direkt anschließen.\nBC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\nDiode nur bei magnetischem Summer."
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

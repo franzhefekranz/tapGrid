@@ -654,14 +654,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid ecbb1ca6-fd0c-5765-927d-19af690fadc5))
-	(text "ESP32-C3 Super Mini: enable BOARD_C3_SUPERMINI in config.h.
-Leave GPIO2 (boot pin) and GPIO20/21 unused (pin 21 disturbs Wi-Fi).
-GPIO8/9 are boot pins: the I2C pull-ups keep them high at startup.
-RC522 on 3.3 V, LCD on 5 V (from the USB connector).
-Without level shifter: remove the pull-ups on the LCD adapter
-and connect SDA_3V3/SCL_3V3 directly.
-BC547 (flat side facing you): C-B-E, S8050: E-B-C.
-Diode only with a magnetic buzzer."
+	(text "ESP32-C3 Super Mini: enable BOARD_C3_SUPERMINI in config.h.\nLeave GPIO2 (boot pin) and GPIO20/21 unused (pin 21 disturbs Wi-Fi).\nGPIO8/9 are boot pins: the I2C pull-ups keep them high at startup.\nRC522 on 3.3 V, LCD on 5 V (from the USB connector).\nWithout level shifter: remove the pull-ups on the LCD adapter\nand connect SDA_3V3/SCL_3V3 directly.\nBC547 (flat side facing you): C-B-E, S8050: E-B-C.\nDiode only with a magnetic buzzer."
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

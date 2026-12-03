@@ -764,13 +764,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid cec6acc6-d336-526f-a97d-c3662724c0f4))
-	(text "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.
-RC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –
-remove them or use a level shifter. DS3231 on the server only.
-BC547 (flat side facing you): C-B-E, S8050: E-B-C.
-Diode only with a magnetic buzzer.
-config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,
-led_rot_gpio=24, spi_bus=0, spi_device=0"
+	(text "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.\nRC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –\nremove them or use a level shifter. DS3231 on the server only.\nBC547 (flat side facing you): C-B-E, S8050: E-B-C.\nDiode only with a magnetic buzzer.\nconfig.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\nled_rot_gpio=24, spi_bus=0, spi_device=0"
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

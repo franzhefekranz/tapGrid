@@ -652,13 +652,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid 978a9a8e-0a83-5725-8bb0-b2ef83775ab2))
-	(text "ESP32 DevKit: Pinlage unterscheidet sich zwischen 30- und 38-Pin-Boards,
-die GPIO-Nummern stehen auf der Platine.
-RC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).
-Ohne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen
-und SDA_3V3/SCL_3V3 direkt anschließen.
-BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.
-Diode nur bei magnetischem Summer."
+	(text "ESP32 DevKit: Pinlage unterscheidet sich zwischen 30- und 38-Pin-Boards,\ndie GPIO-Nummern stehen auf der Platine.\nRC522 an 3,3 V, LCD an 5 V (vom USB-Anschluss).\nOhne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen\nund SDA_3V3/SCL_3V3 direkt anschließen.\nBC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\nDiode nur bei magnetischem Summer."
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

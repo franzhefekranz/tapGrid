@@ -764,13 +764,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid 1a123512-6839-5418-a8dc-b5a437b8204f))
-	(text "Pin-Nummern am Raspberry Pi = physische Nummern der 40-poligen Leiste.
-RC522 nur an 3,3 V. LCD: Die Pull-ups des I2C-Adapters ziehen auf 5 V –
-entfernen oder Pegelwandler einsetzen. DS3231 nur am Server.
-BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.
-Diode nur bei magnetischem Summer.
-config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,
-led_rot_gpio=24, spi_bus=0, spi_device=0"
+	(text "Pin-Nummern am Raspberry Pi = physische Nummern der 40-poligen Leiste.\nRC522 nur an 3,3 V. LCD: Die Pull-ups des I2C-Adapters ziehen auf 5 V –\nentfernen oder Pegelwandler einsetzen. DS3231 nur am Server.\nBC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\nDiode nur bei magnetischem Summer.\nconfig.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\nled_rot_gpio=24, spi_bus=0, spi_device=0"
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))
