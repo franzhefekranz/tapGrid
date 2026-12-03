@@ -6,7 +6,8 @@
 // Ist der Server nicht erreichbar, landen Buchungen im Flash (übersteht Stromausfall) und werden
 // nachgereicht; Kommen/Gehen entscheidet dann der Server.
 //
-// Arduino IDE: Board „ESP32 Dev Module“ (Paket esp32 von Espressif, ab 3.0).
+// Arduino IDE: Board „ESP32 Dev Module“ bzw. „ESP32C3 Dev Module“ für den ESP32-C3 Super Mini
+// (dann in config.h BOARD_C3_SUPERMINI aktivieren); Paket esp32 von Espressif, ab 3.0.
 // Bibliotheken: „MFRC522“ (GithubCommunity / miguelbalboa), „LiquidCrystal I2C“ (Frank de Brabander).
 // Vor dem Hochladen: config.example.h nach config.h kopieren und ausfüllen.
 
@@ -372,9 +373,12 @@ void setup() {
   Serial.printf("tapGrid ESP32 v%s, RC522 Version 0x%02X\n", VERSION, rfid.PCD_ReadRegister(MFRC522::VersionReg));
   puffer.begin("tapgrid", false);
   WiFi.mode(WIFI_STA);
-  WiFi.setHostname("tapgrid-esp32");
+  WiFi.setHostname("tapgrid-esp32");   // vor begin()
   WiFi.setAutoReconnect(true);
   WiFi.begin(WLAN_SSID, WLAN_PASSWORT);
+#ifdef WLAN_SENDELEISTUNG
+  WiFi.setTxPower(WLAN_SENDELEISTUNG);    // ESP32-C3 Super Mini: schwache Antenne, siehe config.h
+#endif
   zeigen("tapGrid", T->wlan);
   for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(250);
   configTzTime(ZEITZONE, NTP_SERVER, "pool.ntp.org");

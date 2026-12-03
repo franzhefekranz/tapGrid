@@ -28,7 +28,27 @@ static const char CA_ZERTIFIKAT[] = R"PEM(
 -----END CERTIFICATE-----
 )PEM";
 
-// ---- Pins (ESP32 DevKit, siehe Schaltplan)
+// ---- Board: ESP32 DevKit (Standard) oder ESP32-C3 Super Mini – bei C3 die nächste Zeile aktivieren
+// #define BOARD_C3_SUPERMINI
+
+#ifdef BOARD_C3_SUPERMINI
+// ESP32-C3 Super Mini (Arduino IDE: Board „ESP32C3 Dev Module“, „USB CDC On Boot: Enabled“).
+// Frei bleiben GPIO2 (Boot-Pin) sowie 20/21 (UART; Pin 21 liegt am Quarz und stört sonst das WLAN).
+#define PIN_RC522_SS    7     // SDA/CS
+#define PIN_RC522_RST  10
+#define PIN_SPI_SCK     4
+#define PIN_SPI_MISO    5
+#define PIN_SPI_MOSI    6
+#define PIN_I2C_SDA     8     // Boot-Pin: die I²C-Pull-ups halten ihn beim Start auf high
+#define PIN_I2C_SCL     9     // Boot-Taste, ebenso
+#define PIN_LED_GRUEN   0
+#define PIN_LED_ROT     1
+#define PIN_SUMMER      3
+// Viele Super-Mini-Boards haben eine schwache Antenne und verlieren bei voller Sendeleistung das WLAN.
+// 8,5 dBm ist der übliche stabile Wert; bei gutem Empfang auch WIFI_POWER_11dBm oder höher.
+#define WLAN_SENDELEISTUNG  WIFI_POWER_8_5dBm
+#else
+// ESP32 DevKit (siehe Schaltplan)
 #define PIN_RC522_SS    5     // SDA/CS
 #define PIN_RC522_RST  27
 #define PIN_SPI_SCK    18
@@ -39,4 +59,5 @@ static const char CA_ZERTIFIKAT[] = R"PEM(
 #define PIN_LED_GRUEN  25
 #define PIN_LED_ROT    26
 #define PIN_SUMMER     33
+#endif
 #define LCD_ADRESSE  0x27     // 0x3F bei manchen Adaptern (Serieller Monitor zeigt den I²C-Scan)
