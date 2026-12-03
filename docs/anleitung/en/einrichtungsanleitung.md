@@ -670,7 +670,7 @@ Protect SSH access: a secure password for `pi`, and if possible key-based login 
 ![Figure 3: Cutting layout of the enclosure (red = cut, blue = engrave, logo in its original grey tones)](../bilder/en/e_gehaeuse_zuschnitt.png)
 
 1. Glue the display frame behind the front so that the visible area of the display sits centred in the window; insert the display.
-2. Glue the RFID frame behind the engraved card symbol, insert the RC522 with the antenna facing forward and fix it with hot glue or an adhesive pad.
+2. Glue the RFID frame behind the engraved card symbol. Place the RC522 with its smooth back side (without components) facing forward against the front, with the pin header to the right towards the radio waves; this puts the antenna behind the card symbol. Solder an angled pin header on the component side so that no pins stick out to the front. Fix it with hot glue or an adhesive pad.
 3. Press the LEDs into the holes in the front from the inside (green on the left at “OK”, red on the right at “FEHLER”).
 4. Insert sides, lid and bottom; lid and bottom have the ventilation holes.
 5. Pass the power cable and, if used, the network cable through the passage in the back panel, screw the back panel to the standoffs via the slots and fit it.

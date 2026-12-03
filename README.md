@@ -204,7 +204,7 @@ Teile: Front (Displayfenster, Kartensymbol, 2 LED-Löcher), Rückwand (2 Schlüs
 
 Aufbau:
 1. Display in den Displayrahmen legen, Rahmen so hinter die Front leimen, dass die aktive Fläche im Fenster sitzt.
-2. RFID-Rahmen hinter das Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen (Heißkleber/Klebepad). Lesen durch 2 mm Holz funktioniert; der Treiber stellt die maximale Empfangsverstärkung ein.
+2. RFID-Rahmen hinter das Kartensymbol leimen, RC522 mit der glatten Rückseite nach vorne, Stiftleiste (abgewinkelt, auf der Bauteilseite) nach rechts zu den Funkwellen, damit die Antenne hinter dem Kartensymbol liegt (Heißkleber/Klebepad). Lesen durch 2 mm Holz funktioniert; der Treiber stellt die maximale Empfangsverstärkung ein.
 3. Pi mit Abstandsbolzen am Display befestigen; die Rückwand wird über die Langlöcher mit M2,5-Schrauben an die hinteren Abstandsbolzen geschraubt.
 4. LEDs von innen in die Front drücken.
 

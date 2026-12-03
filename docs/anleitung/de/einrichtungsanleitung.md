@@ -667,7 +667,7 @@ SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung p
 ![Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren, Logo in seinen Grautönen)](../bilder/de/e_gehaeuse_zuschnitt.png)
 
 1. Displayrahmen hinter die Front leimen, sodass die sichtbare Fläche des Displays mittig im Fenster sitzt; Display einlegen.
-2. RFID-Rahmen hinter das gravierte Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen und mit Heißkleber oder Klebepad fixieren.
+2. RFID-Rahmen hinter das gravierte Kartensymbol leimen. RC522 mit der glatten Rückseite (ohne Bauteile) nach vorne an die Front legen, die Stiftleiste nach rechts zu den Funkwellen; so liegt die Antenne hinter dem Kartensymbol. Abgewinkelte Stiftleiste auf der Bauteilseite einlöten, damit keine Pins nach vorne stehen. Mit Heißkleber oder Klebepad fixieren.
 3. LEDs von innen in die Löcher der Front drücken (grün links bei „OK“, rot rechts bei „FEHLER“).
 4. Seiten, Deckel und Boden einstecken; Deckel und Boden haben die Lüftungslöcher.
 5. Netzteil- und ggf. Netzwerkkabel durch den Durchlass in der Rückwand führen, Rückwand über die Langlöcher an die Abstandsbolzen schrauben und aufstecken.
