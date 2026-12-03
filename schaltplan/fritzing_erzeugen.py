@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Erzeugt den Fritzing-Schaltplan tapgrid.fzz (inkl. eingebetteter Bauteile) und eine SVG-Übersicht.
 
 Alle Bauteile (Pi-GPIO-Leiste, RC522, LEDs, Widerstände, Transistor, Summer, Display-Versorgung) sind als

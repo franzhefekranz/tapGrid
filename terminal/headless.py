@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Terminal ohne Desktop: RC522 + LCD 1602 + LEDs + Summer. Läuft auch auf Raspberry Pi OS Lite
 und auf kleinen Pis (Zero 2 W, 3), typischerweise als Client mit schreibgeschützter SD-Karte.
 

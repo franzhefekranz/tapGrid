@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Export der Auswertungen als CSV, Excel (XLSX) und PDF."""
 import csv
 import io

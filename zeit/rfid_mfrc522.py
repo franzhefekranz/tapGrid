@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Minimaler Treiber für den RC522 (NXP MFRC522) über SPI – liest nur die Karten-UID.
 
 Benötigt nur 'spidev' (+ optional 'gpiozero' für den RST-Pin) und funktioniert damit

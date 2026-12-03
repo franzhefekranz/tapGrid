@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Parametrisches Lasercut-Gehäuse für das tapGrid-Terminal.
 
 Wandgehäuse aus 2 mm Sperrholz mit Fingerzinken (Presspassung, ohne Schrauben):
