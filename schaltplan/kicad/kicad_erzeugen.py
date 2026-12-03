@@ -351,9 +351,10 @@ def leds_und_summer(p, x0, y0, netze):
     p.draht((rb[0], qb[1]), qb[:2])
     # Summer - -> Kollektor, Diode antiparallel
     bm, qc = p.pin(bz, "2"), p.pin(q_, "2")
-    p.draht(bm[:2], qc[:2])
     da, dk, bp = p.pin(d, "2"), p.pin(d, "1"), p.pin(bz, "1")
     knoten = (bm[0], da[1] + 2.54)
+    p.draht(bm[:2], knoten)            # an der Abzweigung teilen, sonst verbindet KiCad den Rest nicht
+    p.draht(knoten, qc[:2])
     p.draht(da[:2], (da[0], knoten[1]))
     p.draht((da[0], knoten[1]), knoten)
     p.punkt(*knoten)
@@ -362,7 +363,7 @@ def leds_und_summer(p, x0, y0, netze):
     p.draht(dk[:2], (dk[0], oben))
     p.draht((bp[0], oben), (dk[0], oben))
     p.punkt(bp[0], oben)
-    p.draht((bp[0], oben), (bp[0], oben - 2.54))
+    p.draht((bp[0], oben), (bp[0], oben - 2.54))   # Ende des Drahts: Netzlabel +5V
     p.netzlabel(bp[0], oben - 2.54, "+5V")
     p.label(q_, "3", "GND")
 

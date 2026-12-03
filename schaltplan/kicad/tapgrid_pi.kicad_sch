@@ -713,9 +713,13 @@
 		(stroke (width 0) (type default))
 		(uuid cf290bc3-93f9-5302-aefd-54741b1810a3))
 	(wire
-		(pts (xy 248.92 66.04) (xy 248.92 73.66))
+		(pts (xy 248.92 66.04) (xy 248.92 68.58))
 		(stroke (width 0) (type default))
-		(uuid 7dc80cae-a0a4-5046-b0d8-b7e03b99ea34))
+		(uuid f901eab1-d2aa-5992-a477-d738b16512c1))
+	(wire
+		(pts (xy 248.92 68.58) (xy 248.92 73.66))
+		(stroke (width 0) (type default))
+		(uuid 21f98934-53e4-5ba9-a1a4-05d4010439c9))
 	(wire
 		(pts (xy 264.16 66.04) (xy 264.16 68.58))
 		(stroke (width 0) (type default))
