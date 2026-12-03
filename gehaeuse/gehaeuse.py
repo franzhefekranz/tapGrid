@@ -60,7 +60,12 @@ M25 = 2.8
 
 SCHLUESSEL_KOPF, SCHLUESSEL_SCHAFT, SCHLUESSEL_LAENGE = 8.5, 4.2, 9.0
 SCHLUESSEL_ABSTAND, SCHLUESSEL_VON_OBEN = 80.0, 22.0
-KABEL_W, KABEL_H, KABEL_VON_UNTEN = 14.0, 9.0, 8.0   # USB-C-Stecker passt durch
+# Kabelzuführung von unten: Öffnung im Boden (USB-C- und RJ45-Stecker passen durch), darunter eine
+# verschraubte Blende mit zwei Schlitzen, die nur die Kabel durchlässt (USB ~4 mm, Netzwerk ~6 mm)
+KABEL_OEFFNUNG_W, KABEL_OEFFNUNG_H = 34.0, 18.0
+BLENDE_W, BLENDE_H = 56.0, 30.0
+BLENDE_SCHRAUBE_X, BLENDE_SCHRAUBE_D = 23.0, 3.4      # M3, Mutter innen
+BLENDE_SCHLITZE = [(-8.0, 5.0), (8.0, 7.0)]           # (Versatz zur Mitte, Breite): USB-C, Netzwerk
 
 LUEFT_D, LUEFT_RASTER = 3.0, 6.0
 
@@ -287,6 +292,26 @@ def T_(schluessel):
     return i18n.t(schluessel, SPRACHE["code"])
 
 
+def blende_kontur(n=12):
+    """Umriss der Kabelblende (y nach oben): Rechteck mit zwei Schlitzen, offen zur Unterkante,
+    halbrund bis zur Mitte – das Kabel wird seitlich eingelegt."""
+    pts = [(0.0, 0.0)]
+    for dx, b in sorted(BLENDE_SCHLITZE):
+        cx, r, ym = BLENDE_W / 2 + dx, b / 2, BLENDE_H / 2
+        pts += [(cx - r, 0.0), (cx - r, ym)]
+        pts += [(cx + r * math.cos(math.pi * (1 - i / n)), ym + r * math.sin(math.pi * (1 - i / n))) for i in range(1, n)]
+        pts += [(cx + r, ym), (cx + r, 0.0)]
+    return pts + [(BLENDE_W, 0.0), (BLENDE_W, BLENDE_H), (0.0, BLENDE_H)]
+
+
+def kabelblende():
+    t = Teil("Kabelblende", BLENDE_W, BLENDE_H)
+    t.kontur = blende_kontur()
+    for sx in (-1, 1):
+        t.kreis(BLENDE_W / 2 + sx * BLENDE_SCHRAUBE_X, BLENDE_H / 2, BLENDE_SCHRAUBE_D)
+    return t
+
+
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
     esp = variante in ("esp32", "c3")
@@ -366,12 +391,16 @@ def bauen(variante="dsi"):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 rueck.langloch(pcx + sx * PI_LOCH_X / 2, pcy + sy * PI_LOCH_Y / 2, LANGLOCH, M25)
-    rueck.rechteck(W / 2, H - KABEL_VON_UNTEN - KABEL_H / 2, KABEL_W, KABEL_H, 2.5)
     # Lüftung unten in der Rückwand
     for i in range(-3, 4):
         rueck.kreis(W / 2 + i * LUEFT_RASTER, H - 28, LUEFT_D)
 
-    # --- Deckel/Boden Lüftung
+    # --- Boden: Kabelöffnung mit Schraublöchern für die Blende (mittig)
+    boden.rechteck(WA / 2, D / 2, KABEL_OEFFNUNG_W, KABEL_OEFFNUNG_H, 2.0)
+    for sx in (-1, 1):
+        boden.kreis(WA / 2 + sx * BLENDE_SCHRAUBE_X, D / 2, BLENDE_SCHRAUBE_D)
+
+    # --- Deckel/Boden Lüftung (im Boden nicht unter der Blende)
     for p in (deckel, boden):
         nx = int((WA - 30) // LUEFT_RASTER)
         ny = int((D - 14) // LUEFT_RASTER)
@@ -379,6 +408,8 @@ def bauen(variante="dsi"):
             for iy in range(ny + 1):
                 x = WA / 2 + (ix - nx / 2) * LUEFT_RASTER
                 y = D / 2 + (iy - ny / 2) * LUEFT_RASTER
+                if p is boden and abs(x - WA / 2) < BLENDE_W / 2 + 3 and abs(y - D / 2) < BLENDE_H / 2 + 3:
+                    continue
                 if (ix + iy) % 2 == 0:
                     p.kreis(x, y, LUEFT_D)
 
@@ -394,7 +425,7 @@ def bauen(variante="dsi"):
         (rf_cx, rf_cy, rrahmen.w, rrahmen.h),
     ]
 
-    teile += [front, rueck, deckel, boden, seite_l, seite_r] + ([] if lcd else [drahmen]) + [rrahmen]
+    teile += [front, rueck, deckel, boden, seite_l, seite_r, kabelblende()] + ([] if lcd else [drahmen]) + [rrahmen]
     if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
         teile += [Teil("ESP32-Leiste links", ESP_LEISTE, el), Teil("ESP32-Leiste rechts", ESP_LEISTE, el),
                   Teil("ESP32-Leiste oben", eb + 2 * ESP_LEISTE, ESP_LEISTE)]

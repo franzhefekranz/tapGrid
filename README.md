@@ -197,7 +197,7 @@ Gravur auf der Front: Kartensymbol, „KARTE HIER VORHALTEN“, das tapGrid-Logo
 Nimm die erste Datei, wenn deine Lasersoftware die Kerf-Kompensation macht; sonst die zweite. Andere Werte: `python3 gehaeuse.py --offset 0.1`.
 3 mm Sperrholz: Dateien mit `_3mm` (`python3 gehaeuse.py --variante lcd --material 3`); gleiche Innenmaße, außen je Richtung 2 mm größer. Der RC522 liest durch 3 mm genauso.
 
-Teile: Front (Displayfenster, Kartensymbol, 2 LED-Löcher), Rückwand (2 Schlüssellöcher für Wandmontage, Langlöcher für M2,5-Abstandsbolzen zum Pi, Kabeldurchlass für USB-C, Lüftung), Deckel + Boden (Lüftungslöcher), 2 Seiten, Displayrahmen und RFID-Rahmen.
+Teile: Front (Displayfenster, Kartensymbol, 2 LED-Löcher), Rückwand (2 Schlüssellöcher für Wandmontage, Langlöcher für M2,5-Abstandsbolzen zum Pi, Lüftung), Deckel (Lüftungslöcher), Boden (Lüftung und Kabelöffnung, durch die USB-C- und Netzwerkstecker passen), Kabelblende (wird mit 2× M3 unter den Boden geschraubt, Schlitze für USB- und Netzwerkkabel), 2 Seiten, Displayrahmen und RFID-Rahmen.
 
 **3D-Druck:** `gehaeuse/3d/` – Gehäuse aus einem Stück (Front nach unten drucken) und Deckel mit vier Rastzungen, die in Fenster der Seitenwände einschnappen; gleiche Maße, Ausschnitte und Gravur (0,6 mm vertieft) wie die Laserfassung, je Variante `dsi`, `lcd`, `esp32` und Sprache. STL in `gehaeuse/3d/stl/`, OpenSCAD-Quellen `gehaeuse/3d/*.scad`, erzeugt mit `python3 gehaeuse/gehaeuse3d.py`. PETG empfohlen.
 

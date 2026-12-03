@@ -58,7 +58,7 @@ All devices run **Raspberry Pi OS Lite (64-bit)**, i.e. without a desktop. The t
    - **Services** tab: enable SSH (password authentication)
 4. Write, insert the card into the Pi. Do not switch on yet; connect the hardware first (section 3).
 
-A network cable is more reliable than Wi-Fi for a permanently mounted terminal. The enclosure has no cut-out for it; the cable then runs through the cable passage in the back panel like the power cable.
+A network cable is more reliable than Wi-Fi for a permanently mounted terminal. Like the power cable, it enters from below through the cable opening in the bottom panel; the cable cover has its own slot for it.
 
 Log in via SSH from the PC (after the first start):
 
@@ -673,8 +673,9 @@ Protect SSH access: a secure password for `pi`, and if possible key-based login 
 2. Glue the RFID frame behind the engraved card symbol. Place the RC522 with its smooth back side (without components) facing forward against the front, with the pin header to the right towards the radio waves; this puts the antenna behind the card symbol. Solder an angled pin header on the component side so that no pins stick out to the front. Fix it with hot glue or an adhesive pad.
 3. Press the LEDs into the holes in the front from the inside (green on the left at “OK”, red on the right at “FEHLER”).
 4. Insert sides, lid and bottom; lid and bottom have the ventilation holes.
-5. Pass the power cable and, if used, the network cable through the passage in the back panel, screw the back panel to the standoffs via the slots and fit it.
-6. Put two screws horizontally into the wall 80 mm apart (let the heads stick out about 3 mm), hang the enclosure on the keyholes and pull it down.
+5. Feed the power cable and, if used, the network cable from below through the opening in the bottom panel (the plugs fit through) and connect them. Slide the cable cover over it from the outside: USB cable into the narrow slot, network cable into the wide slot. Fasten the cover with two M3 screws (10 mm) and nuts on the inside; afterwards there is only room for the cables.
+6. Screw the back panel to the standoffs through the slots and fit it.
+7. Put two screws horizontally into the wall 80 mm apart (let the heads stick out about 3 mm), hang the enclosure on the keyholes and pull it down.
 
 Mounting height: card symbol about 110–130 cm above the floor, not in direct sunlight and not above a radiator.
 
@@ -689,7 +690,7 @@ Mounting height: card symbol about 110–130 cm above the floor, not in direct s
 - **Files:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (English engraving: `_en`) and `stl/tapgrid3d_<variante>_deckel.stl` (lid), variants `dsi`, `lcd` and `esp32`. To make changes, use the OpenSCAD files `tapgrid3d_<variante>_<sprache>.scad`.
 - **Printing:** enclosure with the front face down, lid with the outside down, both without supports. PETG works best because the latches stay springy in it; PLA works too. 0.2 mm layer height, 3 walls.
 - **Coloured lettering:** the engraving is 0.6 mm deep. Start with the colour of the front, switch to the lettering colour after 0.6 mm (after the 3rd layer at 0.2 mm layer height) and back two layers later.
-- **Assembly:** fit the display or LCD, RC522 and LEDs as above; fix the RC522 in the printed frame with hot glue. The Pi or ESP32 sits on the lid. Route the cables through the opening, put the lid on and press it in until all four latches click audibly into the windows in the side walls.
+- **Assembly:** fit the display or LCD, RC522 and LEDs as above; fix the RC522 in the printed frame with hot glue. The Pi or ESP32 sits on the lid. Feed the cables from below through the opening in the bottom and fasten the cable cover (`stl/tapgrid3d_kabelblende.stl`) with two M3 screws and nuts, then put the lid on and press it in until all four latches click audibly into the windows in the side walls.
 - **Opening:** push the four latches inwards one after the other through the windows with a small screwdriver and pull off the lid.
 - **Changes:** after changing `gehaeuse/gehaeuse.py`, regenerate the files with `python3 gehaeuse/gehaeuse3d.py`; the workflow “3D-Gehäuse rendern” renders the STL files and preview images after the push.
 
@@ -893,7 +894,7 @@ The terminal then shows date, time and “Hold card here”; under **Terminals**
 
 ![Figure 5: Cutting layout of the ESP32 enclosure (110 × 135 × 38 mm)](../bilder/en/e_gehaeuse_esp32.png)
 
-The front is the same as for the LCD variant. Glue the three holding strips to the inside of the back panel: centred behind the RFID area, with the open end pointing down. Use the ESP32 board as a template while gluing. The board lies between the strips with the pin headers facing forward and is secured with a drop of hot glue. The USB cable runs down through the opening in the back panel.
+The front is the same as for the LCD variant. The three holding strips are glued to the inside of the back panel: centred behind the RFID area, open end facing down. The ESP32 board serves as a template when gluing. The board lies between the strips with the pin headers facing forward and is secured with a drop of hot glue. The USB cable runs down through the cable opening in the bottom and the cable cover.
 
 ### 12.6 Troubleshooting
 

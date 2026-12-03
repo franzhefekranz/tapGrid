@@ -53,6 +53,7 @@ jobs:
           r tapgrid3d_${v}_de.scad gehaeuse tapgrid3d_${v}_gehaeuse_de.stl
           r tapgrid3d_${v}_en.scad gehaeuse tapgrid3d_${v}_gehaeuse_en.stl
           r tapgrid3d_${v}_de.scad deckel   tapgrid3d_${v}_deckel.stl
+          [ "$v" = dsi ] && r tapgrid3d_${v}_de.scad blende tapgrid3d_kabelblende.stl
           for teil in beide gehaeuse deckel; do
             cam="--viewall --autocenter --projection=p"
             [ "$teil" = beide ] && cam="--camera=0,0,0,60,0,35,0 --viewall --autocenter"
