@@ -1,0 +1,49 @@
+# KiCad-Schaltpläne prüfen (ERC) und als SVG/PDF exportieren; Ergebnis zurück ins Repository
+name: KiCad-Schaltpläne
+
+on:
+  push:
+    branches: [main]
+    paths: ["schaltplan/kicad/*.kicad_sch", "schaltplan/kicad/*.kicad_sym", ".github/workflows/kicad.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kicad
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: KiCad 9 installieren
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-9.0-releases
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends kicad > /dev/null
+          kicad-cli version
+      - name: ERC und Export
+        run: |
+          cd schaltplan/kicad
+          mkdir -p export
+          fehler=0
+          for s in tapgrid_pi tapgrid_esp32 tapgrid_esp32c3; do
+            kicad-cli sch erc --format report --severity-all -o export/$s.erc.txt $s.kicad_sch || fehler=1
+            kicad-cli sch export svg --exclude-drawing-sheet -o export $s.kicad_sch || fehler=1
+            kicad-cli sch export pdf -o export/$s.pdf $s.kicad_sch || fehler=1
+          done
+          ls -la export
+          cat export/*.erc.txt | head -100
+          exit $fehler
+      - name: Ins Repository schreiben
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add schaltplan/kicad/export
+          git diff --cached --quiet && exit 0
+          git commit -m "KiCad: ERC-Bericht, SVG und PDF neu exportiert [skip ci]"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
