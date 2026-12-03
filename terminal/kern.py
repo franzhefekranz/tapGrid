@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Gemeinsamer Kern aller Terminal-Varianten (DSI-Touch mit PyQt6 oder LCD 1602 ohne Desktop).
 
 Backends:

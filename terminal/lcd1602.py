@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 franzhefekranz – tapGrid (https://github.com/franzhefekranz/tapGrid)
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Treiber für LCD 1602 (HD44780) mit I²C-Adapter PCF8574 (Adresse meist 0x27, sonst 0x3F).
 
 Benötigt python3-smbus (oder smbus2). I²C aktivieren: sudo raspi-config nonint do_i2c 0
