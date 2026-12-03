@@ -10,7 +10,7 @@
 <body>
 {% if me %}
 <header><div class="in">
-  <a class="logo" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='tapgrid_mark.svg') }}" alt=""><span>tap</span><b>Grid</b></a>
+  <a class="logo" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='tapgrid_mark.svg') }}" alt=""><span>tap<b>Grid</b></span></a>
   <nav>
     {% set ep = request.endpoint %}
     <a href="{{ url_for('index') }}" class="{{ 'akt' if ep=='index' }}">Übersicht</a>
