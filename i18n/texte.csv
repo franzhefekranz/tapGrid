@@ -514,7 +514,7 @@ site.f2_x;website;;Website;"Mitarbeiter sehen Zeiten, Saldo und Urlaub; HR korri
 site.f3_t;website;;Website: Funktion;Selbsterfassung mit Vier-Augen-Prinzip;Self-recording with four-eyes principle
 site.f3_x;website;;Website;"Außendienst und Homeoffice erfassen ihre Zeiten selbst; HR validiert sie. Jede Korrektur bleibt nachvollziehbar.";"Field staff and home workers record their own times; HR validates them. Every correction stays traceable."
 site.f4_t;website;;Website: Funktion;Mehrere Terminals, ein Server;Several terminals, one server
-site.f4_x;website;;Website;Clients buchen per HTTPS beim Server, puffern bei Netzausfall im Arbeitsspeicher und schreiben nichts auf ihre SD-Karte.;Clients record entries on the server via HTTPS, buffer in RAM during network outages and write nothing to their SD card.
+site.f4_x;website;;Website;Raspberry Pis mit Touch-Display oder LCD und günstige ESP32-Terminals im WLAN buchen per HTTPS beim Server und puffern bei Netzausfall.;Raspberry Pis with touch display or LCD and low-cost ESP32 terminals on WiFi record entries on the server via HTTPS and buffer them during network outages.
 site.f5_t;website;;Website: Funktion;Gleitzeit, Pausen, Feiertage;Flexitime, breaks, holidays
 site.f5_x;website;;Website;Saldo, Urlaub, Pausenabzug nach Arbeitszeitgesetz und Feiertage aller Bundesländer werden automatisch berechnet.;Balance, leave, break deduction under the German Working Hours Act and holidays of all federal states are calculated automatically.
 site.f6_t;website;;Website: Funktion;Export und Spiegelung;Export and mirroring
@@ -596,3 +596,21 @@ aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhr
 gehaeuse.karte;gehaeuse;24;Gravur auf der Gehäusefront (Großbuchstaben);KARTE HIER VORHALTEN;HOLD CARD HERE
 gehaeuse.ok;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);OK;OK
 gehaeuse.fehler;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);FEHLER;ERROR
+lcd.wlan;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;WLAN verbinden;Connecting WiFi
+lcd.wlan_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;! WLAN fehlt;! No WiFi
+lcd.zeit_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;Uhrzeit fehlt;No time yet
+lcd.puffer;lcd;16;LCD 1602 (ESP32): {n} = Anzahl, höchstens 16 Zeichen;Puffer: {n};Buffered: {n}
+esp.titel;bild;;Beschriftung Schaltplan ESP32;tapGrid-Terminal mit ESP32 (WLAN) – Schaltplan;tapGrid terminal with ESP32 (WiFi) – circuit diagram
+esp.untertitel;bild;;Beschriftung Schaltplan ESP32;ESP32 DevKit (30 oder 38 Pins) · RC522 (VSPI) · LCD 1602 (I²C) · Status-LEDs · Summer · Versorgung über USB;ESP32 DevKit (30 or 38 pins) · RC522 (VSPI) · LCD 1602 (I²C) · status LEDs · buzzer · powered via USB
+esp.board;bild;;Beschriftung Schaltplan ESP32;ESP32 DevKit – benutzte Pins;ESP32 DevKit – pins used
+esp.verdrahtung;bild;;Beschriftung Schaltplan ESP32;Verdrahtung;Wiring
+esp.rc522_33;bild;;Beschriftung Schaltplan ESP32;3V3 (nie 5 V);3V3 (never 5 V)
+esp.irq;bild;;Beschriftung Schaltplan ESP32;nicht angeschlossen;not connected
+esp.lcd_vcc;bild;;Beschriftung Schaltplan ESP32;VIN / 5V (USB);VIN / 5V (USB)
+esp.lcd_i2c;bild;;Beschriftung Schaltplan ESP32;GPIO21 (SDA), GPIO22 (SCL) – über Pegelwandler oder Pull-ups des Adapters entfernen;GPIO21 (SDA), GPIO22 (SCL) – via level shifter or remove the adapter's pull-ups
+esp.led_gruen;bild;;Beschriftung Schaltplan ESP32;"GPIO25 → 330 Ω → Anode; Kathode → GND";"GPIO25 → 330 Ω → anode; cathode → GND"
+esp.led_rot;bild;;Beschriftung Schaltplan ESP32;"GPIO26 → 330 Ω → Anode; Kathode → GND";"GPIO26 → 330 Ω → anode; cathode → GND"
+esp.summer;bild;;Beschriftung Schaltplan ESP32;"GPIO33 → 1 kΩ → Basis BC547; Emitter → GND; Kollektor → Summer −; Summer + → VIN (5 V)";"GPIO33 → 1 kΩ → base BC547; emitter → GND; collector → buzzer −; buzzer + → VIN (5 V)"
+esp.h1;bild;;Beschriftung Schaltplan ESP32;"Der ESP32 arbeitet mit 3,3 V: RC522 an 3V3; das LCD braucht 5 V, seine I²C-Leitungen aber nur 3,3 V (Pegelwandler BSS138 oder Pull-ups am Adapter entfernen).";"The ESP32 works with 3.3 V: RC522 on 3V3; the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter)."
+esp.h2;bild;;Beschriftung Schaltplan ESP32;"Pinbezeichnungen stehen auf der Platine (GPIO-Nummer); die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.";"Pin names are printed on the board (GPIO number); the position of the pins differs between 30-pin and 38-pin boards."
+esp.h3;bild;;Beschriftung Schaltplan ESP32;GPIO 6–11 (Flash) und 34–39 (nur Eingang) nicht verwenden. Versorgung: USB-Netzteil 5 V / 1 A am USB-Anschluss des Boards.;Do not use GPIO 6–11 (flash) and 34–39 (input only). Power: 5 V / 1 A USB power supply at the board's USB port.

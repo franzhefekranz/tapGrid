@@ -415,7 +415,20 @@ def diagramme(sprache, ziel: Path):
     finally:
         os.chdir(alt)
     (ziel / "e_schaltplan.svg").unlink()
-    print("  ", ziel / "e_aufbau.png", ziel / "e_schaltplan.png")
+    # ESP32-Schaltplan
+    import esp32_uebersicht
+    esp32_uebersicht.uebersicht(sprache, str(ziel / "e_esp32_schaltplan.svg"))
+    (ziel / "e_esp32_schaltplan.svg").unlink()
+    # Gehäusezuschnitte mit Gravurtexten in dieser Sprache
+    for variante, name, breite in (("dsi", "e_gehaeuse_zuschnitt", 1176), ("lcd", "e_gehaeuse_lcd", 1079),
+                                   ("esp32", "e_gehaeuse_esp32", 1079)):
+        svg = ziel / f"{name}.svg"
+        subprocess.run([sys.executable, str(WURZEL / "gehaeuse" / "gehaeuse.py"), "--variante", variante,
+                        "--sprache", sprache, "--out", str(svg)], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["rsvg-convert", "-w", str(breite), "-b", "white", "-o", str(ziel / f"{name}.png"), str(svg)],
+                       check=True)
+        svg.unlink()
+    print("  ", ziel, "e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*")
 
 
 def main():

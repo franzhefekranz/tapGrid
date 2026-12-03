@@ -54,6 +54,10 @@ Lokal bauen (braucht `pandoc` und Chrome/Chromium):
 python3 tools/anleitungen_pdf.py        # -> dist/anleitungen/*.pdf, alle Sprachen
 ```
 
+## ESP32-Terminal (WLAN)
+
+Günstiges Client-Terminal ohne Raspberry Pi: ESP32 DevKit, RC522, LCD 1602, LEDs und Summer, Firmware für die Arduino IDE in [`client_esp32/`](client_esp32/), Schaltplan `schaltplan/esp32_uebersicht.png`, Gehäuse `gehaeuse/gehaeuse_tapgrid_esp32.svg` (110 × 135 × 38 mm). Bucht wie die Pi-Clients per HTTPS mit Token und puffert bei Serverausfall im Flash. Einrichtung: Einrichtungsanleitung, Kapitel 12.
+
 ## Sprachen / Languages
 
 Weboberfläche, Terminal, LCD, Exporte und Anleitungen gibt es auf Deutsch und Englisch. Alle Texte stehen als Excel-taugliche Tabellen (CSV, UTF-8, eine Spalte je Sprache) in `i18n/`. Eine neue Sprache ist eine neue Spalte:

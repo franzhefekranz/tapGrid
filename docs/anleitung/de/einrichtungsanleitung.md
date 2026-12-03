@@ -15,6 +15,7 @@ Ein **Server** hält die einzige Datenbank, stellt die Weboberfläche per HTTPS 
 | Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |
 | Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3"-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS (64-bit) mit Desktop | 1–4, 5.6, 6, 7.2, 7.6 |
 | Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6 |
+| Client mit ESP32 (WLAN) | ESP32 DevKit, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Arduino-Firmware aus `client_esp32/` | 5.5, 12 |
 
 Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.
 
@@ -143,7 +144,9 @@ Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertrag
 
 Die verbreiteten Module ZS-042 haben eine Ladeschaltung für einen Akku (LIR2032). Mit einer normalen Batterie CR2032 die Ladeschaltung abklemmen (Diode oder 200-Ω-Widerstand neben dem Batteriehalter auslöten), sonst kann die Batterie auslaufen. LCD und DS3231 können gleichzeitig am selben I²C-Bus hängen (Adressen 0x27/0x3F und 0x68).
 
-![Bild 1a: Gehäuse-Zuschnitt der LCD-Variante (110 × 135 × 44 mm), Pi auf der Rückwand](../bilder/e_gehaeuse_lcd.png)
+**Alternative DS1307** (z. B. Modul „Tiny RTC“): geht ebenfalls, mit drei Unterschieden. Der DS1307 braucht 5 V an VCC (Pin 2 oder 4 statt Pin 1). Die Pull-up-Widerstände des Moduls ziehen SDA und SCL auf 5 V; sie müssen entfernt werden (auf dem Tiny RTC R2 und R3), die Pull-ups des Pi genügen. Der DS1307 geht ohne Netz um etwa 1–2 Minuten im Monat falsch, der DS3231 um etwa 1 Minute im Jahr; solange der Server Internetzeit hat, gleicht chrony das laufend aus. Auch der Tiny RTC hat eine Ladeschaltung für LIR2032: Mit einer CR2032 die Diode D1 entfernen. In Abschnitt 4.6 dann `dtoverlay=i2c-rtc,ds1307` statt `ds3231` eintragen.
+
+![Bild 1a: Gehäuse-Zuschnitt der LCD-Variante (110 × 135 × 44 mm), Pi auf der Rückwand](../bilder/de/e_gehaeuse_lcd.png)
 
 ### 3.6 Vor dem ersten Einschalten prüfen
 
@@ -604,7 +607,7 @@ SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung p
 
 ### 8.4 Ins Gehäuse einbauen
 
-![Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren, Logo in seinen Grautönen)](../bilder/e_gehaeuse_zuschnitt.png)
+![Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren, Logo in seinen Grautönen)](../bilder/de/e_gehaeuse_zuschnitt.png)
 
 1. Displayrahmen hinter die Front leimen, sodass die sichtbare Fläche des Displays mittig im Fenster sitzt; Display einlegen.
 2. RFID-Rahmen hinter das gravierte Kartensymbol leimen, RC522 mit der Antenne nach vorne einlegen und mit Heißkleber oder Klebepad fixieren.
@@ -763,3 +766,66 @@ Bei den Anleitungs-Tabellen geht es genauso; danach `python3 tools/sprachen.py a
 - Das LCD 1602 kennt nur lateinische Buchstaben und deutsche Umlaute; Akzente werden weggelassen (é → e), andere Schriften erscheinen als „?“.
 - Der PDF-Export nutzt die Schrift DejaVu Sans, wenn sie installiert ist (Paket `fonts-dejavu-core`, auf Raspberry Pi OS vorhanden). Damit gehen auch Griechisch und Kyrillisch; für Chinesisch, Japanisch oder Arabisch fehlt die Schrift.
 - Feiertage und Pausenregeln folgen deutschem Recht, unabhängig von der Sprache.
+
+## 12. ESP32-Terminal (WLAN)
+
+Statt eines Raspberry Pi kann auch ein ESP32 als Client-Terminal dienen. Er bucht wie die Pi-Clients per HTTPS mit eigenem Token beim Server, zeigt die Meldungen auf einem LCD 1602 und gibt dieselben Signale über LEDs und Summer. Vorteile: Bauteile für etwa 15 €, kein Betriebssystem und keine SD-Karte, Start in wenigen Sekunden, und gepufferte Buchungen überstehen im Flash-Speicher auch einen Stromausfall. Ein Touch-Display gibt es in dieser Variante nicht.
+
+| Teil | Hinweis |
+| --- | --- |
+| ESP32 DevKit (ESP32-WROOM-32, 30 oder 38 Pins) | mit USB-Anschluss; „ESP32 Dev Module“ in der Arduino IDE |
+| RC522 RFID-Modul 13,56 MHz | wie beim Pi |
+| LCD 1602 mit I²C-Adapter (PCF8574) | Adresse 0x27 oder 0x3F |
+| Pegelwandler I²C (BSS138, 2 Kanäle) | oder die Pull-up-Widerstände auf dem LCD-Adapter entfernen |
+| LED grün und rot, 2× 330 Ω, BC547, 1 kΩ, Summer 5 V | wie beim Pi |
+| USB-Netzteil 5 V / 1 A und USB-Kabel | Micro-USB oder USB-C, je nach Board |
+| Gehäuse `gehaeuse_tapgrid_esp32.svg` | 110 × 135 × 38 mm, 2 mm Sperrholz |
+
+### 12.1 Verdrahtung
+
+![Bild 4: Schaltplan des ESP32-Terminals](../bilder/de/e_esp32_schaltplan.png)
+
+Der ESP32 arbeitet mit 3,3 V. Der RC522 hängt deshalb an 3V3. Das LCD braucht 5 V (Pin VIN bzw. 5V, kommt vom USB-Anschluss), seine I²C-Leitungen ziehen die Widerstände auf dem Adapter aber auf 5 V hoch. Dazwischen gehört ein Pegelwandler, oder die beiden Pull-up-Widerstände auf dem Adapter werden entfernt; die internen Pull-ups des ESP32 genügen für die kurze Leitung. Die GPIO-Nummern stehen auf der Platine; die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.
+
+### 12.2 Server vorbereiten
+
+1. Das Server-Zertifikat muss die IP-Adresse des Servers enthalten (Abschnitt 5.5, zweiter Parameter von `zertifikat.sh`). Der ESP32 kann `.local`-Namen nicht auflösen; er verbindet sich über die feste IP-Adresse.
+2. In der Weboberfläche unter **Terminals** ein neues Terminal anlegen (z. B. „ESP32 Werkstatt“) und das Token notieren.
+3. Den Inhalt von `/etc/tapgrid/tls/ca.crt` anzeigen und kopieren: `cat /etc/tapgrid/tls/ca.crt`.
+
+### 12.3 Firmware aufspielen
+
+1. Arduino IDE 2 installieren, unter **Datei → Einstellungen → Zusätzliche Boardverwalter-URLs** `https://espressif.github.io/arduino-esp32/package_esp32_index.json` eintragen und im Boardverwalter **esp32** von Espressif installieren (Version 3.0 oder neuer).
+2. Im Bibliotheksverwalter **MFRC522** und **LiquidCrystal I2C** (Frank de Brabander) installieren.
+3. Den Ordner `client_esp32/tapgrid_esp32/` öffnen, `config.example.h` nach `config.h` kopieren und ausfüllen: WLAN, `SERVER_URL` mit der IP-Adresse, `NTP_SERVER`, Token, Name und den Inhalt von `ca.crt`.
+4. Board **ESP32 Dev Module** und den USB-Port wählen, **Hochladen**.
+5. Im seriellen Monitor (115200 Baud) erscheinen I²C-Adresse des LCD, Version des RC522, WLAN-Adresse und Uhrzeit. Ist die LCD-Adresse nicht 0x27, `LCD_ADRESSE` in `config.h` ändern und erneut hochladen.
+
+Das Terminal zeigt danach Datum, Uhrzeit und „Karte vorhalten“; unter **Terminals** erscheint es als online. Die Sprache folgt der Standardsprache des Servers, außer `SPRACHE` in `config.h` ist gesetzt. Nach Änderungen an den LCD-Texten in `i18n/texte.csv` erzeugt `python3 tools/esp32_texte.py` die Datei `texte.h` neu; danach die Firmware neu hochladen.
+
+### 12.4 Verhalten im Betrieb
+
+| Situation | Anzeige |
+| --- | --- |
+| Ruhezustand | Wochentag, Datum, Uhrzeit; darunter die Begrüßung aus den Einstellungen oder „Karte vorhalten“ |
+| Buchung | wie am LCD-Terminal mit Pi: Art, Uhrzeit, Name, danach Heute und Saldo |
+| Server nicht erreichbar | „Gespeich.“ mit Uhrzeit; im Ruhezustand „Puffer: n“. Bis zu 300 Buchungen bleiben im Flash und werden alle 15 Sekunden nachgereicht, sobald der Server wieder antwortet |
+| Kein WLAN | „! WLAN fehlt“; der ESP32 verbindet sich selbstständig neu |
+| Keine Uhrzeit | „Uhrzeit fehlt“: Ohne Uhrzeit kann er nicht puffern; NTP-Server und Netz prüfen |
+
+### 12.5 Gehäuse
+
+![Bild 5: Zuschnitt des ESP32-Gehäuses (110 × 135 × 38 mm)](../bilder/de/e_gehaeuse_esp32.png)
+
+Die Front ist dieselbe wie bei der LCD-Variante. Auf die Innenseite der Rückwand werden die drei Halteleisten geleimt: mittig hinter dem RFID-Feld, das offene Ende nach unten. Das ESP32-Board dient beim Leimen als Lehre. Das Board liegt mit den Stiftleisten nach vorne zwischen den Leisten und wird mit einem Tropfen Heißkleber gesichert. Das USB-Kabel läuft nach unten durch die Öffnung in der Rückwand.
+
+### 12.6 Fehlerbehebung
+
+| Problem | Prüfen / Lösung |
+| --- | --- |
+| LCD bleibt leer oder zeigt Kästchen | Kontrastregler am Adapter, `LCD_ADRESSE`, Pegelwandler bzw. Pull-ups |
+| „! Server offline“, serieller Monitor meldet einen SSL-Fehler | `ca.crt` vollständig eingefügt? IP-Adresse in `SERVER_URL` steht im Zertifikat? Uhrzeit vorhanden? |
+| „Fehler HTTP 401“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |
+| Karte wird nicht gelesen | RC522 an 3V3, SPI-Leitungen nach Schaltplan; serieller Monitor zeigt die Version (0x00 oder 0xFF = Verdrahtung) |
+| „Uhrzeit fehlt“ | `NTP_SERVER` muss erreichbar sein; chrony auf dem Server erlaubt das eigene Netz (4.6) |
+

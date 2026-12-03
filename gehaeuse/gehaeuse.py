@@ -69,6 +69,11 @@ LCD_RAHMEN_W, LCD_RAHMEN_H = 71.6, 24.6
 LCD_LOCH_X, LCD_LOCH_Y, LCD_LOCH_D = 75.0, 31.0, 3.2
 LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 
+# ESP32-Variante: DevKit (30 Pins 51,5 × 28,3 mm, 38 Pins 54,4 × 27,9 mm) zwischen drei Leisten auf der Rückwand
+ESP_B, ESP_L = 28.8, 55.0          # Innenmaß zwischen den Leisten (passt für beide Boards)
+ESP_LEISTE = 4.0                   # Breite der Halteleisten
+ESP_TIEFE = 34.0                   # Innentiefe: ESP32 mit Dupont-Steckern (~24 mm) hinter der RC522-Platine (~5 mm)
+
 ROT, BLAU = "#ff0000", "#0000ff"
 LOGO_SCHWARZ, LOGO_GRAU = "#373737", "#c5c5c5"   # Originalfarben des Taxis-Logos = eigene Gravurebenen
 
@@ -292,8 +297,12 @@ def T_(schluessel):
 
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
-    lcd = variante == "lcd"
-    if lcd:
+    esp = variante == "esp32"
+    lcd = variante in ("lcd", "esp32")
+    if esp:
+        W, H, D = 110.0, 135.0, ESP_TIEFE + 2 * T
+        rfid_oben = 60.0
+    elif lcd:
         W, H, D = 110.0, 135.0, 40.0 + 2 * T
         rfid_oben = 60.0
     else:
@@ -354,10 +363,15 @@ def bauen(variante="dsi"):
     # --- Rückwand (Blick von hinten -> x gespiegelt gegenüber der Front)
     for dx in (-SCHLUESSEL_ABSTAND / 2, SCHLUESSEL_ABSTAND / 2):
         rueck.schluesselloch(W / 2 + dx, SCHLUESSEL_VON_OBEN)
-    pcx, pcy = (W / 2, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            rueck.langloch(pcx + sx * PI_LOCH_X / 2, pcy + sy * PI_LOCH_Y / 2, LANGLOCH, M25)
+    if esp:
+        # ESP32 hinter dem RFID-Feld (dort ist vorne nur die flache RC522-Platine), USB nach unten zum Kabelloch
+        ecx, ecy = W / 2, rfid_oben + RC522_H / 2 + 6
+        rueck.gravur_hinten = [(ecx, ecy + ESP_LEISTE / 2, ESP_B + 2 * ESP_LEISTE, ESP_L + ESP_LEISTE)]
+    else:
+        pcx, pcy = (W / 2, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                rueck.langloch(pcx + sx * PI_LOCH_X / 2, pcy + sy * PI_LOCH_Y / 2, LANGLOCH, M25)
     rueck.rechteck(W / 2, H - KABEL_VON_UNTEN - KABEL_H / 2, KABEL_W, KABEL_H, 2.5)
     # Lüftung unten in der Rückwand
     for i in range(-3, 4):
@@ -387,6 +401,9 @@ def bauen(variante="dsi"):
     ]
 
     teile += [front, rueck, deckel, boden, seite_l, seite_r] + ([] if lcd else [drahmen]) + [rrahmen]
+    if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
+        teile += [Teil("ESP32-Leiste links", ESP_LEISTE, ESP_L), Teil("ESP32-Leiste rechts", ESP_LEISTE, ESP_L),
+                  Teil("ESP32-Leiste oben", ESP_B + 2 * ESP_LEISTE, ESP_LEISTE)]
     info = {"W": W, "H": H, "D": D, "nW": nW, "nH": nH, "nD": nD}
     return teile, info
 
@@ -453,13 +470,13 @@ def vorschau(teile, info):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
-    ap.add_argument("--variante", choices=["dsi", "lcd"], default="dsi")
+    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32"], default="dsi")
     ap.add_argument("--sprache", default="de", help="Sprache der Gravurtexte (de, en, …)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     SPRACHE["code"] = i18n.gueltig(a.sprache) or "de"
     teile, info = bauen(a.variante)
-    basis = "gehaeuse_tapgrid" + ("_lcd" if a.variante == "lcd" else "") + \
+    basis = "gehaeuse_tapgrid" + ("" if a.variante == "dsi" else "_" + a.variante) + \
         ("" if SPRACHE["code"] == "de" else "_" + SPRACHE["code"])
     name = a.out or (basis + ".svg" if not a.offset else f"{basis}_versatz{a.offset}.svg")
     with open(name, "w", encoding="utf-8") as f:
