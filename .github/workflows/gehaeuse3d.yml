@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [dsi, lcd, esp32]
+        variante: [dsi, lcd, esp32, c3]
     steps:
       - uses: actions/checkout@v4
       - name: OpenSCAD installieren (Nightly mit Manifold, sonst Paket)

@@ -141,10 +141,11 @@ def erzeugen(variante, sprache):
         iw, ih = (g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL) if name == "display" else (g.RC522_W, g.RC522_H)
         rahmen.append((cx, H - cy, iw, ih))
     leisten = []
-    if variante == "esp32":
+    if variante in ("esp32", "c3"):
         for (cx, cy, w, h) in rueck.gravur_hinten:          # U aus drei Leisten, unten offen
             x, y = W - cx, H - cy
-            L, B = g.ESP_LEISTE, g.ESP_B
+            L = g.ESP_LEISTE
+            B = w - 2 * L
             leisten += [(x - B / 2 - L / 2, y, L, h), (x + B / 2 + L / 2, y, L, h), (x, y + h / 2 - L / 2, w, L)]
     texte = {k: i18n.t("gehaeuse." + k, sprache) for k in ("karte", "ok", "fehler")}
 
@@ -254,12 +255,12 @@ def erzeugen(variante, sprache):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32"], action="append")
+    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32", "c3"], action="append")
     ap.add_argument("--sprache", action="append")
     a = ap.parse_args()
     ziel = HIER / "3d"
     ziel.mkdir(exist_ok=True)
-    for v in a.variante or ["dsi", "lcd", "esp32"]:
+    for v in a.variante or ["dsi", "lcd", "esp32", "c3"]:
         for s in a.sprache or ["de", "en"]:
             datei = ziel / f"tapgrid3d_{v}_{s}.scad"
             datei.write_text(erzeugen(v, s), encoding="utf-8")

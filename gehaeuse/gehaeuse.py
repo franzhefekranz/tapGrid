@@ -71,6 +71,7 @@ LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 
 # ESP32-Variante: DevKit (30 Pins 51,5 × 28,3 mm, 38 Pins 54,4 × 27,9 mm) zwischen drei Leisten auf der Rückwand
 ESP_B, ESP_L = 28.8, 55.0          # Innenmaß zwischen den Leisten (passt für beide Boards)
+C3_B, C3_L = 18.4, 23.0            # Variante c3: ESP32-C3 Super Mini (22,5 × 18 mm), USB-C nach unten
 ESP_LEISTE = 4.0                   # Breite der Halteleisten
 ESP_TIEFE = 34.0                   # Innentiefe: ESP32 mit Dupont-Steckern (~24 mm) hinter der RC522-Platine (~5 mm)
 
@@ -288,8 +289,9 @@ def T_(schluessel):
 
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
-    esp = variante == "esp32"
-    lcd = variante in ("lcd", "esp32")
+    esp = variante in ("esp32", "c3")
+    lcd = variante in ("lcd", "esp32", "c3")
+    eb, el = (C3_B, C3_L) if variante == "c3" else (ESP_B, ESP_L)
     if esp:
         W, H, D = 110.0, 135.0, ESP_TIEFE + 2 * T
         rfid_oben = 60.0
@@ -354,7 +356,7 @@ def bauen(variante="dsi"):
     if esp:
         # ESP32 hinter dem RFID-Feld (dort ist vorne nur die flache RC522-Platine), USB nach unten zum Kabelloch
         ecx, ecy = W / 2, rfid_oben + RC522_H / 2 + 6
-        rueck.gravur_hinten = [(ecx, ecy + ESP_LEISTE / 2, ESP_B + 2 * ESP_LEISTE, ESP_L + ESP_LEISTE)]
+        rueck.gravur_hinten = [(ecx, ecy + ESP_LEISTE / 2, eb + 2 * ESP_LEISTE, el + ESP_LEISTE)]
     else:
         pcx, pcy = (W / 2, H / 2 - 5) if lcd else (W / 2 - PI_DX, disp_cy + PI_DY)
         for sx in (-1, 1):
@@ -390,8 +392,8 @@ def bauen(variante="dsi"):
 
     teile += [front, rueck, deckel, boden, seite_l, seite_r] + ([] if lcd else [drahmen]) + [rrahmen]
     if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
-        teile += [Teil("ESP32-Leiste links", ESP_LEISTE, ESP_L), Teil("ESP32-Leiste rechts", ESP_LEISTE, ESP_L),
-                  Teil("ESP32-Leiste oben", ESP_B + 2 * ESP_LEISTE, ESP_LEISTE)]
+        teile += [Teil("ESP32-Leiste links", ESP_LEISTE, el), Teil("ESP32-Leiste rechts", ESP_LEISTE, el),
+                  Teil("ESP32-Leiste oben", eb + 2 * ESP_LEISTE, ESP_LEISTE)]
     info = {"W": W, "H": H, "D": D, "nW": nW, "nH": nH, "nD": nD}
     return teile, info
 
@@ -458,7 +460,7 @@ def vorschau(teile, info):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
-    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32"], default="dsi")
+    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32", "c3"], default="dsi")
     ap.add_argument("--sprache", default="de", help="Sprache der Gravurtexte (de, en, …)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
