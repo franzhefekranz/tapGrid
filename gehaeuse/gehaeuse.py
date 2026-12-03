@@ -17,7 +17,8 @@ Aufruf:
   python3 gehaeuse.py                       # ohne Kerf-Kompensation (Kompensation in der Lasersoftware)
   python3 gehaeuse.py --variante lcd        # LCD-1602-Variante
   python3 gehaeuse.py --offset 0.075        # Konturen je Seite um 0,075 mm versetzt (= 0,15 mm gesamt)
-Ausgabe: SVG in mm; rot = schneiden, blau = gravieren, hellblau = gravieren mit weniger Leistung
+Ausgabe: SVG in mm; rot = schneiden, blau = gravieren; Logo in seinen Originalfarben
+(grau = gravieren mit wenig Leistung, schwarz = gravieren mit voller Leistung)
 (heller Teil des Herstellerlogos).
 """
 import argparse
@@ -64,7 +65,7 @@ LCD_LOCH_X, LCD_LOCH_Y, LCD_LOCH_D = 75.0, 31.0, 3.2
 LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 
 ROT, BLAU = "#ff0000", "#0000ff"
-HELLBLAU = "#00aaff"   # zweiter Gravurton (geringere Leistung) für den hellen Teil des Herstellerlogos
+LOGO_SCHWARZ, LOGO_GRAU = "#373737", "#c5c5c5"   # Originalfarben des Taxis-Logos = eigene Gravurebenen
 
 # Herstellerlogo Taxis Instruments (Original-Vektor), dezent kleiner als „tapGrid“
 LOGO_DATEI = Path(__file__).resolve().parent.parent / "docs" / "taxis_instruments_logo.svg"
@@ -197,7 +198,7 @@ def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
     """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm).
 
     Das Logo hat zwei Flächen: „hell“ (Schriftzug INSTRUMENTS und das i, liegt unter dem ganzen Logo)
-    und „dunkel“ (T und AXIS). Hellblau zuerst mit wenig Leistung gravieren, blau danach.
+    und „dunkel“ (T und AXIS). Grau zuerst mit wenig Leistung gravieren, schwarz danach.
     """
     if not LOGO_DATEI.exists():
         return ""
@@ -209,7 +210,7 @@ def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
         tx, ty = float(m.group(1)), float(m.group(2))
     s = breite / w
     teile = []
-    for teil, farbe in (("hell", HELLBLAU), ("dunkel", BLAU)):
+    for teil, farbe in (("hell", LOGO_GRAU), ("dunkel", LOGO_SCHWARZ)):
         m = re.search(rf'id="{teil}"[^>]* d="([^"]+)"', svg)
         if m:
             teile.append(f'<path fill="{farbe}" stroke="none" d="{m.group(1)}"/>')
@@ -338,7 +339,7 @@ def svg(teile, offset=0.0, gravur=True, hinten_markieren=False):
     out = [f'<?xml version="1.0" encoding="UTF-8"?>',
            f'<svg xmlns="http://www.w3.org/2000/svg" width="{gesamt_w:.2f}mm" height="{gesamt_h:.2f}mm" '
            f'viewBox="-1 -1 {gesamt_w:.2f} {gesamt_h:.2f}">',
-           f'<!-- tapGrid-Terminal – Material {T} mm, Kontur-Versatz je Seite {offset} mm. rot=schneiden, blau=gravieren, hellblau=gravieren mit weniger Leistung -->']
+           f'<!-- tapGrid-Terminal – Material {T} mm, Kontur-Versatz je Seite {offset} mm. rot=schneiden, blau=gravieren, Logo: grau=wenig Leistung, schwarz=volle Leistung -->']
     gravur_svg, schnitt_svg = [], []
     for (px, py), t in zip(pos, teile):
         # Umriss: Teilkoordinaten haben y nach oben -> in SVG spiegeln
