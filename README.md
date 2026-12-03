@@ -189,7 +189,7 @@ Der Server-Teil (Datenbank, Weboberfläche, API, Spiegelung) braucht keine Pi-Ha
 
 `gehaeuse/gehaeuse_tapgrid_lcd.svg` – Variante für LCD 1602 (110 × 135 × 44 mm, Pi auf der Rückwand): `python3 gehaeuse.py --variante lcd`.
 
-Gravur auf der Front: Kartensymbol, „KARTE HIER VORHALTEN“, das tapGrid-Logo (Bildmarke mit Namen, ohne Unterzeile) mittig zwischen den LEDs; alle Texte sind als Flächen (Pfade) angelegt, damit Buchstaben wie O oder A ihre Löcher behalten und klein oben rechts das Logo von Taxis Instruments. Farben in den SVG-Dateien: rot = schneiden, blau = gravieren, grau = gravieren mit wenig Leistung (heller Teil des Taxis-Logos), schwarz = Taxis-Logo mit voller Leistung. Grau zuerst lasern. Englische Gravurtexte: `python3 gehaeuse.py --sprache en` (→ `gehaeuse_tapgrid_en.svg`, `gehaeuse_tapgrid_lcd_en.svg`).
+Gravur auf der Front: Kartensymbol, „KARTE HIER VORHALTEN“, das tapGrid-Logo (Bildmarke mit Namen, ohne Unterzeile) mittig zwischen den LEDs, klein oben rechts das Zeichen TI von Taxis Instruments. Alle Texte sind als Flächen (Pfade) angelegt, damit Buchstaben wie O oder A ihre Löcher behalten. Farben in den SVG-Dateien: rot = schneiden, blau = gravieren, grau = gravieren mit wenig Leistung (das i im Zeichen TI), schwarz = das T mit voller Leistung. Grau zuerst lasern. Englische Gravurtexte: `python3 gehaeuse.py --sprache en` (→ `gehaeuse_tapgrid_en.svg`, `gehaeuse_tapgrid_lcd_en.svg`).
 
 `gehaeuse/gehaeuse_tapgrid.svg` – 2 mm Sperrholz, Fingerzinken mit Presspassung, außen 128 × 150 × 50 mm, rot = schneiden, blau = gravieren.
 `gehaeuse/gehaeuse_tapgrid_versatz0.075.svg` – dieselben Teile, Konturen je Seite um 0,075 mm (= 0,15 mm gesamt) versetzt.

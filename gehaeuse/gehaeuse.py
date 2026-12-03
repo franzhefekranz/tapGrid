@@ -78,8 +78,8 @@ ROT, BLAU = "#ff0000", "#0000ff"
 LOGO_SCHWARZ, LOGO_GRAU = "#373737", "#c5c5c5"   # Originalfarben des Taxis-Logos = eigene Gravurebenen
 
 # Herstellerlogo Taxis Instruments (Original-Vektor), dezent kleiner als „tapGrid“
-LOGO_DATEI = Path(__file__).resolve().parent.parent / "docs" / "taxis_instruments_logo.svg"
-LOGO_BREITE = 13.0     # mm
+LOGO_DATEI = Path(__file__).resolve().parent.parent / "docs" / "taxis_ti_zeichen.svg"   # nur das Zeichen TI
+LOGO_BREITE = 6.0      # mm (quadratisch)
 
 
 # ------------------------------------------------------------------ Fingerzinken
@@ -207,8 +207,8 @@ def schluessel_path(cx, cy, off):
 def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
     """SVG-Gruppe mit dem Herstellerlogo, rechtsbündig an x_rechts, Oberkante y_oben (mm).
 
-    Das Logo hat zwei Flächen: „hell“ (Schriftzug INSTRUMENTS und das i, liegt unter dem ganzen Logo)
-    und „dunkel“ (T und AXIS). Grau zuerst mit wenig Leistung gravieren, schwarz danach.
+    Zeichen TI von Taxis Instruments mit zwei Flächen, die sich nicht überlappen: „hell“ (das i)
+    und „dunkel“ (das T, Kreis des i ausgespart). Grau mit wenig Leistung, schwarz mit voller Leistung.
     """
     if not LOGO_DATEI.exists():
         return ""
@@ -223,7 +223,7 @@ def logo_gravur(x_rechts, y_oben, breite=LOGO_BREITE):
     for teil, farbe in (("hell", LOGO_GRAU), ("dunkel", LOGO_SCHWARZ)):
         m = re.search(rf'id="{teil}"[^>]* d="([^"]+)"', svg)
         if m:
-            teile.append(f'<path fill="{farbe}" stroke="none" d="{m.group(1)}"/>')
+            teile.append(f'<path fill="{farbe}" fill-rule="evenodd" stroke="none" d="{m.group(1)}"/>')
     return (f'<g transform="translate({x_rechts - breite:.3f},{y_oben:.3f}) scale({s:.6f}) '
             f'translate({tx - x0:.3f},{ty - y0:.3f})">' + "".join(teile) + "</g>")
 
@@ -343,7 +343,7 @@ def bauen(variante="dsi"):
 
     # Herstellerlogo klein oben rechts (DSI: über dem Displayfenster, LCD: oben neben dem Display)
     if lcd:
-        g.append(logo_gravur(W - 6, 5.2, 11.0))
+        g.append(logo_gravur(W - 6, 5.2))
     else:
         fenster_rechts = disp_cx + AKTIV_DX + AKTIV_W / 2 + FENSTER_RAND
         g.append(logo_gravur(fenster_rechts, 4.6))
