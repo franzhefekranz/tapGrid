@@ -689,7 +689,7 @@
 		(dnp no)
 		(uuid dfa0d7d7-2bac-524d-9a7a-f3f0c908bdd5)
 		(property "Reference" "D3" (at 267.97 60.96 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Value" "1N4148 (magnetic buzzer only)" (at 267.97 63.5 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "1N4148 *" (at 267.97 63.5 0) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Footprint" "" (at 264.16 62.23 0) (effects (font (size 1.27 1.27)) hide))
 		(property "Datasheet" "" (at 264.16 62.23 0) (effects (font (size 1.27 1.27)) hide))
 		(pin "1" (uuid 27d04a3d-fff3-538d-8a57-487704dd75bf))
@@ -768,7 +768,7 @@
 		(fields_autoplaced yes)
 		(effects (font (size 1.27 1.27)) (justify right bottom))
 		(uuid cec6acc6-d336-526f-a97d-c3662724c0f4))
-	(text "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.\nRC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –\nremove them or use a level shifter. DS3231 on the server only.\nBC547 (flat side facing you): C-B-E, S8050: E-B-C.\nDiode only with a magnetic buzzer.\nconfig.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\nled_rot_gpio=24, spi_bus=0, spi_device=0"
+	(text "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.\nRC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –\nremove them or use a level shifter. DS3231 on the server only.\nBC547 (flat side facing you): C-B-E, S8050: E-B-C.\n* Diode only with a magnetic buzzer.\nconfig.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\nled_rot_gpio=24, spi_bus=0, spi_device=0"
 		(exclude_from_sim no)
 		(at 190.5 116.84 0)
 		(effects (font (size 1.27 1.27)) (justify left top))

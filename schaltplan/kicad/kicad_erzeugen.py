@@ -27,7 +27,7 @@ FONT_HIDE = '(effects (font (size 1.27 1.27)) hide)'
 TEXTE = {
     "de": {
         "330": "330 Ω", "1k": "1 kΩ", "gn": "LED grün", "rt": "LED rot", "summer": "Summer 5 V",
-        "diode": "1N4148 (nur magn. Summer)", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
+        "diode": "1N4148 *", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
         "rtc": "DS3231 RTC (nur Server)", "pw": "Pegelwandler 3,3/5 V",
         "t_pi": "tapGrid – Raspberry Pi Terminal / Server", "t_esp": "tapGrid – Terminal mit ESP32 DevKit",
         "t_c3": "tapGrid – Terminal mit ESP32-C3 Super Mini",
@@ -37,7 +37,7 @@ TEXTE = {
                 "RC522 nur an 3,3 V. LCD: Die Pull-ups des I2C-Adapters ziehen auf 5 V –\n"
                 "entfernen oder Pegelwandler einsetzen. DS3231 nur am Server.\n"
                 "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\n"
-                "Diode nur bei magnetischem Summer.\n"
+                "* Diode nur bei magnetischem Summer.\n"
                 "config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\n"
                 "led_rot_gpio=24, spi_bus=0, spi_device=0",
         "n_esp": "ESP32 DevKit: Pinlage unterscheidet sich zwischen 30- und 38-Pin-Boards,\n"
@@ -49,11 +49,11 @@ TEXTE = {
                       "Ohne Pegelwandler: Pull-ups auf dem LCD-Adapter entfernen\n"
                       "und SDA_3V3/SCL_3V3 direkt anschließen.\n"
                       "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\n"
-                      "Diode nur bei magnetischem Summer.",
+                      "* Diode nur bei magnetischem Summer.",
     },
     "en": {
         "330": "330 Ω", "1k": "1 kΩ", "gn": "LED green", "rt": "LED red", "summer": "Buzzer 5 V",
-        "diode": "1N4148 (magnetic buzzer only)", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
+        "diode": "1N4148 *", "lcd_opt": "LCD 1602 + I2C (optional)", "lcd": "LCD 1602 + I2C",
         "rtc": "DS3231 RTC (server only)", "pw": "Level shifter 3.3/5 V",
         "t_pi": "tapGrid – Raspberry Pi terminal / server", "t_esp": "tapGrid – terminal with ESP32 DevKit",
         "t_c3": "tapGrid – terminal with ESP32-C3 Super Mini",
@@ -62,7 +62,7 @@ TEXTE = {
                 "RC522 on 3.3 V only. LCD: the pull-ups of the I2C adapter pull to 5 V –\n"
                 "remove them or use a level shifter. DS3231 on the server only.\n"
                 "BC547 (flat side facing you): C-B-E, S8050: E-B-C.\n"
-                "Diode only with a magnetic buzzer.\n"
+                "* Diode only with a magnetic buzzer.\n"
                 "config.ini: rst_gpio=25, summer_gpio=18, led_gruen_gpio=23,\n"
                 "led_rot_gpio=24, spi_bus=0, spi_device=0",
         "n_esp": "ESP32 DevKit: the pin layout differs between 30- and 38-pin boards,\n"
@@ -74,7 +74,7 @@ TEXTE = {
                       "Without level shifter: remove the pull-ups on the LCD adapter\n"
                       "and connect SDA_3V3/SCL_3V3 directly.\n"
                       "BC547 (flat side facing you): C-B-E, S8050: E-B-C.\n"
-                      "Diode only with a magnetic buzzer.",
+                      "* Diode only with a magnetic buzzer.",
     },
 }
 T = TEXTE["de"]
@@ -136,7 +136,7 @@ def kreis(x, y, r):
     return f"(circle (center {f(x)} {f(y)}) (radius {f(r)}) (stroke (width 0.254) (type default)) (fill (type none)))"
 
 
-def modul(name, ref, links, rechts=(), breite=20.32, beschreibung=""):
+def modul(name, ref, links, rechts=(), breite=20.32, beschreibung="", nummern=True):
     """Kasten mit Pins links (Winkel 0) und rechts (Winkel 180); Pins im 2,54-mm-Raster."""
     n = max(len(links), len(rechts), 1)
     oben = (n - 1) * G / 2
@@ -146,7 +146,8 @@ def modul(name, ref, links, rechts=(), breite=20.32, beschreibung=""):
         pins.append((nr, nm, -hb - G, oben - i * G, 0, G))
     for i, (nr, nm) in enumerate(rechts):
         pins.append((nr, nm, hb + G, oben - i * G, 180, G))
-    return Symbol(name, ref, [rechteck(-hb, oben + G, hb, -oben - G)], pins, beschreibung=beschreibung)
+    return Symbol(name, ref, [rechteck(-hb, oben + G, hb, -oben - G)], pins, nummern_zeigen=nummern,
+                  beschreibung=beschreibung)
 
 
 PI_PINS = ["3V3", "5V", "GPIO2/SDA", "5V", "GPIO3/SCL", "GND", "GPIO4", "GPIO14/TXD", "GND", "GPIO15/RXD",
@@ -176,13 +177,13 @@ def symbole():
                                ("25", "GPIO25"), ("26", "GPIO26"), ("33", "GPIO33")],
                               [("5", "GPIO5"), ("18", "GPIO18"), ("19", "GPIO19"), ("23", "GPIO23"),
                                ("21", "GPIO21"), ("22", "GPIO22"), ("GND2", "GND")], breite=22.86,
-                              beschreibung="ESP32 DevKit (ESP32-WROOM-32), nur die benutzten Pins")
+                              beschreibung="ESP32 DevKit (ESP32-WROOM-32), nur die benutzten Pins", nummern=False)
     s["ESP32C3_SuperMini"] = modul("ESP32C3_SuperMini", "U",
                                    [("5V", "5V"), ("GND", "GND"), ("3V3", "3V3"), ("4", "GPIO4"), ("3", "GPIO3"),
                                     ("2", "GPIO2"), ("1", "GPIO1"), ("0", "GPIO0")],
                                    [("5", "GPIO5"), ("6", "GPIO6"), ("7", "GPIO7"), ("8", "GPIO8"), ("9", "GPIO9"),
                                     ("10", "GPIO10"), ("20", "GPIO20"), ("21", "GPIO21")], breite=22.86,
-                                   beschreibung="ESP32-C3 Super Mini (Pinreihenfolge wie auf dem Board)")
+                                   beschreibung="ESP32-C3 Super Mini (Pinreihenfolge wie auf dem Board)", nummern=False)
     s["R"] = Symbol("R", "R", [rechteck(-1.016, -2.54, 1.016, 2.54, "none")],
                     [("1", "~", 0, 3.81, 270, 1.27), ("2", "~", 0, -3.81, 90, 1.27)], False, False, "Widerstand")
     s["LED"] = Symbol("LED", "D", [linie((-1.27, 1.27), (1.27, 1.27), (0, -1.27), (-1.27, 1.27), fuellung="none"),
