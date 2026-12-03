@@ -3,6 +3,7 @@
 #
 # Baut die Projekt-Website (Deutsch/Englisch, Online-Anleitungen, PDFs) und veröffentlicht sie
 # unter https://franzhefekranz.github.io/tapGrid/
+# Einmalig vorher: Settings → Pages → Source „GitHub Actions“.
 name: Website
 
 on:
@@ -49,8 +50,6 @@ jobs:
         run: python3 tools/website.py
 
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/website
