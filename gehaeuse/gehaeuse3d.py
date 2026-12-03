@@ -210,7 +210,7 @@ def erzeugen(variante, sprache):
         "    translate([W / 2 - oeff_w / 2, -1, zk - oeff_h / 2]) cube([oeff_w, wand + 2, oeff_h]);",
         "    for (sx = [-1, 1]) translate([W / 2 + sx * schraube_x, -1, zk]) rotate([-90, 0, 0]) cylinder(d = schraube_d, h = wand + 2);",
         "    // Lüftung oben und unten (hinter dem Kragen)",
-        "    for (x = [W / 2 - 30 : 6 : W / 2 + 30], z = [wand + kragen_h + 4 : 6 : D - wand - 4], y = [-1, H - wand - 1])",
+        "    for (x = [W / 2 - 42 : 6 : W / 2 + 42], z = [wand + kragen_h + 4 : 6 : D - wand - 4], y = [-1, H - wand - 1])",
         "      if ((round((x - W / 2) / 6) + round(z / 6)) % 2 == 0 &&",
         "          !(y < 0 && abs(x - W / 2) < blende_w / 2 + 3 && abs(z - zk) < blende_h / 2 + 3))",
         "        translate([x, y, z]) rotate([-90, 0, 0]) cylinder(d = 3, h = wand + 2);",
