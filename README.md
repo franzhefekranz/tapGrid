@@ -189,3 +189,6 @@ Arbeitszeiterfassung ist mitbestimmungspflichtig, wenn es einen Betriebsrat gibt
 tapGrid ist freie Software unter der **GNU General Public License Version 3** (GPL-3.0-or-later), siehe [LICENSE](LICENSE). Sie dürfen das Programm nutzen, verändern und weitergeben; veränderte Versionen müssen ebenfalls unter der GPL mit Quellcode weitergegeben werden. Es gibt keine Gewährleistung.
 
 Copyright (C) 2026 Taxis Instruments
+
+<p align="center"><a href="https://github.com/franzhefekranz"><img src="docs/taxis_instruments_logo.png" alt="Taxis Instruments" width="180"></a><br>
+tapGrid ist ein Projekt von Taxis Instruments – wie auch der <a href="https://github.com/franzhefekranz/PLC_Logger">PLC_Logger</a>.</p>

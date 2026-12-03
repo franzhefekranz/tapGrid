@@ -58,6 +58,9 @@ button.rot { background: var(--err); border-color: var(--err); }
 .punkt.da { background: var(--ok); }
 .login { max-width: 360px; margin: 9vh auto; }
 .login input { width: 100%; }
+footer { max-width: 1180px; margin: 30px auto 18px; padding: 12px 18px 0; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12.5px; }
+footer img { height: 30px; opacity: .85; display: block; }
+footer .gruen { color: #1a9a57; }
 @media print { header, .noprint { display: none !important; } main { margin: 0; max-width: none; } }
 .chip-unv { background: #fff; border: 1.5px dashed #9a6700; color: #7a5200; }
 pre { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; }

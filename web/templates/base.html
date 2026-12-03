@@ -39,5 +39,9 @@
 {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
 {% block inhalt %}{% endblock %}
 </main>
+<footer class="noprint">
+  <span><b>tap<span class="gruen">Grid</span></b> · Open Source RFID Time Tracking · GPL-3.0</span>
+  <a href="https://github.com/franzhefekranz/tapGrid" title="tapGrid auf GitHub"><img src="{{ url_for('static', filename='taxis_logo.png') }}" alt="Taxis Instruments"></a>
+</footer>
 </body>
 </html>

@@ -3,6 +3,7 @@
 """Export der Auswertungen als CSV, Excel (XLSX) und PDF."""
 import csv
 import io
+from pathlib import Path
 from datetime import datetime
 
 from zeit import calc
@@ -100,6 +101,7 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
+    from reportlab.platypus import Image as RLImage
     from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     out = io.BytesIO()
@@ -111,7 +113,13 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
         u = aw["user"]
         if i:
             teile.append(PageBreak())
-        teile.append(Paragraph(f"<b>{firma}</b> – Arbeitszeitnachweis", st["Title"]))
+        kopf = Paragraph(f"<b>{firma}</b> – Arbeitszeitnachweis", st["Title"])
+        logo = Path(__file__).resolve().parent / "static" / "taxis_logo.png"
+        if logo.exists():
+            # Herstellerlogo rechts oben, Seitentitel links
+            kopf = Table([[kopf, RLImage(str(logo), width=30 * mm, height=10 * mm)]], colWidths=[220 * mm, 33 * mm],
+                         style=[("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT")])
+        teile.append(kopf)
         teile.append(Paragraph(
             f"{u['vorname']} {u['nachname']} &nbsp; (Pers.-Nr. {u['personalnr'] or '-'}) &nbsp;·&nbsp; "
             f"{aw['von']:%d.%m.%Y} – {aw['bis']:%d.%m.%Y}", st["Normal"]))
