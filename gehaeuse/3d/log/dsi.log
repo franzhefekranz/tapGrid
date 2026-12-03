@@ -1,0 +1,91 @@
+OpenSCAD: OpenSCAD version 2026.11.14.snap --backend=manifold
+== tapgrid3d_dsi_gehaeuse_de.stl
+Geometries in cache: 143
+Geometry cache size in bytes: 1748488
+CGAL Polyhedrons in cache: 24
+CGAL cache size in bytes: 12750500
+Total rendering time: 0:00:00.123
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      63
+   Vertices:     8962
+   Facets:      18172
+
+real	0m1.321s
+user	0m0.346s
+sys	0m0.292s
+== tapgrid3d_dsi_gehaeuse_en.stl
+Geometries in cache: 143
+Geometry cache size in bytes: 1749160
+CGAL Polyhedrons in cache: 24
+CGAL cache size in bytes: 12751750
+Total rendering time: 0:00:00.090
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      63
+   Vertices:     8963
+   Facets:      18174
+
+real	0m0.864s
+user	0m0.357s
+sys	0m0.242s
+== tapgrid3d_dsi_deckel.stl
+Geometries in cache: 34
+Geometry cache size in bytes: 415520
+CGAL Polyhedrons in cache: 27
+CGAL cache size in bytes: 2430000
+Total rendering time: 0:00:00.026
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      14
+   Vertices:     1822
+   Facets:       3696
+
+real	0m0.777s
+user	0m0.215s
+sys	0m0.242s
+Geometries in cache: 177
+Geometry cache size in bytes: 2164008
+CGAL Polyhedrons in cache: 51
+CGAL cache size in bytes: 17876500
+Total rendering time: 0:00:02.088
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      76
+   Vertices:    10784
+   Facets:      21868
+Geometries in cache: 143
+Geometry cache size in bytes: 1748488
+CGAL Polyhedrons in cache: 24
+CGAL cache size in bytes: 12750500
+Total rendering time: 0:00:00.163
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      63
+   Vertices:     8962
+   Facets:      18172
+Geometries in cache: 34
+Geometry cache size in bytes: 415520
+CGAL Polyhedrons in cache: 27
+CGAL cache size in bytes: 2430000
+Total rendering time: 0:00:00.104
+   Top level object is a 3D object (manifold):
+   Status:     NoError
+   Genus:      14
+   Vertices:     1822
+   Facets:       3696
+bilder:
+total 128
+drwxr-xr-x 2 runner runner  4096 Dec  3 15:08 .
+drwxr-xr-x 5 runner runner  4096 Dec  3 15:08 ..
+-rw-r--r-- 1 runner runner 69435 Dec  3 15:08 tapgrid3d_dsi_beide.png
+-rw-r--r-- 1 runner runner 36503 Dec  3 15:08 tapgrid3d_dsi_deckel.png
+-rw-r--r-- 1 runner runner 14071 Dec  3 15:08 tapgrid3d_dsi_gehaeuse.png
+
+stl:
+total 8896
+drwxr-xr-x 2 runner runner    4096 Dec  3 15:08 .
+drwxr-xr-x 5 runner runner    4096 Dec  3 15:08 ..
+-rw-r--r-- 1 runner runner  781670 Dec  3 15:08 tapgrid3d_dsi_deckel.stl
+-rw-r--r-- 1 runner runner 4156777 Dec  3 15:08 tapgrid3d_dsi_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 4158962 Dec  3 15:08 tapgrid3d_dsi_gehaeuse_en.stl
