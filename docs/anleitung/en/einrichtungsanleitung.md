@@ -421,7 +421,21 @@ sudo nginx -t && sudo systemctl reload nginx
 
 The server certificate is valid for 825 days, the CA for 10 years. To renew, simply run the script again and reload nginx; clients and PCs do not need to change anything.
 
-So that browsers show no warning, import the file `/etc/tapgrid/tls/ca.crt` on every office PC as a trusted root certification authority (Windows: double-click → Install certificate → Local machine → “Trusted Root Certification Authorities”; Firefox: Settings → Certificates → Import). The file `ca.key` stays on the server and is never passed on.
+To stop browsers from warning, import the root certificate on every office PC. It is available at `http://<server>/ca.crt` (or `/etc/tapgrid/tls/ca.crt`). The file `ca.key` stays on the server and is never passed on.
+
+| PC / browser | How |
+| --- | --- |
+| Windows (Edge, Chrome, usually Firefox too) | double-click `ca.crt` → Install certificate → Local machine → “Trusted Root Certification Authorities” |
+| Firefox (Windows and Linux) | Settings → Privacy & Security → View Certificates → tab **Authorities** → Import → tick “Trust this CA to identify websites” |
+| Chrome/Chromium on Linux | `chrome://certificate-manager` → Installed by you → **Trusted certificates** → Import, or in a terminal `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "tapGrid CA" -i ca.crt` (package `libnss3-tools`) |
+| Linux system-wide (curl, Python, terminal program) | `sudo cp ca.crt /usr/local/share/ca-certificates/tapgrid-ca.crt && sudo update-ca-certificates` |
+
+Then quit the browser completely and restart it. Typical pitfalls:
+
+- **“… cannot be installed because you do not own its private key”:** the file was imported under “Your certificates”. It belongs under **Authorities** or **Trusted certificates**.
+- **Still “not secure” although imported:** “Accept the risk” was clicked on the first visit. Firefox remembers this exception and then does not use the CA: under View Certificates → tab **Servers**, delete the server's entry.
+- **On Linux a double-click only opens the file in the editor:** that is normal; there you always import via the browser or the commands above. Firefox as a snap (Ubuntu) only uses its own store.
+- **Check without a browser:** `curl --cacert ca.crt -o /dev/null -w "%{http_code}\n" https://<server>/login` prints `200` if certificate, CA and address match; then only the browser is the problem. The address must be one of the addresses in the certificate (`openssl x509 -in /etc/tapgrid/tls/server.crt -noout -ext subjectAltName`).
 
 ### 5.6 Registering a client with the server
 
