@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="{{ sprache }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tapGrid · {{ _('mobil.titel') }}</title>
+<link rel="manifest" href="/mobil/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/static/tapgrid_mark.svg">
+<link rel="apple-touch-icon" href="/static/tapgrid_logo.png">
+<meta name="theme-color" content="#1f2933">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { --dunkel:#1f2933; --gruen:#2e9e5b; --rot:#c8423b; --grau:#6b7785; --hell:#f4f6f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--dunkel); background:var(--hell); }
+  header { display:flex; align-items:center; gap:10px; padding:14px 16px; background:#fff; border-bottom:1px solid #dde2e7; }
+  header img { width:34px; height:34px; } header b { color:var(--gruen); }
+  header .firma { margin-left:auto; color:var(--grau); font-size:13px; text-align:right; }
+  main { padding:16px; max-width:520px; margin:0 auto; }
+  .karte { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  h1 { font-size:20px; margin:0 0 4px; } .klein { color:var(--grau); font-size:14px; }
+  .knoepfe { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  button { font:inherit; border:0; border-radius:12px; padding:14px; cursor:pointer; }
+  .gross { font-size:22px; font-weight:600; padding:26px 10px; color:#fff; }
+  #kommen { background:var(--gruen); } #gehen { background:var(--rot); }
+  .sek { background:#e6eaee; color:var(--dunkel); }
+  input { font:inherit; width:100%; padding:12px; border:1px solid #c9d1d9; border-radius:10px; letter-spacing:.15em; text-transform:uppercase; }
+  .werte { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; margin-top:10px; }
+  .werte b { display:block; font-size:20px; }
+  .meldung { display:none; padding:12px 14px; border-radius:10px; margin-bottom:14px; font-weight:500; }
+  .meldung.ok { display:block; background:#e3f4ea; color:#1d6b3d; } .meldung.warn { display:block; background:#fff4d6; color:#7a5800; }
+  .meldung.error { display:block; background:#fbe3e1; color:#8f2a24; }
+  #verbindung { font-size:14px; color:var(--grau); } #verbindung.ok { color:var(--gruen); }
+  ul { padding-left:18px; margin:8px 0 0; font-size:14px; } [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><img src="/static/tapgrid_mark.svg" alt=""><span>tap<b>Grid</b> · {{ _('mobil.titel') }}</span><span class="firma">{{ firma }}</span></header>
+<main>
+  <div id="meldung" class="meldung" role="status" aria-live="polite"></div>
+
+  <form id="koppeln" class="karte" hidden>
+    <h1>{{ _('mobil.koppeln_titel') }}</h1>
+    <p class="klein">{{ _('mobil.koppeln_info') }}</p>
+    <input id="code" autocomplete="one-time-code" placeholder="ABCD 2345" maxlength="12">
+    <div class="knoepfe" style="grid-template-columns:1fr"><button id="koppeln_knopf" class="sek">{{ _('mobil.koppeln') }}</button></div>
+  </form>
+
+  <section id="stempeln" hidden>
+    <div class="karte">
+      <h1 id="name"></h1>
+      <div class="klein" id="naechste"></div>
+      <div class="knoepfe"><button id="kommen" class="gross">{{ _('mobil.kommen') }}</button><button id="gehen" class="gross">{{ _('mobil.gehen') }}</button></div>
+      <div id="nfc" class="knoepfe" hidden><button id="nfc_lesen" class="sek">{{ _('mobil.nfc_lesen') }}</button><button id="nfc_schreiben" class="sek">{{ _('mobil.nfc_schreiben') }}</button></div>
+    </div>
+    <div class="karte">
+      <div id="verbindung">…</div>
+      <div class="werte">
+        <div><b id="offen_n">0</b><span class="klein">{{ _('mobil.offen') }}</span></div>
+        <div><b id="heute">–</b><span class="klein">{{ _('mobil.heute') }}</span></div>
+        <div><b id="saldo">–</b><span class="klein">{{ _('mobil.saldo') }}</span></div>
+      </div>
+      <p class="klein">{{ _('mobil.stand') }}: <span id="sync">–</span></p>
+      <ul id="offen_liste"></ul>
+      <div class="knoepfe" style="grid-template-columns:1fr"><button id="jetzt_uebertragen" class="sek">{{ _('mobil.jetzt_uebertragen') }}</button></div>
+    </div>
+    <p class="klein">{{ _('mobil.hinweis') }}</p>
+  </section>
+</main>
+<script type="application/json" id="texte">{{ texte|tojson }}</script>
+<script src="/static/mobil.js"></script>
+</body>
+</html>

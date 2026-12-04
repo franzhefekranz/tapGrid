@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}{{ _('nav.mobil') }}{% endblock %}
+{% block inhalt %}
+<h1>{{ _('nav.mobil') }}</h1>
+<p class="muted">{{ _('mobil.v_info') }}</p>
+{% if not aktiv %}<div class="flash warn">{{ _('mobil.v_aus') }}{% if rolle_mind('admin') %} <a href="{{ url_for('einstellungen') }}">{{ _('nav.einstellungen') }}</a>{% endif %}</div>{% endif %}
+
+{% if code %}
+<div class="flash ok"><strong>{{ _('mobil.v_code_fuer', name=code[1].vorname ~ ' ' ~ code[1].nachname, handy=code[2]) }}</strong>
+  <div style="font-size:28px;letter-spacing:.2em;margin:8px 0;font-family:monospace">{{ code[0][:4] }} {{ code[0][4:] }}</div>
+  {{ _('mobil.v_code_info', url=server ~ '/mobil/') }}</div>
+{% endif %}
+
+<h2>{{ _('mobil.v_geraete') }}</h2>
+<table>
+  <tr><th>{{ _('ma.name') }}</th><th>{{ _('mobil.handy') }}</th><th>{{ _('allg.status') }}</th><th>{{ _('mobil.v_letzte') }}</th><th></th></tr>
+  {% for g in geraete %}
+  <tr class="{{ '' if g.aktiv else 'we' }}"><td>{{ g.nachname }}, {{ g.vorname }}</td><td>{{ g.name }}</td>
+    <td>{% if not g.aktiv %}{{ _('karten.gesperrt') }}{% elif g.schluessel %}{{ _('mobil.v_gekoppelt') }} {{ g.gekoppelt_am|dt }}{% else %}{{ _('mobil.v_wartet') }}{% endif %}</td>
+    <td>{{ g.letzte_sync|dt if g.letzte_sync and g.schluessel else '–' }}</td>
+    <td><form class="inline" method="post">{{ csrf() }}<input type="hidden" name="gid" value="{{ g.id }}">
+      {% if g.aktiv %}<button name="aktion" value="sperren" class="sek">{{ _('term.sperren') }}</button>{% else %}<button name="aktion" value="freigeben" class="sek">{{ _('term.freigeben') }}</button>{% endif %}</form></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">{{ _('mobil.v_keine_geraete') }}</td></tr>{% endfor %}
+</table>
+<form class="box zeile" method="post" style="margin-top:14px">{{ csrf() }}
+  <div><label>{{ _('ma.name') }}</label><select name="user" required>{% for m in mitarbeiter %}<option value="{{ m.id }}">{{ m.nachname }}, {{ m.vorname }}</option>{% endfor %}</select></div>
+  <div style="flex:1"><label>{{ _('mobil.handy') }}</label><input name="name" placeholder="{{ _('mobil.v_handy_beispiel') }}" style="width:100%"></div>
+  <button name="aktion" value="koppeln">{{ _('mobil.v_code_erzeugen') }}</button>
+</form>
+
+<h2>{{ _('mobil.v_stichprobe') }}</h2>
+<p class="muted">{{ _('mobil.v_stichprobe_info') }}
+  {% if alle %}<a href="{{ url_for('mobil_verwaltung') }}">{{ _('mobil.v_nur_neue') }}</a>{% else %}<a href="{{ url_for('mobil_verwaltung', alle=1) }}">{{ _('mobil.v_alle') }}</a>{% endif %}</p>
+<form method="post">{{ csrf() }}
+<table>
+  <tr><th><input type="checkbox" onclick="document.querySelectorAll('input[name=bid]').forEach(c=>c.checked=this.checked)"></th>
+    <th>{{ _('ma.name') }}</th><th>{{ _('mobil.v_datum') }}</th><th>{{ _('mobil.v_ortszeit') }}</th><th>{{ _('mobil.v_serverzeit') }}</th><th>{{ _('mobil.v_typ') }}</th><th>{{ _('allg.status') }}</th></tr>
+  {% for b in buchungen %}
+  <tr><td>{% if b.user_id != me.id %}<input type="checkbox" name="bid" value="{{ b.id }}">{% endif %}</td>
+    <td><a href="{{ url_for('tag_bearbeiten', mid=b.user_id, datum=b.ts[:10]) }}">{{ b.nachname }}, {{ b.vorname }}</a></td>
+    <td>{{ b.ts[:10]|datum }}</td><td>{{ b.ts[11:16] }} <span class="muted">{{ ortszeit(b) }}</span></td><td>{{ serverzeit(b) }}</td>
+    <td>{{ _('typ.' ~ b.typ) }}</td>
+    <td>{% if not b.validiert %}<span class="tag-chip chip-unv" title="{{ b.notiz }}">{{ _('mobil.v_zur_pruefung') }}</span>
+        {% elif b.stichprobe %}{{ _('mobil.v_angesehen') }}{% else %}<span class="tag-chip chip-k">{{ _('mobil.v_neu') }}</span>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">{{ _('mobil.v_keine_buchungen') }}</td></tr>{% endfor %}
+</table>
+{% if buchungen %}<p><button name="aktion" value="angesehen">{{ _('mobil.v_als_angesehen') }}</button></p>{% endif %}
+</form>
+{% endblock %}

@@ -123,6 +123,9 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
     """Tagesweise Auswertung für einen Zeitraum.
 
     Ein Arbeitsblock (Kommen -> Gehen) zählt zum Tag des 'Kommen' (Nachtschicht-fähig).
+    Mobile Buchungen (Handy) stehen in Ortszeit am Einsatzort in ts; der Tag richtet sich danach,
+    Dauern und Pausen werden aber über den echten Zeitpunkt (ts_utc) gerechnet – so stimmt auch
+    ein Block über eine Zeitzonengrenze hinweg.
     """
     jetzt = jetzt or datetime.now()
     heute = jetzt.date()
@@ -142,7 +145,13 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
                    "abw_art": "", "laufend": False, "zukunft": d > heute, "unvalidiert": 0}
         d += timedelta(days=1)
 
-    offen = None
+    def echt(r, ts):
+        """Zeitpunkt in Serverzeit (naiv) – für Dauern; bei mobilen Buchungen aus ts_utc."""
+        if r["ts_utc"]:
+            return datetime.fromisoformat(r["ts_utc"]).astimezone().replace(tzinfo=None)
+        return ts
+
+    offen = offen_echt = None
     for r in rows:
         ts = datetime.fromisoformat(r["ts"])
         if ts.date() in tage:
@@ -152,7 +161,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         if r["typ"] == "in":
             if offen is not None and offen.date() in tage:
                 tage[offen.date()]["fehler"].append(i18n.t("fehler.gehen_fehlt", zeit=f"{offen:%H:%M}"))
-            offen = ts
+            offen, offen_echt = ts, echt(r, ts)
         else:
             if offen is None:
                 if ts.date() in tage:
@@ -160,10 +169,12 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
             else:
                 if offen.date() in tage:
                     tage[offen.date()]["bloecke"].append((offen, ts, False))
+                    tage[offen.date()].setdefault("echt", []).append((offen_echt, echt(r, ts)))
                 offen = None
     if offen is not None and offen.date() in tage:
-        if jetzt - offen < max_offen:
+        if jetzt - offen_echt < max_offen:
             tage[offen.date()]["bloecke"].append((offen, jetzt, True))
+            tage[offen.date()].setdefault("echt", []).append((offen_echt, jetzt))
             tage[offen.date()]["laufend"] = True
         else:
             tage[offen.date()]["fehler"].append(i18n.t("fehler.gehen_fehlt", zeit=f"{offen:%H:%M}"))
@@ -177,9 +188,10 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
              "gutschrift": 0.0, "diff": 0.0, "fehler": 0, "arbeitstage": 0, "urlaub": 0.0, "krank": 0.0,
              "unvalidiert": 0}
     for d, t in tage.items():
-        for a, b, _ in t["bloecke"]:
-            t["brutto"] += (b - a).total_seconds() / 60
-        for (a1, b1, _), (a2, b2, _) in zip(t["bloecke"], t["bloecke"][1:]):
+        echt_bloecke = t.pop("echt", [])
+        for a, b in echt_bloecke:
+            t["brutto"] += max(0.0, (b - a).total_seconds() / 60)
+        for (a1, b1), (a2, b2) in zip(echt_bloecke, echt_bloecke[1:]):
             t["pause"] += max(0.0, (a2 - b1).total_seconds() / 60)
         if pausenabzug:
             t["abzug"] = max(0, gesetzliche_pause(t["brutto"]) - int(t["pause"]))

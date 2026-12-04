@@ -18,7 +18,7 @@
   {% for b in buchungen %}
   <tr class="{{ 'we' if b.geloescht }}">
     <td>{% if b.geloescht %}<s>{{ b.ts[11:16] }}</s>{% else %}{{ b.ts[11:16] }}{% endif %}</td>
-    <td>{{ _('typ.' ~ b.typ) }}</td><td>{{ quelle(b.quelle) }}{{ ' · ' ~ b.terminal if b.terminal }}</td>
+    <td>{{ _('typ.' ~ b.typ) }}</td><td>{{ quelle(b.quelle) }}{{ ' · ' ~ b.terminal if b.terminal }}{% if b.tz %} · {{ ortszeit(b) }}{% endif %}{% if b.quelle == 'mobil' and b.notiz and not b.validiert %}<br><span class="muted">{{ b.notiz }}</span>{% endif %}</td>
     <td>{{ b.notiz or '' }}{{ ' – ' ~ b.von if b.von }}{{ ' (' ~ _('tag.ersetzt') ~ ')' if b.geloescht }}</td>
     <td>{% if not b.geloescht %}
       <form class="zeile" method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="bid" value="{{ b.id }}">

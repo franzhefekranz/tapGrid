@@ -22,6 +22,7 @@
     <a href="{{ url_for('mitarbeiter') }}" class="{{ 'akt' if ep in ('mitarbeiter','mitarbeiter_form') }}">{{ _('nav.mitarbeiter') }}</a>
     <a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">{{ _('nav.antraege_pruefen') }}</a>
     <a href="{{ url_for('validierung') }}" class="{{ 'akt' if ep=='validierung' }}">{{ _('nav.validierung') }}</a>
+    <a href="{{ url_for('mobil_verwaltung') }}" class="{{ 'akt' if ep=='mobil_verwaltung' }}">{{ _('nav.mobil') }}</a>
     <a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">{{ _('nav.karten') }}</a>
     <a href="{{ url_for('feiertage_seite') }}" class="{{ 'akt' if ep=='feiertage_seite' }}">{{ _('nav.feiertage') }}</a>
     {% endif %}

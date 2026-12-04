@@ -65,7 +65,12 @@ CREATE TABLE IF NOT EXISTS bookings (
     validiert_von INTEGER,
     validiert_am  TEXT,
     created_by INTEGER,
-    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    ts_utc     TEXT,      -- mobile Buchung: Zeitpunkt in UTC (ts ist dann die Ortszeit am Einsatzort)
+    tz         TEXT,      -- mobile Buchung: Zeitzone des Handys, z. B. Asia/Shanghai
+    utc_offset INTEGER,   -- mobile Buchung: Abstand Ortszeit – UTC in Minuten
+    geraet_id  INTEGER,   -- mobile Buchung: gekoppeltes Handy
+    stichprobe INTEGER    -- mobile Buchung: 0 = von HR noch nicht angesehen, 1 = angesehen
 );
 CREATE INDEX IF NOT EXISTS idx_bookings_user_ts ON bookings(user_id, ts);
 CREATE TABLE IF NOT EXISTS absences (
@@ -119,6 +124,23 @@ CREATE TABLE IF NOT EXISTS terminals (
     info       TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
+CREATE TABLE IF NOT EXISTS mobile_geraete (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    name          TEXT NOT NULL,
+    code_hash     TEXT,              -- Kopplungscode (einmalig, befristet)
+    code_bis      TEXT,
+    schluessel    TEXT,              -- HMAC-Schlüssel (hex), nach der Kopplung gesetzt
+    aktiv         INTEGER NOT NULL DEFAULT 1,
+    gekoppelt_am  TEXT,
+    letzte_sync   TEXT,
+    letzte_seq    INTEGER NOT NULL DEFAULT 0,
+    letzter_hash  TEXT NOT NULL DEFAULT '',
+    uhr_abstand_ms INTEGER,          -- Serveruhr minus Handyuhr bei der letzten Verbindung
+    letzte_sync_ms INTEGER,          -- Serverzeit (ms seit 1970, UTC) der letzten Verbindung
+    info          TEXT,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
 CREATE TABLE IF NOT EXISTS unknown_cards (
     uid       TEXT PRIMARY KEY,
     last_seen TEXT NOT NULL,
@@ -134,6 +156,9 @@ DEFAULT_SETTINGS = {
     "begruessung": "",            # leer = Standardtext in der Sprache des Terminals
     "sprache": "de",              # Standardsprache: Terminals, Exporte, Web ohne eigene Wahl
     "sperrzeit_sekunden": "60",   # gleiche Karte so lange nicht erneut buchen (alle Terminals)
+    "mobil_aktiv": "0",           # Mobil stempeln (Handy) erlaubt
+    "mobil_max_tage": "30",       # mobile Buchungen älter als X Tage gehen zur Prüfung an HR
+    "mobil_max_stunden": "14",    # längere Arbeitsblöcke gehen zur Prüfung an HR
 }
 
 
@@ -158,6 +183,10 @@ def _spalten(con, tabelle):
 
 def migrieren(con: sqlite3.Connection) -> None:
     """Ältere Datenbanken auf den aktuellen Stand bringen (idempotent)."""
+    for spalte, typ in (("ts_utc", "TEXT"), ("tz", "TEXT"), ("utc_offset", "INTEGER"), ("geraet_id", "INTEGER"),
+                        ("stichprobe", "INTEGER")):
+        if spalte not in _spalten(con, "bookings"):
+            con.execute(f"ALTER TABLE bookings ADD COLUMN {spalte} {typ}")
     if "validiert" not in _spalten(con, "bookings"):
         con.execute("ALTER TABLE bookings ADD COLUMN validiert INTEGER NOT NULL DEFAULT 1")
         con.execute("ALTER TABLE bookings ADD COLUMN validiert_von INTEGER")

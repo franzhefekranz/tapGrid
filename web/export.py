@@ -24,6 +24,26 @@ def _buchungen_text(tag):
                     for b in tag["buchungen"])
 
 
+def _ortszeiten(tag):
+    """Mobile Buchungen in anderer Zeitzone: „Ortszeit Shanghai (UTC+8)“."""
+    from zeit import mobil
+    orte = []
+    for b in tag["buchungen"]:
+        if "tz" in b.keys() and b["utc_offset"] is not None and b["utc_offset"] != _lokal_offset(b):
+            o = mobil.ortszeit_text(b)
+            if o and o not in orte:
+                orte.append(o)
+    return [t("export.ortszeit", ort=o) for o in orte]
+
+
+def _lokal_offset(b):
+    try:
+        ts = datetime.fromisoformat(b["ts_utc"]).astimezone()
+        return int(ts.utcoffset().total_seconds() // 60)
+    except (TypeError, ValueError):
+        return b["utc_offset"]
+
+
 def zeilen(aw):
     u = aw["user"]
     name = f"{u['nachname']}, {u['vorname']}"
@@ -36,7 +56,8 @@ def zeilen(aw):
             "netto": tg["netto"], "soll": tg["soll"], "gutschrift": tg["gutschrift"],
             "differenz": tg["diff"], "abwesenheit": tg["abwesenheit"], "feiertag": tg["feiertag"],
             "hinweise": "; ".join(tg["fehler"] + ([t("dash.laeuft")] if tg["laufend"] else [])
-                                  + ([t("export.n_nicht_validiert", n=tg["unvalidiert"])] if tg["unvalidiert"] else [])),
+                                  + ([t("export.n_nicht_validiert", n=tg["unvalidiert"])] if tg["unvalidiert"] else [])
+                                  + _ortszeiten(tg)),
         }
 
 
@@ -153,7 +174,7 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
                                               "diff", "bemerkung")]]
         for tg in aw["tage"]:
             bem = ", ".join(x for x in [tg["feiertag"], tg["abwesenheit"]] + tg["fehler"]
-                            + ([t("erf.nicht_validiert")] if tg["unvalidiert"] else []) if x)
+                            + ([t("erf.nicht_validiert")] if tg["unvalidiert"] else []) + _ortszeiten(tg) if x)
             daten.append([i18n.datum(tg["datum"], "datum_kurz"), tg["wt"], _buchungen_text(tg)[:60],
                           calc.fmt_min(tg["brutto"]) if tg["brutto"] else "", calc.fmt_min(tg["pause"]) if tg["pause"] else "",
                           calc.fmt_min(tg["abzug"]) if tg["abzug"] else "", calc.fmt_min(tg["netto"]) if tg["netto"] else "",

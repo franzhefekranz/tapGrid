@@ -12,6 +12,13 @@
   </div>
   <p class="muted">{{ _('einst.begruessung_info') }}</p>
   <p><label style="color:inherit"><input type="checkbox" name="pausenabzug" value="1" {{ 'checked' if w.pausenabzug=='1' }}> {{ _('einst.pausenabzug') }}</label></p>
+  <h2>{{ _('nav.mobil') }}</h2>
+  <p><label style="color:inherit"><input type="checkbox" name="mobil_aktiv" value="1" {{ 'checked' if w.mobil_aktiv=='1' }}> {{ _('einst.mobil_aktiv') }}</label></p>
+  <div class="grid">
+    <div><label>{{ _('einst.mobil_max_tage') }}</label><input name="mobil_max_tage" value="{{ w.mobil_max_tage }}"></div>
+    <div><label>{{ _('einst.mobil_max_stunden') }}</label><input name="mobil_max_stunden" value="{{ w.mobil_max_stunden }}"></div>
+  </div>
+  <p class="muted">{{ _('einst.mobil_info') }}</p>
   <p><button>{{ _('allg.speichern') }}</button></p>
 </form>
 <div class="box"><h2 style="margin-top:0">{{ _('einst.spiegel_titel') }}</h2>

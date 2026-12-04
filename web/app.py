@@ -31,7 +31,7 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template, 
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from zeit import calc, config, db, i18n
+from zeit import calc, config, db, i18n, mobil
 from zeit.i18n import t
 from web import export
 
@@ -194,7 +194,16 @@ def _ctx():
             "heute": date.today(), "_": t, "sprache": i18n.aktuell(), "SPRACHEN": i18n.sprachen(),
             "monat_name": i18n.monat, "wt": i18n.wochentag,
             "quelle": lambda q: t("quelle." + q) if i18n.hat("quelle." + q) else q,
-            "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a}
+            "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a,
+            "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset}
+
+
+def _lokal_offset(b):
+    """UTC-Abstand der Serverzeit (Minuten) zum Zeitpunkt der Buchung – für die Ortszeit-Markierung."""
+    try:
+        return int(datetime.fromisoformat(b["ts_utc"]).astimezone().utcoffset().total_seconds() // 60)
+    except (TypeError, ValueError, KeyError, IndexError):
+        return None
 
 
 @app.template_filter("dt")
@@ -744,13 +753,14 @@ def feiertage_seite():
 @login_noetig("admin")
 def einstellungen():
     con = get_db()
-    felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden"]
+    felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden",
+              "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden"]
     if request.method == "POST":
         for k in felder:
             v = request.form.get(k, "")
-            if k == "pausenabzug":
+            if k in ("pausenabzug", "mobil_aktiv"):
                 v = "1" if v else "0"
-            elif k in ("offen_max_stunden", "sperrzeit_sekunden"):
+            elif k in ("offen_max_stunden", "sperrzeit_sekunden", "mobil_max_tage", "mobil_max_stunden"):
                 try:
                     v = str(max(0, int(float(v.replace(",", ".")))))
                 except ValueError:
@@ -921,6 +931,137 @@ def validierung():
         liste.append({"ziel": ziel, "tag": tg, "offen": bs, "alle": alle,
                       "eigen": uid == me["id"] or (ziel["role"] == "admin" and me["role"] != "admin")})
     return render_template("v_validierung.html", liste=liste)
+
+
+# --------------------------------------------------------------------------- Mobil stempeln (HR)
+@app.route("/v/mobil", methods=["GET", "POST"])
+@login_noetig("hr")
+def mobil_verwaltung():
+    """Handys koppeln und sperren; übernommene mobile Buchungen stichprobenartig ansehen."""
+    con = get_db()
+    me = aktueller_user()
+    code = None
+    if request.method == "POST":
+        aktion = request.form.get("aktion")
+        if aktion == "koppeln":
+            ziel = con.execute("SELECT * FROM users WHERE id=? AND aktiv=1", (int(request.form["user"]),)).fetchone()
+            name = request.form.get("name", "").strip() or t("mobil.handy")
+            if ziel is None or not darf_bearbeiten(ziel):
+                abort(403)
+            code = (mobil.code_erzeugen(con, ziel["id"], name), ziel, name)
+            protokoll("mobil_code", f"MA {ziel['id']}: {name}")
+        elif aktion in ("sperren", "freigeben"):
+            con.execute("UPDATE mobile_geraete SET aktiv=? WHERE id=?",
+                        (1 if aktion == "freigeben" else 0, int(request.form["gid"])))
+            protokoll("mobil_" + aktion, request.form["gid"])
+        elif aktion == "angesehen":
+            ids = [int(x) for x in request.form.getlist("bid")]
+            for bid in ids:
+                con.execute("UPDATE bookings SET stichprobe=1 WHERE id=? AND quelle='mobil' AND user_id!=?",
+                            (bid, me["id"]))
+            protokoll("mobil_angesehen", f"{len(ids)} Buchungen")
+            flash(t("mobil.meld_angesehen", n=len(ids)), "ok")
+        con.commit()
+        if aktion != "koppeln":
+            return redirect(url_for("mobil_verwaltung", alle=request.args.get("alle")))
+    geraete = con.execute("SELECT g.*, u.vorname, u.nachname FROM mobile_geraete g JOIN users u ON u.id=g.user_id "
+                          "ORDER BY u.nachname, g.name").fetchall()
+    alle = request.args.get("alle") == "1"
+    buchungen = con.execute(
+        "SELECT b.*, u.vorname, u.nachname FROM bookings b JOIN users u ON u.id=b.user_id "
+        "WHERE b.quelle='mobil' AND b.geloescht=0" + ("" if alle else " AND COALESCE(b.stichprobe,0)=0") +
+        " ORDER BY b.ts_utc DESC LIMIT 300").fetchall()
+    return render_template("v_mobil.html", geraete=geraete, buchungen=buchungen, code=code, alle=alle,
+                           mitarbeiter=mitarbeiter_liste(), aktiv=db.get_setting(con, "mobil_aktiv") == "1",
+                           server=request.host_url.rstrip("/"), ortszeit=mobil.ortszeit_text,
+                           serverzeit=lambda b: datetime.fromisoformat(b["ts_utc"]).astimezone().strftime("%H:%M")
+                           if b["ts_utc"] else "")
+
+
+# --------------------------------------------------------------------------- Mobil stempeln (Handy-Seite)
+@app.get("/mobil/")
+def mobil_seite():
+    texte = {k[len("mobil."):]: t(k) for k in i18n.schluessel("mobil.")}
+    return render_template("mobil.html", texte=texte, firma=db.get_setting(get_db(), "firma"))
+
+
+@app.get("/mobil/sw.js")
+def mobil_sw():
+    resp = send_file(Path(app.static_folder) / "mobil_sw.js", mimetype="text/javascript", max_age=0)
+    resp.headers["Service-Worker-Allowed"] = "/mobil/"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/mobil/manifest.webmanifest")
+def mobil_manifest():
+    return {"name": "tapGrid " + t("mobil.titel"), "short_name": "tapGrid", "start_url": "/mobil/",
+            "scope": "/mobil/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1f2933",
+            "icons": [{"src": url_for("static", filename="tapgrid_mark.svg"), "sizes": "any",
+                       "type": "image/svg+xml"}]}, 200, {"Content-Type": "application/manifest+json"}
+
+
+def _mobil_freigegeben():
+    if db.get_setting(get_db(), "mobil_aktiv") != "1":
+        abort(Response('{"fehler":"aus"}', 403, mimetype="application/json"))
+
+
+@app.get("/api/mobil/ping")
+def api_mobil_ping():
+    return {"ok": True, "ms": mobil.server_ms(), "aktiv": db.get_setting(get_db(), "mobil_aktiv") == "1"}
+
+
+@app.post("/api/mobil/koppeln")
+def api_mobil_koppeln():
+    _mobil_freigegeben()
+    con = get_db()
+    d = request.get_json(silent=True) or {}
+    try:
+        handy_ms = int(d.get("ms", 0))
+    except (TypeError, ValueError):
+        handy_ms = 0
+    g_, ergebnis = mobil.koppeln(con, str(d.get("code", "")), handy_ms, request.headers.get("User-Agent", ""))
+    if g_ is None:
+        time.sleep(1)                      # Raten bremsen
+        return {"fehler": ergebnis}, 400
+    u = con.execute("SELECT * FROM users WHERE id=?", (g_["user_id"],)).fetchone()
+    db.audit(con, None, "mobil_gekoppelt", f"Gerät {g_['id']} ({g_['name']}) – MA {u['id']}")
+    con.commit()
+    return {"geraet": g_["id"], "schluessel": ergebnis, "name": f"{u['vorname']} {u['nachname']}",
+            "handy": g_["name"], "seq": 0, "hash": ""}
+
+
+@app.post("/api/mobil/sync")
+def api_mobil_sync():
+    _mobil_freigegeben()
+    con = get_db()
+    d = request.get_json(silent=True) or {}
+    try:
+        gid, handy_ms = int(d.get("geraet", 0)), int(d.get("ms", 0))
+    except (TypeError, ValueError):
+        return {"fehler": "ungültig"}, 400
+    g_ = con.execute("SELECT * FROM mobile_geraete WHERE id=?", (gid,)).fetchone()
+    if g_ is None or not g_["schluessel"]:
+        return {"fehler": "unbekannt"}, 401
+    erwartet = mobil.signatur(g_["schluessel"], {"seq": "sync", "typ": gid, "ms": handy_ms})
+    if not secrets.compare_digest(erwartet, str(d.get("mac", ""))):
+        return {"fehler": "unbekannt"}, 401
+    if not g_["aktiv"]:
+        return {"fehler": "gesperrt"}, 403
+    eintraege = d.get("eintraege") or []
+    if not isinstance(eintraege, list) or len(eintraege) > 2000:
+        return {"fehler": "ungültig"}, 400
+    erg = mobil.uebertragen(con, g_, eintraege, handy_ms)
+    con.commit()
+    u = con.execute("SELECT * FROM users WHERE id=?", (g_["user_id"],)).fetchone()
+    heute = date.today()
+    erg.update({"ms": mobil.server_ms(), "name": f"{u['vorname']} {u['nachname']}",
+                "heute_min": calc.auswertung(con, u, heute, heute)["summe"]["netto"], "saldo_min": calc.saldo(con, u),
+                "letzte": None})
+    letzte, _ = mobil._letzte_buchung(con, u["id"], mobil.server_ms() + mobil.ZUKUNFT_MS)   # zeitlich, in UTC
+    if letzte:
+        erg["letzte"] = {"typ": letzte["typ"], "ts": letzte["ts"]}
+    return erg
 
 
 # --------------------------------------------------------------------------- Terminals (Admin)

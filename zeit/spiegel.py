@@ -33,9 +33,9 @@ from zeit import config, db, i18n  # noqa: E402
 # Tabelle -> Primärschlüssel; Spalten, die nie das Haus verlassen
 TABELLEN = {
     "users": "id", "bookings": "id", "absences": "id", "holidays": "datum", "requests": "id",
-    "audit": "id", "terminals": "id", "unknown_cards": "uid", "settings": "key",
+    "audit": "id", "terminals": "id", "unknown_cards": "uid", "settings": "key", "mobile_geraete": "id",
 }
-GEHEIM = {"users": {"pw_hash"}, "terminals": {"token_hash"}}
+GEHEIM = {"users": {"pw_hash"}, "terminals": {"token_hash"}, "mobile_geraete": {"schluessel", "code_hash"}}
 # Einstellungen, die nicht gespiegelt werden (geheim bzw. Statusmeldungen des Spiegels selbst)
 SETTINGS_FILTER = "{r}.key NOT IN ('secret_key') AND {r}.key NOT LIKE 'spiegel_%'"
 

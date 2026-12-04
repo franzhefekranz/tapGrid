@@ -370,6 +370,7 @@ export.spalte.abwesenheit;export;;Spaltenüberschrift;Abwesenheit;Absence
 export.spalte.feiertag;export;;Spaltenüberschrift;Feiertag;Holiday
 export.spalte.hinweise;export;;Spaltenüberschrift;Hinweise;Notes
 export.spalte.netto_dez;export;;Spaltenüberschrift;Netto (dezimal);Net (decimal)
+export.ortszeit;export;;{ort} z. B. Shanghai (UTC+8);Ortszeit {ort};local time {ort}
 terminal.karte_vorhalten;terminal;;Standard-Hinweis im Ruhebildschirm (Touch-Terminal);Bitte Karte vorhalten;Please hold your card here
 terminal.info;terminal;;{heute} {saldo};Heute: {heute} h   ·   Saldo: {saldo} h;Today: {heute} h   ·   Balance: {saldo} h
 terminal.karte_unbekannt;terminal;;Überschrift Meldung;Karte unbekannt;Unknown card
@@ -472,6 +473,12 @@ aktion.terminal_angelegt;web;;Eintrag im Protokoll;Terminal angelegt;Terminal cr
 aktion.terminal_sperren;web;;Eintrag im Protokoll;Terminal gesperrt;Terminal blocked
 aktion.terminal_freigeben;web;;Eintrag im Protokoll;Terminal freigegeben;Terminal unblocked
 aktion.terminal_token_neu;web;;Eintrag im Protokoll;Neues Terminal-Token;New terminal token
+aktion.mobil_code;web;;Eintrag im Protokoll;Handy-Kopplungscode erzeugt;Phone pairing code created
+aktion.mobil_sperren;web;;Eintrag im Protokoll;Handy gesperrt;Phone blocked
+aktion.mobil_freigeben;web;;Eintrag im Protokoll;Handy freigegeben;Phone unblocked
+aktion.mobil_angesehen;web;;Eintrag im Protokoll;Mobile Buchungen angesehen;Mobile entries reviewed
+aktion.mobil_gekoppelt;web;;Eintrag im Protokoll;Handy gekoppelt;Phone paired
+aktion.mobil_uebertragen;web;;Eintrag im Protokoll;Mobile Buchungen übertragen;Mobile entries transferred
 anleitung.projekt_von;anleitung;;Titelseite der Anleitungen;Ein Projekt von Taxis Instruments;A project by Taxis Instruments
 anleitung.quelle;anleitung;;Titelseite der Anleitungen;Quellcode und Dateien;Source code and files
 anleitung.lizenz;anleitung;;Titelseite der Anleitungen;Lizenz: GNU GPL v3 oder später;Licence: GNU GPL v3 or later
@@ -616,3 +623,80 @@ esp.summer;bild;;Beschriftung Schaltplan ESP32;"GPIO33 → 1 kΩ → Basis BC547
 esp.h1;bild;;Beschriftung Schaltplan ESP32;"Der ESP32 arbeitet mit 3,3 V: RC522 an 3V3; das LCD braucht 5 V, seine I²C-Leitungen aber nur 3,3 V (Pegelwandler BSS138 oder Pull-ups am Adapter entfernen).";"The ESP32 works with 3.3 V: RC522 on 3V3; the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter)."
 esp.h2;bild;;Beschriftung Schaltplan ESP32;"Pinbezeichnungen stehen auf der Platine (GPIO-Nummer); die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.";"Pin names are printed on the board (GPIO number); the position of the pins differs between 30-pin and 38-pin boards."
 esp.h3;bild;;Beschriftung Schaltplan ESP32;GPIO 6–11 (Flash) und 34–39 (nur Eingang) nicht verwenden. Versorgung: USB-Netzteil 5 V / 1 A am USB-Anschluss des Boards.;Do not use GPIO 6–11 (flash) and 34–39 (input only). Power: 5 V / 1 A USB power supply at the board's USB port.
+nav.mobil;web;;Menüpunkt HR;Mobil stempeln;Mobile clocking
+quelle.mobil;allg;;Herkunft einer Buchung;mobil (Handy);mobile (phone)
+einst.mobil_aktiv;web;;;Mobil stempeln mit dem Handy erlauben;Allow mobile clocking with phones
+einst.mobil_max_tage;web;;;Mobile Buchungen älter als (Tage) zur Prüfung;Mobile entries older than (days) go to review
+einst.mobil_max_stunden;web;;;Arbeitsblöcke länger als (Stunden) zur Prüfung;Work blocks longer than (hours) go to review
+einst.mobil_info;web;;;Handys koppelt HR unter „Mobil stempeln“. Übertragen wird nur im Firmen-WLAN.;HR pairs phones under “Mobile clocking”. Transfer only happens on the company Wi-Fi.
+mobil.titel;mobil;;Titel der Handy-Seite;Mobil stempeln;Mobile clocking
+mobil.koppeln_titel;mobil;;;Handy koppeln;Pair phone
+mobil.koppeln_info;mobil;;;Den Kopplungscode erhalten Sie von der Personalabteilung. Diese Seite dafür im Firmen-WLAN öffnen.;You get the pairing code from HR. Open this page on the company Wi-Fi to pair.
+mobil.koppeln;mobil;;Knopf;Koppeln;Pair
+mobil.kommen;mobil;;Knopf;Kommen;Clock in
+mobil.gehen;mobil;;Knopf;Gehen;Clock out
+mobil.nfc_lesen;mobil;;Knopf (Android);NFC-Tag lesen;Read NFC tag
+mobil.nfc_schreiben;mobil;;Knopf (Android);Tag beschreiben;Write tag
+mobil.offen;mobil;;;noch nicht übertragen;not yet transferred
+mobil.heute;mobil;;;heute;today
+mobil.saldo;mobil;;;Saldo;Balance
+mobil.stand;mobil;;;Stand der letzten Übertragung;Last transfer
+mobil.jetzt_uebertragen;mobil;;Knopf;Jetzt übertragen;Transfer now
+mobil.hinweis;mobil;;;Die Buchungen werden auf dem Handy gespeichert und automatisch übertragen, sobald es wieder im Firmen-WLAN ist. Browserdaten dieser Seite nicht löschen und die Uhrzeit des Handys nicht von Hand verstellen.;Entries are stored on the phone and transferred automatically once it is back on the company Wi-Fi. Do not clear this page's browser data and do not set the phone's clock manually.
+mobil.schon_gebucht;mobil;;;Gerade schon gebucht – bitte eine Minute warten.;Just recorded – please wait a minute.
+mobil.gebucht_kommen;mobil;;{zeit} = Uhrzeit;Kommen {zeit} gespeichert;Clock-in {zeit} saved
+mobil.gebucht_gehen;mobil;;{zeit} = Uhrzeit;Gehen {zeit} gespeichert;Clock-out {zeit} saved
+mobil.verbindung_ok;mobil;;;Mit tapGrid verbunden;Connected to tapGrid
+mobil.verbindung_nein;mobil;;;Kein Firmen-WLAN – Buchungen bleiben gespeichert;No company Wi-Fi – entries stay stored
+mobil.verbindung_aus;mobil;;;Mobil stempeln ist auf dem Server ausgeschaltet;Mobile clocking is switched off on the server
+mobil.verbindung_gesperrt;mobil;;;Dieses Handy ist gesperrt – bitte an die Personalabteilung wenden;This phone is blocked – please contact HR
+mobil.verbindung_unbekannt;mobil;;;Dieses Handy ist nicht mehr gekoppelt – bitte neu koppeln lassen;This phone is no longer paired – please have it paired again
+mobil.uebertragen;mobil;;{n} = Anzahl;Übertragen: {n};Transferred: {n}
+mobil.fehler_koppeln;mobil;;;Koppeln fehlgeschlagen;Pairing failed
+mobil.gekoppelt;mobil;;{name} = Mitarbeiter;Gekoppelt für {name};Paired for {name}
+mobil.fehler_netz;mobil;;;Server nicht erreichbar – Handy im Firmen-WLAN?;Server not reachable – is the phone on the company Wi-Fi?
+mobil.fehler_https;mobil;;;Diese Seite braucht eine sichere Verbindung (https) mit installiertem tapGrid-Zertifikat.;This page needs a secure connection (https) with the tapGrid certificate installed.
+mobil.nfc_bereit;mobil;;;NFC bereit – Tag ans Handy halten;NFC ready – hold the tag to the phone
+mobil.nfc_fehler;mobil;;;NFC nicht möglich:;NFC not possible:
+mobil.nfc_schreiben_halten;mobil;;;Tag jetzt ans Handy halten …;Hold the tag to the phone now …
+mobil.nfc_geschrieben;mobil;;;Tag beschrieben – Antippen öffnet diese Seite und bucht;Tag written – tapping it opens this page and records an entry
+mobil.naechste_kommen;mobil;;;Nächste Buchung: Kommen;Next entry: clock in
+mobil.naechste_gehen;mobil;;;Nächste Buchung: Gehen;Next entry: clock out
+mobil.fehler_code;mobil;;;Kopplungscode ungültig oder abgelaufen;Pairing code invalid or expired
+mobil.terminal;allg;;{name} = Name des Handys;Handy {name};Phone {name}
+mobil.notiz;allg;;Notiz an mobilen Buchungen;mobil gebucht;recorded on mobile
+mobil.grund_signatur;allg;;Prüfgrund;Signatur ungültig;invalid signature
+mobil.grund_kette;allg;;Prüfgrund;Lücke in der Buchungsfolge;gap in the entry sequence
+mobil.grund_uhr;allg;;Prüfgrund;Uhr des Handys wurde verstellt;phone clock was changed
+mobil.grund_vor_sync;allg;;Prüfgrund;Zeit liegt vor der letzten Übertragung;time is before the last transfer
+mobil.grund_zukunft;allg;;Prüfgrund;Zeit liegt in der Zukunft;time is in the future
+mobil.grund_alt;allg;;{tage} = Anzahl Tage;älter als {tage} Tage;older than {tage} days
+mobil.grund_reihenfolge;allg;;Prüfgrund;Zeit früher als die vorige Buchung;time earlier than the previous entry
+mobil.grund_wechsel;allg;;Prüfgrund;zweimal hintereinander gleiche Buchungsart;same entry type twice in a row
+mobil.grund_lang;allg;;{std} = Stunden;Arbeitsblock länger als {std} Stunden;work block longer than {std} hours
+mobil.handy;web;;;Handy;Phone
+mobil.meld_angesehen;web;;{n} = Anzahl;Als angesehen markiert: {n};Marked as reviewed: {n}
+mobil.v_info;web;;;Mitarbeiter im Außendienst oder Homeoffice stempeln mit dem Handy. Die Buchungen werden im Firmen-WLAN übertragen. Unauffällige Buchungen gelten sofort und stehen hier zur Stichprobe, auffällige stehen zusätzlich in der Validierung.;Field and home-office staff clock in with their phones. Entries are transferred on the company Wi-Fi. Inconspicuous entries count immediately and are listed here for spot checks, conspicuous ones also appear under validation.
+mobil.v_aus;web;;;Mobil stempeln ist ausgeschaltet.;Mobile clocking is switched off.
+mobil.v_code_fuer;web;;{name}, {handy};Kopplungscode für {name} ({handy});Pairing code for {name} ({handy})
+mobil.v_code_info;web;;{url};Auf dem Handy im Firmen-WLAN {url} öffnen und den Code eingeben. Gültig 24 Stunden, nur einmal verwendbar.;On the phone, open {url} on the company Wi-Fi and enter the code. Valid for 24 hours, single use.
+mobil.v_geraete;web;;;Gekoppelte Handys;Paired phones
+mobil.v_letzte;web;;;letzte Übertragung;last transfer
+mobil.v_gekoppelt;web;;;gekoppelt;paired
+mobil.v_wartet;web;;;wartet auf Kopplung;waiting for pairing
+mobil.v_keine_geraete;web;;;Noch keine Handys gekoppelt.;No phones paired yet.
+mobil.v_handy_beispiel;web;;;z. B. iPhone Max;e.g. Max's iPhone
+mobil.v_code_erzeugen;web;;Knopf;Kopplungscode erzeugen;Create pairing code
+mobil.v_stichprobe;web;;;Mobile Buchungen – Stichprobe;Mobile entries – spot check
+mobil.v_stichprobe_info;web;;;Noch nicht angesehene mobile Buchungen. Ansehen, bei Bedarf im Tag korrigieren und als angesehen markieren.;Mobile entries not yet reviewed. Look at them, correct the day if needed and mark them as reviewed.
+mobil.v_nur_neue;web;;;nur neue anzeigen;show new only
+mobil.v_alle;web;;;alle anzeigen;show all
+mobil.v_datum;web;;Tabellenspalte;Datum;Date
+mobil.v_ortszeit;web;;Tabellenspalte;Ortszeit;Local time
+mobil.v_serverzeit;web;;Tabellenspalte;Zeit am Firmensitz;Time at head office
+mobil.v_typ;web;;Tabellenspalte;Art;Type
+mobil.v_zur_pruefung;web;;;zur Prüfung;for review
+mobil.v_angesehen;web;;;angesehen;reviewed
+mobil.v_neu;web;;;neu;new
+mobil.v_keine_buchungen;web;;;Keine mobilen Buchungen offen.;No open mobile entries.
+mobil.v_als_angesehen;web;;Knopf;Markierte als angesehen;Mark selected as reviewed

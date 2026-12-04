@@ -51,7 +51,7 @@
   {% for t in aw.tage %}
   <tr class="{{ 'we' if t.datum.weekday() >= 5 and not t.bloecke }} {{ 'ft' if t.feiertag }} {{ 'heute' if t.datum == heute }}">
     <td>{{ t.wt }} {{ t.datum|datum('datum_kurz') }}</td>
-    <td>{% for b in t.buchungen %}<span class="tag-chip {{ 'chip-unv' if not b.validiert else ('chip-k' if b.quelle != 'terminal' or b.notiz else ('chip-in' if b.typ=='in' else 'chip-out')) }}" title="{{ quelle(b.quelle) }}{{ ': ' ~ b.notiz if b.notiz }}">{{ '▶' if b.typ=='in' else '■' }} {{ b.ts[11:16] }}</span> {% endfor %}
+    <td>{% for b in t.buchungen %}<span class="tag-chip {{ 'chip-unv' if not b.validiert else ('chip-k' if b.quelle != 'terminal' or b.notiz else ('chip-in' if b.typ=='in' else 'chip-out')) }}" title="{{ quelle(b.quelle) }}{{ ' · ' ~ ortszeit(b) if b.tz }}{{ ': ' ~ b.notiz if b.notiz }}">{{ '▶' if b.typ=='in' else '■' }} {{ b.ts[11:16] }}{{ ' 🌐' if b.tz and b.utc_offset != lokal_offset(b) }}</span> {% endfor %}
       {% if t.laufend %}<span class="muted">{{ _('dash.laeuft') }}…</span>{% endif %}</td>
     <td class="z">{{ fmt(t.brutto) if t.brutto }}</td>
     <td class="z">{{ fmt(t.pause) if t.pause }}</td>

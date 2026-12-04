@@ -53,7 +53,10 @@ def titel(md: str):
 
 
 def bilder(text):
-    return re.sub(r"\]\(\.\./bilder/", "](" + ROH + "bilder/", text)
+    text = re.sub(r"(!\[[^\]]*\]\([^)]*\))\{width=(\d+%)\}",          # pandoc-Breite -> HTML für GitHub
+                  lambda m: re.sub(r"!\[([^\]]*)\]\(([^)]*)\)", r'<img src="\2" alt="\1" width="' + m.group(2) + '">',
+                                   m.group(1)), text)
+    return re.sub(r"(\]\(|src=\")\.\./bilder/", r"\1" + ROH + "bilder/", text)
 
 
 def main():

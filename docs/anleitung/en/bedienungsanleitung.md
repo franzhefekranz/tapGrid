@@ -177,9 +177,44 @@ Employees with the role **Employee with self-recording** also have the menu item
 
 All self-recorded entries count immediately in the daily and monthly totals and the balance. Until HR has checked them, they are marked with a dashed outline as **not validated**, in the export with “?” after the time or “not validated” in the notes. If HR rejects an entry, it disappears from the calculation; the reason is shown in HR's day view and in the audit log. At the bottom of the page, **All entries not yet validated** lists everything that is still open.
 
+### 3.7 Clocking with your phone (field work, home office, assembly)
+
+If HR has set it up for you, you can clock in and out with your phone while away. The phone needs **no internet** for this: every entry is stored on the phone and transferred as soon as it is back on the **company Wi-Fi**. There is no connection to the server from outside.
+
+**Set up once (on the company Wi-Fi):**
+
+1. IT installs the company certificate on the phone (see setup guide, chapter 14). Without the certificate the page reports that it “needs a secure connection”.
+2. HR gives you a **pairing code** (8 characters, valid for 24 hours) and the address, e.g. `https://192.168.178.50/mobil/`.
+3. Open the address – Android: in **Chrome**, iPhone: in **Safari** – enter the code and tap **Pair**. “Paired for …” with your name appears at the top.
+4. Add the page to the home screen (Chrome: ⋮ → **Add to Home screen**; Safari: Share □↑ → **Add to Home Screen**). It then opens like an app, even without a network.
+
+![Figure 8b: Pairing the phone](../bilder/en/bild22.png){width=40%}
+
+![Figure 8c: Clocked and transferred](../bilder/en/bild23.png){width=30%}
+
+**Clocking:** open the app and tap **Clock in** or **Clock out**. “Next entry” shows what comes next. There are three ways:
+
+- **Button** in the app, as above.
+- **NFC tag (Android):** tap **Read NFC tag**, then hold the tag (e.g. your company card) to the phone. Clock-in and clock-out alternate.
+- **Tag that opens the app (Android and iPhone):** **Write tag** (Android) writes an NFC sticker so that tapping it opens the app and records an entry right away. On the iPhone, IT sets up a shortcut for this (chapter 14).
+
+Every entry is stored with the **local time**. On an assembly job in Shanghai, the time sheet therefore shows 07:30 local time, not 00:30 German time; the duration is still calculated correctly, even if you change time zones while travelling. In **My times** such entries are marked with 🌐.
+
+**Without a network:** the entry appears under **not yet transferred**. Back on the company Wi-Fi, open the app once (or tap **Transfer now**); the number then goes back to 0 and **today** and **Balance** are up to date. While the app is open, it tries by itself every minute.
+
+![Figure 8d: Recorded without a network – the entry waits on the phone](../bilder/en/bild24.png){width=30%}
+
+**Please note:**
+
+- **Do not clear the page's browser data** and do not uninstall the app while anything is “not yet transferred” – otherwise those entries are lost and must be added via a request.
+- **Do not set the phone's clock manually.** Keep automatic time and time zone switched on; the server detects changed clocks, and the entries then go to HR for review.
+- **iPhone:** open the app at least once a week, or use it from the home screen, otherwise Safari may delete its data.
+- **Phone lost or replaced:** tell HR right away. HR blocks the old phone and gives you a new pairing code. Entries that were still on the old phone have to be added via a request.
+- Times recorded on mobile count immediately. HR spot-checks them; anything conspicuous (e.g. a changed clock) is listed as **not validated** for review.
+
 ## 4. Human resources (HR)
 
-HR has all the functions of employees (for their own times) plus the menu items **Attendance**, **Employees**, **Review requests**, **Cards** and **Holidays**. HR cannot edit administrators and cannot approve its own requests.
+HR has all functions of employees (for their own times) plus the menu items **Attendance**, **Employees**, **Review requests**, **Validation**, **Mobile clocking**, **Cards** and **Holidays**. HR cannot edit administrators and cannot approve its own requests.
 
 ### 4.1 Overview
 
@@ -287,6 +322,29 @@ Four-eyes principle: your own entries and entries of administrators are always v
 
 You assign the role **Employee with self-recording** in the employee form under **Role**.
 
+### 4.11 Mobile clocking: pairing phones and spot checks
+
+Under **Mobile clocking** (only visible if the administrator has switched it on in the settings) you manage the phones of employees who clock in while away.
+
+![Figure 17b: Mobile clocking – pairing code, paired phones and spot check](../bilder/en/bild17b.png)
+
+**Pair a phone:**
+
+1. At the bottom, choose the employee, enter a name for the phone (e.g. “Galaxy S24”) and click **Create pairing code**.
+2. The green box shows the code and the address. Give both to the employee. The code is valid for 24 hours and can be used once; an employee can have several phones.
+3. The employee pairs on the company Wi-Fi (3.7). The list then shows **paired** with a date instead of **waiting for pairing**.
+
+**Block:** **block** a lost, sold or replaced phone right away. It can then no longer transfer anything, not even entries still stored on it. **Unblock** reverses this (e.g. phone found again). Create a new code for a new phone.
+
+**How the server checks:** every entry is signed on the phone and chained to the previous one. On transfer, the server checks the signature, that nothing is missing, whether the phone clock was changed, whether the time is before the last transfer, in the future or too old, whether clock-ins and clock-outs alternate and whether a work block is unusually long (limits in the settings, 5.3).
+
+- **Inconspicuous entries** count immediately and are listed here under **Mobile entries – spot check** with the status **new**.
+- **Conspicuous entries** count as well, but are also listed as **not validated** under **Validation** (4.10). The reason is in the note, e.g. “recorded on mobile: phone clock was changed”. Hover over **for review** to see it here too.
+
+**Spot check:** for each entry the list shows the **local time** with place and UTC offset (e.g. “Shanghai (UTC+8)”) and next to it the **time at head office**. Clicking the name opens the day for corrections. Tick the entries you checked and click **Mark selected as reviewed**; **show all** also shows those already reviewed. How many you look at is up to your company – e.g. a few days per employee each week, plus all days with anything conspicuous.
+
+**Time zones:** the work day and time follow the local time at the place of work; duration, breaks and balance are calculated in UTC and are therefore correct across time zone changes. In the day view (4.6), mobile entries show the place, and in the export (CSV, Excel, PDF) the notes or remarks column shows “local time Shanghai (UTC+8)”.
+
 ## 5. Administrator
 
 The administrator may do everything HR may do and additionally has the menu items **Settings**, **Terminals** and **Audit log**. Create at least two administrators so that access does not depend on one person.
@@ -315,6 +373,9 @@ In the employee list, administrators see **deactivate** behind every active empl
 | Greeting on the terminal | text in the blue hint of the idle screen; leave empty and every terminal shows “Please hold your card here” in its language |
 | “Clock in” without “clock out” counts as forgotten after … hours | default 16; increase accordingly for night shifts longer than 16 h |
 | Deduct statutory breaks automatically | on: deduction according to § 4 ArbZG; off: only clocked breaks count |
+| Allow mobile clocking with phones | enables the menu item **Mobile clocking** and the phone page `/mobil/` (4.11); off: phones can neither pair nor transfer |
+| Mobile entries older than … days go to review | default 30; older entries are accepted but marked as not validated |
+| Work blocks longer than … hours go to review | default 14; longer blocks between clock-in and clock-out go to review |
 
 The terminals pick up company name, greeting and language within a minute. A single terminal can have its own language (entry `sprache` in its `config.ini`, see the setup guide). The setup guide describes in the chapter “Languages” how further languages are added.
 
@@ -372,6 +433,11 @@ In the **Settings**, the **lock time for the same card** applies to all terminal
 | “You are not allowed to open this page” | function belongs to a higher role | ask HR or the administrator |
 | “Invalid form token” | page was open too long, session expired | reload the page, log in again if necessary |
 | Login blocked | several wrong passwords | wait briefly; ask HR if you forgot your password |
+| Phone: “needs a secure connection” | company certificate missing on the phone, or the page was opened with `http://` | IT installs the certificate; open the address with `https://` |
+| Phone: “No company Wi-Fi – entries stay stored” | not on the company Wi-Fi, or server off | open the app on the company Wi-Fi; the entries are not lost |
+| Phone: “This phone is blocked” / “no longer paired” | HR blocked the phone or removed the pairing | contact HR; add open entries via a request |
+| Phone: “Pairing code invalid or expired” | typo, older than 24 h or already used | get a new code from HR |
+| Mobile entry shows as “not validated” | the server detected something conspicuous (reason in the note) | HR checks under **Validation** |
 | Browser reports “Your connection is not private” | root certificate missing on the PC | IT installs the certificate; do not simply confirm |
 | Web interface in the wrong language | browser language or saved choice | choose the language at the bottom of the page or set it under **Password** |
 

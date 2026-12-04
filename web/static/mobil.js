@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+//
+// Mobil stempeln: Buchungen auf dem Handy speichern (ohne Netz) und im Firmen-WLAN übertragen.
+// Jeder Eintrag: laufende Nummer, Fingerabdruck des vorigen, HMAC-Signatur mit dem Geräteschlüssel
+// (nicht auslesbar im Browser gespeichert). Prüfung am Server: zeit/mobil.py.
+"use strict";
+
+const T = JSON.parse(document.getElementById("texte").textContent);
+const $ = (id) => document.getElementById(id);
+const SPERRE_MS = 60 * 1000;          // gleiche Buchung nicht doppelt (z. B. Tag zweimal gehalten)
+
+// ------------------------------------------------------------------ Speicher (IndexedDB)
+let dbp = null;
+function db() {
+  if (!dbp) {
+    dbp = new Promise((ok, fehler) => {
+      const r = indexedDB.open("tapgrid-mobil", 1);
+      r.onupgradeneeded = () => {
+        r.result.createObjectStore("kv");
+        r.result.createObjectStore("eintraege", { keyPath: "seq" });
+      };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fehler(r.error);
+    });
+  }
+  return dbp;
+}
+async function tx(store, modus, fn) {
+  const d = await db();
+  return new Promise((ok, fehler) => {
+    const t = d.transaction(store, modus);
+    const s = t.objectStore(store);
+    let ergebnis;
+    Promise.resolve(fn(s)).then((r) => { ergebnis = r; });
+    t.oncomplete = () => ok(ergebnis);
+    t.onerror = () => fehler(t.error);
+  });
+}
+const req = (r) => new Promise((ok, fehler) => { r.onsuccess = () => ok(r.result); r.onerror = () => fehler(r.error); });
+const holen = (k) => tx("kv", "readonly", (s) => req(s.get(k)));
+const setzen = (k, v) => tx("kv", "readwrite", (s) => { s.put(v, k); });
+const offene = () => tx("eintraege", "readonly", (s) => req(s.getAll()));
+
+// ------------------------------------------------------------------ Signatur
+const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+const bytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+const FELDER = ["seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"];
+const kanonisch = (e) => FELDER.map((k) => (e[k] === undefined || e[k] === null ? "" : String(e[k]))).join("|");
+
+async function signieren(e) {
+  const key = await holen("schluessel");
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(kanonisch(e)));
+  return hex(sig);
+}
+async function fingerabdruck(e) {
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(kanonisch(e) + "|" + e.mac)));
+}
+
+// ------------------------------------------------------------------ Stempeln
+async function stempeln(typ, quelle, tag) {
+  const geraet = await holen("geraet");
+  if (!geraet) return;
+  const letzte = await holen("letzte");
+  const jetzt = Date.now();
+  if (!typ) typ = letzte && letzte.typ === "in" ? "out" : "in";
+  if (letzte && letzte.typ === typ && jetzt - letzte.ms < SPERRE_MS) {
+    melden(T.schon_gebucht, "warn");
+    return;
+  }
+  const seq = ((await holen("seq")) || 0) + 1;
+  const e = {
+    seq, typ, ms: jetzt,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+    offset: -new Date(jetzt).getTimezoneOffset(),
+    vorher: (await holen("hash")) || "",
+    quelle, tag: tag || "",
+  };
+  e.mac = await signieren(e);
+  const fp = await fingerabdruck(e);
+  await tx("eintraege", "readwrite", (s) => { s.put(e); });
+  await setzen("seq", seq);
+  await setzen("hash", fp);
+  await setzen("letzte", { typ, ms: jetzt });
+  if (navigator.vibrate) navigator.vibrate(typ === "in" ? 80 : [60, 60, 60]);
+  melden((typ === "in" ? T.gebucht_kommen : T.gebucht_gehen).replace("{zeit}", zeit(jetzt)), "ok");
+  await anzeigen();
+  uebertragen();
+}
+
+// ------------------------------------------------------------------ Übertragen (nur im Firmen-WLAN erreichbar)
+let laeuft = false;
+async function mitTimeout(url, opt, ms) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { ...opt, signal: c.signal, cache: "no-store" }); } finally { clearTimeout(t); }
+}
+
+async function uebertragen() {
+  const geraet = await holen("geraet");
+  if (!geraet || laeuft) return;
+  laeuft = true;
+  try {
+    const ping = await mitTimeout("/api/mobil/ping", {}, 4000);
+    if (!ping.ok) throw new Error("ping");
+    const p = await ping.json();
+    if (!p.aktiv) { verbindung(T.verbindung_aus, false); return; }
+    const eintraege = (await offene()).sort((a, b) => a.seq - b.seq);
+    const ms = Date.now();
+    const key = await holen("schluessel");
+    const mac = hex(await crypto.subtle.sign("HMAC", key,
+      new TextEncoder().encode(kanonisch({ seq: "sync", typ: geraet, ms }))));
+    const r = await mitTimeout("/api/mobil/sync", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ geraet, ms, mac, eintraege }),
+    }, 20000);
+    if (r.status === 403) { verbindung(T.verbindung_gesperrt, false); return; }
+    if (r.status === 401) { verbindung(T.verbindung_unbekannt, false); return; }
+    if (!r.ok) throw new Error("sync " + r.status);
+    const a = await r.json();
+    await tx("eintraege", "readwrite", (s) => {
+      for (const e of eintraege) if (e.seq <= a.bis_seq) s.delete(e.seq);
+    });
+    await setzen("status", { name: a.name, heute: a.heute_min, saldo: a.saldo_min, sync: Date.now(), letzte: a.letzte });
+    if (a.letzte && (await offene()).length === 0) {
+      const l = await holen("letzte");
+      if (!l || l.typ !== a.letzte.typ) await setzen("letzte", { typ: a.letzte.typ, ms: 0 });
+    }
+    if (a.neu) melden(T.uebertragen.replace("{n}", a.neu), "ok");
+    verbindung(T.verbindung_ok, true);
+  } catch (err) {
+    verbindung(T.verbindung_nein, false);
+  } finally {
+    laeuft = false;
+    anzeigen();
+  }
+}
+
+// ------------------------------------------------------------------ Koppeln
+async function koppeln(ev) {
+  ev.preventDefault();
+  const code = $("code").value.trim();
+  if (!code) return;
+  $("koppeln_knopf").disabled = true;
+  try {
+    const r = await mitTimeout("/api/mobil/koppeln", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, ms: Date.now() }),
+    }, 10000);
+    const a = await r.json();
+    if (r.status === 403) { melden(T.verbindung_aus, "error"); return; }
+    if (!r.ok) { melden(a.fehler || T.fehler_koppeln, "error"); return; }
+    const key = await crypto.subtle.importKey("raw", bytes(a.schluessel), { name: "HMAC", hash: "SHA-256" },
+      false, ["sign"]);            // nicht exportierbar: der Schlüssel lässt sich nicht mehr auslesen
+    await tx("eintraege", "readwrite", (s) => { s.clear(); });
+    await setzen("schluessel", key);
+    await setzen("geraet", a.geraet);
+    await setzen("seq", 0);
+    await setzen("hash", "");
+    await setzen("letzte", null);
+    await setzen("status", { name: a.name, sync: Date.now() });
+    melden(T.gekoppelt.replace("{name}", a.name), "ok");
+    await anzeigen();
+    uebertragen();
+  } catch (err) {
+    melden(T.fehler_netz, "error");
+  } finally {
+    $("koppeln_knopf").disabled = false;
+  }
+}
+
+// ------------------------------------------------------------------ NFC (Android/Chrome)
+async function nfcLesen() {
+  try {
+    const r = new NDEFReader();
+    await r.scan();
+    melden(T.nfc_bereit, "ok");
+    $("nfc_lesen").disabled = true;
+    r.onreading = (ev) => stempeln(null, "nfc", ev.serialNumber || "");
+    r.onreadingerror = () => stempeln(null, "nfc", "");     // Karte ohne NDEF: trotzdem buchen
+  } catch (err) {
+    melden(T.nfc_fehler + " " + err.message, "error");
+  }
+}
+async function nfcSchreiben() {
+  try {
+    melden(T.nfc_schreiben_halten, "warn");
+    await new NDEFReader().write({ records: [{ recordType: "url", data: location.origin + "/mobil/?stempeln=1" }] });
+    melden(T.nfc_geschrieben, "ok");
+  } catch (err) {
+    melden(T.nfc_fehler + " " + err.message, "error");
+  }
+}
+
+// ------------------------------------------------------------------ Anzeige
+const zeit = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const datumZeit = (ms) => new Date(ms).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+function hm(min) {
+  if (min === undefined || min === null) return "–";
+  const v = min < 0 ? "−" : "";
+  min = Math.round(Math.abs(min));
+  return v + Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0");
+}
+let meldTimer = null;
+function melden(text, art) {
+  const m = $("meldung");
+  m.textContent = text;
+  m.className = "meldung " + art;
+  clearTimeout(meldTimer);
+  meldTimer = setTimeout(() => { m.className = "meldung"; }, 6000);
+}
+function verbindung(text, ok) {
+  $("verbindung").textContent = text;
+  $("verbindung").className = ok ? "ok" : "";
+}
+
+async function anzeigen() {
+  const geraet = await holen("geraet");
+  $("koppeln").hidden = !!geraet;
+  $("stempeln").hidden = !geraet;
+  if (!geraet) return;
+  const st = (await holen("status")) || {};
+  const letzte = await holen("letzte");
+  const liste = (await offene()).sort((a, b) => b.seq - a.seq);
+  $("name").textContent = st.name || "";
+  $("naechste").textContent = letzte && letzte.typ === "in" ? T.naechste_gehen : T.naechste_kommen;
+  $("heute").textContent = hm(st.heute);
+  $("saldo").textContent = hm(st.saldo);
+  $("sync").textContent = st.sync ? datumZeit(st.sync) : "–";
+  $("offen_n").textContent = liste.length;
+  $("offen_liste").innerHTML = "";
+  for (const e of liste.slice(0, 50)) {
+    const li = document.createElement("li");
+    li.textContent = `${datumZeit(e.ms)} · ${e.typ === "in" ? T.kommen : T.gehen}` + (e.tz ? ` · ${e.tz}` : "");
+    $("offen_liste").appendChild(li);
+  }
+}
+
+// ------------------------------------------------------------------ Start
+async function start() {
+  if (!window.isSecureContext || !crypto.subtle) {
+    melden(T.fehler_https, "error");
+    return;
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/mobil/sw.js", { scope: "/mobil/" }).catch(() => {});
+  $("koppeln").addEventListener("submit", koppeln);
+  $("kommen").addEventListener("click", () => stempeln("in", "knopf"));
+  $("gehen").addEventListener("click", () => stempeln("out", "knopf"));
+  $("jetzt_uebertragen").addEventListener("click", uebertragen);
+  if ("NDEFReader" in window) {
+    $("nfc").hidden = false;
+    $("nfc_lesen").addEventListener("click", nfcLesen);
+    $("nfc_schreiben").addEventListener("click", nfcSchreiben);
+  }
+  await anzeigen();
+  // Aufruf über NFC-Tag oder Kurzbefehl: /mobil/?stempeln=1 -> sofort buchen (Kommen/Gehen im Wechsel)
+  const p = new URLSearchParams(location.search);
+  if (p.has("stempeln")) {
+    history.replaceState(null, "", "/mobil/");       // beim Neuladen nicht noch einmal buchen
+    const typ = { kommen: "in", gehen: "out", in: "in", out: "out" }[p.get("stempeln")] || null;
+    await stempeln(typ, "link");
+  }
+  uebertragen();
+  window.addEventListener("online", uebertragen);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) uebertragen(); });
+  setInterval(() => { if (!document.hidden) uebertragen(); }, 60000);
+}
+start();

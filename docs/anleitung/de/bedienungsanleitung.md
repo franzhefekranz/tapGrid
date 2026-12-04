@@ -174,9 +174,44 @@ Mitarbeiter mit der Rolle **Mitarbeiter mit Selbsterfassung** haben zusätzlich 
 
 Alle selbst erfassten Einträge zählen sofort in Tages-, Monatssumme und Saldo. Bis die Personalabteilung sie geprüft hat, sind sie gestrichelt als **nicht validiert** markiert, im Export mit „?“ hinter der Uhrzeit bzw. „nicht validiert“ in den Hinweisen. Lehnt HR einen Eintrag ab, verschwindet er aus der Berechnung; der Grund steht in der Tagesansicht der Personalabteilung und im Protokoll. Unten auf der Seite listet **Alle noch nicht validierten Einträge** alles auf, was noch offen ist.
 
+### 3.7 Mit dem Handy stempeln (Außendienst, Homeoffice, Montage)
+
+Wenn die Personalabteilung es für Sie eingerichtet hat, stempeln Sie unterwegs mit dem Handy. Das Handy braucht dafür **kein Internet**: Jede Buchung wird auf dem Handy gespeichert und übertragen, sobald es wieder im **Firmen-WLAN** ist. Von außen besteht keine Verbindung zum Server.
+
+**Einmal einrichten (im Firmen-WLAN):**
+
+1. Die IT installiert das Firmenzertifikat auf dem Handy (siehe Einrichtungsanleitung, Kapitel 14). Ohne Zertifikat meldet die Seite „braucht eine sichere Verbindung“.
+2. Von der Personalabteilung bekommen Sie einen **Kopplungscode** (8 Zeichen, 24 Stunden gültig) und die Adresse, z. B. `https://192.168.178.50/mobil/`.
+3. Die Adresse öffnen – Android: in **Chrome**, iPhone: in **Safari** – den Code eingeben und **Koppeln** tippen. Oben erscheint „Gekoppelt für …“ mit Ihrem Namen.
+4. Die Seite zum Startbildschirm hinzufügen (Chrome: ⋮ → **Zum Startbildschirm hinzufügen**; Safari: Teilen □↑ → **Zum Home-Bildschirm**). Dann öffnet sie sich wie eine App, auch ohne Netz.
+
+![Bild 8b: Handy koppeln](../bilder/de/bild22.png){width=40%}
+
+![Bild 8c: Gestempelt und übertragen](../bilder/de/bild23.png){width=30%}
+
+**Stempeln:** App öffnen und **Kommen** bzw. **Gehen** tippen. „Nächste Buchung“ zeigt, was als Nächstes dran ist. Es gibt drei Wege:
+
+- **Knopf** in der App, wie oben.
+- **NFC-Tag (Android):** **NFC-Tag lesen** tippen, dann den Tag (z. B. Ihre Firmenkarte) ans Handy halten. Kommen und Gehen wechseln sich ab.
+- **Tag, der die App öffnet (Android und iPhone):** Mit **Tag beschreiben** (Android) wird ein NFC-Aufkleber so beschrieben, dass Antippen die App öffnet und sofort bucht. Auf dem iPhone richtet die IT dafür einen Kurzbefehl ein (Kapitel 14).
+
+Jede Buchung wird mit der **Ortszeit** gespeichert. Auf einer Montage in Shanghai steht im Zeitnachweis also 07:30 Ortszeit, nicht 00:30 deutscher Zeit; die Dauer wird trotzdem richtig berechnet, auch wenn Sie unterwegs die Zeitzone wechseln. In **Meine Zeiten** sind solche Buchungen mit 🌐 markiert.
+
+**Ohne Netz:** Die Buchung erscheint unter **noch nicht übertragen**. Zurück im Firmen-WLAN die App einmal öffnen (oder **Jetzt übertragen** tippen); danach steht die Zahl wieder auf 0 und **heute** und **Saldo** sind aktuell. Während die App offen ist, versucht sie es jede Minute selbst.
+
+![Bild 8d: Gebucht ohne Netz – die Buchung wartet auf dem Handy](../bilder/de/bild24.png){width=30%}
+
+**Bitte beachten:**
+
+- **Browserdaten der Seite nicht löschen** und die App nicht deinstallieren, solange noch etwas „nicht übertragen“ ist – sonst sind diese Buchungen verloren und müssen per Antrag nachgetragen werden.
+- **Uhrzeit des Handys nicht von Hand verstellen.** Automatische Uhrzeit und Zeitzone eingeschaltet lassen; der Server erkennt verstellte Uhren, und die Buchungen gehen dann zur Prüfung an HR.
+- **iPhone:** die App mindestens einmal pro Woche öffnen bzw. vom Home-Bildschirm aus benutzen, sonst darf Safari ihre Daten löschen.
+- **Handy verloren oder neu:** sofort HR Bescheid geben. HR sperrt das alte Handy und gibt Ihnen einen neuen Kopplungscode. Buchungen, die noch auf dem alten Handy lagen, tragen Sie per Antrag nach.
+- Mobil gebuchte Zeiten zählen sofort. Die Personalabteilung sieht sie sich stichprobenartig an; Auffälliges (z. B. verstellte Uhr) steht als **nicht validiert** zur Prüfung.
+
 ## 4. Personalabteilung (HR)
 
-HR hat alle Funktionen der Mitarbeiter (für die eigenen Zeiten) und zusätzlich die Menüpunkte **Anwesenheit**, **Mitarbeiter**, **Anträge prüfen**, **Karten** und **Feiertage**. Administratoren kann HR nicht bearbeiten, und eigene Anträge kann HR nicht selbst genehmigen.
+HR hat alle Funktionen der Mitarbeiter (für die eigenen Zeiten) und zusätzlich die Menüpunkte **Anwesenheit**, **Mitarbeiter**, **Anträge prüfen**, **Validierung**, **Mobil stempeln**, **Karten** und **Feiertage**. Administratoren kann HR nicht bearbeiten, und eigene Anträge kann HR nicht selbst genehmigen.
 
 ### 4.1 Übersicht
 
@@ -284,6 +319,29 @@ Vier-Augen-Prinzip: Eigene Einträge und Einträge von Administratoren validiert
 
 Die Rolle **Mitarbeiter mit Selbsterfassung** vergeben Sie im Mitarbeiterformular unter **Rolle**.
 
+### 4.11 Mobil stempeln: Handys koppeln und Stichprobe
+
+Unter **Mobil stempeln** (nur sichtbar, wenn der Administrator es in den Einstellungen eingeschaltet hat) verwalten Sie die Handys der Mitarbeiter, die unterwegs stempeln.
+
+![Bild 17b: Mobil stempeln – Kopplungscode, gekoppelte Handys und Stichprobe](../bilder/de/bild17b.png)
+
+**Handy koppeln:**
+
+1. Unten Mitarbeiter wählen, eine Bezeichnung für das Handy eingeben (z. B. „Galaxy S24“) und **Kopplungscode erzeugen** klicken.
+2. Der grüne Kasten zeigt den Code und die Adresse. Beides dem Mitarbeiter geben. Der Code gilt 24 Stunden und nur einmal; ein Mitarbeiter kann mehrere Handys haben.
+3. Der Mitarbeiter koppelt im Firmen-WLAN (3.7). In der Liste steht dann **gekoppelt** mit Datum statt **wartet auf Kopplung**.
+
+**Sperren:** Ein verlorenes, verkauftes oder ausgetauschtes Handy sofort **sperren**. Es kann dann nichts mehr übertragen, auch keine noch gespeicherten Buchungen. **Freigeben** hebt das auf (z. B. Handy wiedergefunden). Für ein neues Handy einen neuen Code erzeugen.
+
+**Wie der Server prüft:** Jede Buchung ist auf dem Handy signiert und mit der vorigen verkettet. Beim Übertragen prüft der Server Signatur, Lückenlosigkeit, ob die Handyuhr verstellt wurde, ob die Zeit vor der letzten Übertragung oder in der Zukunft liegt oder zu alt ist, ob Kommen und Gehen sich abwechseln und ob ein Arbeitsblock ungewöhnlich lang ist (Grenzen in den Einstellungen, 5.3).
+
+- **Unauffällige Buchungen** zählen sofort und stehen hier unter **Mobile Buchungen – Stichprobe** mit dem Status **neu**.
+- **Auffällige Buchungen** zählen ebenfalls, stehen aber zusätzlich als **nicht validiert** unter **Validierung** (4.10). Der Grund steht in der Notiz, z. B. „mobil gebucht: Uhr des Handys wurde verstellt“. Mit der Maus über **zur Prüfung** sehen Sie ihn auch hier.
+
+**Stichprobe:** Die Liste zeigt je Buchung **Ortszeit** mit Ort und UTC-Abstand (z. B. „Shanghai (UTC+8)“) und daneben die **Zeit am Firmensitz**. Ein Klick auf den Namen öffnet den Tag zum Korrigieren. Geprüfte Buchungen anhaken und **Markierte als angesehen** klicken; mit **alle anzeigen** sehen Sie auch die bereits angesehenen. Wie viele Sie ansehen, legt Ihr Betrieb fest – z. B. jede Woche ein paar Tage je Mitarbeiter, dazu alle Tage mit Auffälligkeiten.
+
+**Zeitzonen:** Arbeitstag und Uhrzeit richten sich nach der Ortszeit am Einsatzort; Dauer, Pausen und Saldo werden in UTC gerechnet und stimmen daher auch über Zeitzonenwechsel hinweg. In der Tagesansicht (4.6) steht bei mobilen Buchungen der Ort dabei, im Export (CSV, Excel, PDF) unter Hinweise bzw. Bemerkung „Ortszeit Shanghai (UTC+8)“.
+
 ## 5. Administrator
 
 Der Administrator darf alles, was HR darf, und hat zusätzlich die Menüpunkte **Einstellungen**, **Terminals** und **Protokoll**. Legen Sie mindestens zwei Administratoren an, damit der Zugang nicht an einer Person hängt.
@@ -312,6 +370,9 @@ In der Mitarbeiterliste steht für Administratoren hinter jedem aktiven Mitarbei
 | Begrüßung am Terminal | Text im blauen Hinweis des Ruhebildschirms; leer lassen, dann zeigt jedes Terminal „Bitte Karte vorhalten“ in seiner Sprache |
 | „Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen | Standard 16; bei Nachtschichten länger als 16 h entsprechend erhöhen |
 | Gesetzliche Pausen automatisch abziehen | an: Abzug nach § 4 ArbZG; aus: es zählen nur gestempelte Pausen |
+| Mobil stempeln mit dem Handy erlauben | schaltet Menüpunkt **Mobil stempeln** und die Handy-Seite `/mobil/` frei (4.11); aus: Handys können weder koppeln noch übertragen |
+| Mobile Buchungen älter als … Tage zur Prüfung | Standard 30; ältere Buchungen werden übernommen, aber als nicht validiert markiert |
+| Arbeitsblöcke länger als … Stunden zur Prüfung | Standard 14; längere Blöcke zwischen Kommen und Gehen gehen zur Prüfung |
 
 Firmenname, Begrüßung und Sprache übernehmen die Terminals spätestens nach einer Minute. Ein einzelnes Terminal kann eine eigene Sprache haben (Eintrag `sprache` in seiner `config.ini`, siehe Einrichtungsanleitung). Wie weitere Sprachen hinzukommen, beschreibt die Einrichtungsanleitung im Kapitel „Sprachen“.
 
@@ -369,6 +430,11 @@ In den **Einstellungen** gilt die neue **Sperrzeit gleiche Karte** für alle Ter
 | „Keine Berechtigung“ | Funktion gehört zu einer höheren Rolle | bei HR oder Administrator nachfragen |
 | „Ungültiges Formular-Token“ | Seite lag zu lange offen, Sitzung abgelaufen | Seite neu laden, ggf. neu anmelden |
 | Anmeldung gesperrt | mehrere falsche Passwörter | kurz warten; bei vergessenem Passwort HR fragen |
+| Handy: „braucht eine sichere Verbindung“ | Firmenzertifikat fehlt auf dem Handy oder die Seite wurde mit `http://` geöffnet | IT installiert das Zertifikat; Adresse mit `https://` öffnen |
+| Handy: „Kein Firmen-WLAN – Buchungen bleiben gespeichert“ | nicht im Firmen-WLAN oder Server aus | im Firmen-WLAN die App öffnen; die Buchungen gehen nicht verloren |
+| Handy: „Dieses Handy ist gesperrt“ / „nicht mehr gekoppelt“ | HR hat das Handy gesperrt oder die Kopplung gelöscht | bei HR melden; offene Buchungen per Antrag nachtragen |
+| Handy: „Kopplungscode ungültig oder abgelaufen“ | Tippfehler, älter als 24 h oder schon benutzt | neuen Code bei HR holen |
+| Mobile Buchung steht als „nicht validiert“ | Server hat etwas Auffälliges erkannt (Grund in der Notiz) | HR prüft unter **Validierung** |
 | Browser meldet „Verbindung nicht privat“ | Stammzertifikat auf dem PC fehlt | IT richtet das Zertifikat ein; nicht einfach bestätigen |
 | Weboberfläche in der falschen Sprache | Browsersprache oder gespeicherte Auswahl | unten auf der Seite die Sprache wählen oder unter **Passwort** festlegen |
 

@@ -10,6 +10,9 @@ Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten
 
 **Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fallen Netz oder Server aus, puffern sie Buchungen auf einem kleinen beschreibbaren Bereich `TGPUFFER` (Partition oder USB-Stick, übersteht auch einen Stromausfall) und reichen sie nach.
 
+
+**Mobil stempeln:** Außendienst, Homeoffice und Auslandsmontage stempeln mit dem Handy (Web-App, Android und iPhone, Knopf oder NFC-Tag). Die Buchungen werden signiert und verkettet auf dem Handy gespeichert und übertragen, sobald es wieder im Firmen-WLAN ist – der Server bleibt von außen unerreichbar. Unauffälliges gilt sofort und steht bei HR zur Stichprobe, Auffälliges (verstellte Uhr, Lücken …) zusätzlich in der Validierung. Gebucht wird in Ortszeit, gerechnet in UTC.
+
 ![Aufbau](docs/aufbau.png)
 
 | Weboberfläche | Terminal (Touch) | Terminal (LCD 1602) |
@@ -25,6 +28,8 @@ tapgrid/
 ├── terminal/lcd1602.py       LCD 1602 über I²C (PCF8574)
 ├── web/app.py                Weboberfläche (Flask) + templates/ + static/
 ├── web/export.py             Export CSV / Excel / PDF-Nachweis
+├── web/static/mobil.js       Handy-Web-App (offline, signiert, NFC)
+├── zeit/mobil.py             Mobil stempeln: Koppeln, Prüfen, Übernehmen
 ├── zeit/db.py                Datenbank, Stempel-Logik
 ├── zeit/calc.py              Pausen, Feiertage, Soll/Ist, Saldo, Urlaub
 ├── zeit/rfid_mfrc522.py      RC522-Treiber (nur spidev, Pi 4 + Pi 5)

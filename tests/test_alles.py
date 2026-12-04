@@ -6,7 +6,7 @@ import os
 import re
 import sys
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 TMP = tempfile.mkdtemp()
@@ -345,6 +345,95 @@ def test_sprachen(con):
     i18n.setze_standard("de")
     assert kern.meldung_aus_ergebnis({"status": "unbekannt", "uid": "AB"}).titel == "Karte unbekannt"
 
+def test_mobil(con):
+    """Handy koppeln, offline gepufferte Buchungen übertragen, Manipulation erkennen, Zeitzonen."""
+    from web.app import app
+    from zeit import mobil
+    c = app.test_client()
+    pw = generate_password_hash("geheim123")
+    con.execute("INSERT INTO users(vorname,nachname,username,pw_hash,role,eintritt,pw_aendern) "
+                "VALUES ('Mia','Test','mia',?,'mitarbeiter','2026-01-01',0)", (pw,))
+    con.commit()
+    mia = con.execute("SELECT * FROM users WHERE username='mia'").fetchone()
+    assert c.post("/api/mobil/koppeln", json={"code": "X"}).status_code == 403          # ausgeschaltet
+    db.set_setting(con, "mobil_aktiv", "1")
+    con.commit()
+    tok = login(c, "hr")
+    r = c.post("/v/mobil", data={"csrf": tok, "aktion": "koppeln", "user": mia["id"], "name": "Pixel Mia"})
+    code = re.search(r'monospace">([A-Z0-9]{4} [A-Z0-9]{4})<', r.get_data(as_text=True)).group(1)
+    assert c.get("/mobil/").status_code == 200 and c.get("/mobil/sw.js").headers["Service-Worker-Allowed"] == "/mobil/"
+    assert c.post("/api/mobil/koppeln", json={"code": "FALSCH12", "ms": mobil.server_ms()}).status_code == 400
+    jetzt = mobil.server_ms()
+    k = c.post("/api/mobil/koppeln", json={"code": code.lower(), "ms": jetzt}).get_json()
+    assert k["name"] == "Mia Test" and len(k["schluessel"]) == 64
+    assert c.post("/api/mobil/koppeln", json={"code": code, "ms": jetzt}).status_code == 400   # nur einmal
+    gid, key = k["geraet"], k["schluessel"]
+    # Kopplung gestern, seitdem offline
+    con.execute("UPDATE mobile_geraete SET letzte_sync_ms=letzte_sync_ms-86400000 WHERE id=?", (gid,))
+    con.commit()
+    kette = {"seq": 0, "hash": ""}
+
+    def eintrag(typ, ms, tz="Asia/Shanghai", off=480, aendern=None):
+        e = {"seq": kette["seq"] + 1, "typ": typ, "ms": ms, "tz": tz, "offset": off, "vorher": kette["hash"],
+             "quelle": "knopf", "tag": ""}
+        e["mac"] = mobil.signatur(key, e)
+        kette["seq"], kette["hash"] = e["seq"], mobil.fingerabdruck(e)
+        if aendern:
+            e.update(aendern)
+        return e
+
+    def sync(eintraege, versatz_ms=0, mac=None):
+        ms = mobil.server_ms() + versatz_ms
+        m = mac or mobil.signatur(key, {"seq": "sync", "typ": gid, "ms": ms})
+        return c.post("/api/mobil/sync", json={"geraet": gid, "ms": ms, "mac": m, "eintraege": eintraege})
+
+    h = 3600000
+    jetzt = mobil.server_ms()
+    e1, e2 = eintrag("in", jetzt - 5 * h), eintrag("out", jetzt - 2 * h)       # Montage in Shanghai, 3 h
+    erg = sync([e1, e2]).get_json()
+    assert erg["neu"] == 2 and erg["pruefen"] == 0 and erg["bis_seq"] == 2, erg
+    assert sync([e1, e2]).get_json()["neu"] == 0                                # doppelt gesendet -> nur bestätigt
+    rows = con.execute("SELECT * FROM bookings WHERE user_id=? ORDER BY id", (mia["id"],)).fetchall()
+    assert all(r["validiert"] == 1 and r["stichprobe"] == 0 and r["quelle"] == "mobil" for r in rows)
+    ort = datetime.fromtimestamp(e1["ms"] / 1000, timezone.utc).replace(tzinfo=None) + timedelta(hours=8)
+    assert rows[0]["ts"] == ort.strftime("%Y-%m-%d %H:%M:%S"), (rows[0]["ts"], ort)  # Ortszeit Shanghai
+    assert mobil.ortszeit_text(rows[0]) == "Shanghai (UTC+8)"
+    d0 = date.fromisoformat(rows[0]["ts"][:10])
+    aw = calc.auswertung(con, mia, d0 - timedelta(days=1), d0 + timedelta(days=1))
+    assert round(sum(t["brutto"] for t in aw["tage"])) == 180, [t["brutto"] for t in aw["tage"]]
+    # Manipulation: Zeit nach dem Signieren geändert, Eintrag gelöscht (Lücke), Uhr verstellt
+    e3 = eintrag("in", jetzt - 90 * 60, aendern={"ms": jetzt - 120 * 60})
+    eintrag("out", jetzt - 60 * 60)                                             # geht "verloren"
+    e5 = eintrag("in", jetzt - 30 * 60)
+    erg = sync([e3, e5]).get_json()
+    assert erg["neu"] == 2 and erg["pruefen"] == 2, erg
+    n3, n5 = con.execute("SELECT notiz, validiert FROM bookings WHERE user_id=? ORDER BY id DESC LIMIT 2",
+                         (mia["id"],)).fetchall()[::-1]
+    assert "Signatur" in n3["notiz"] and n3["validiert"] == 0, n3["notiz"]
+    assert "Lücke" in n5["notiz"] and "gleiche Buchungsart" in n5["notiz"], n5["notiz"]
+    e6 = eintrag("out", jetzt - 10 * 60)
+    erg = sync([e6], versatz_ms=-15 * 60000).get_json()                         # Handyuhr 15 min zurück
+    assert erg["pruefen"] == 1
+    assert "verstellt" in con.execute("SELECT notiz FROM bookings WHERE user_id=? ORDER BY id DESC",
+                                      (mia["id"],)).fetchone()["notiz"]
+    # falsche Signatur der Anfrage, gesperrtes Handy
+    assert sync([], mac="00" * 32).status_code == 401
+    tok = login(c, "hr")
+    c.post("/v/mobil", data={"csrf": tok, "aktion": "sperren", "gid": gid})
+    assert sync([]).status_code == 403
+    c.post("/v/mobil", data={"csrf": tok, "aktion": "freigeben", "gid": gid})
+    assert sync([]).status_code == 200
+    # Stichprobe: HR sieht die neuen mobilen Buchungen und markiert sie als angesehen
+    r = c.get("/v/mobil").get_data(as_text=True)
+    assert "Shanghai (UTC+8)" in r and "Pixel Mia" in r
+    ids = [r_["id"] for r_ in con.execute("SELECT id FROM bookings WHERE user_id=?", (mia["id"],))]
+    c.post("/v/mobil", data={"csrf": tok, "aktion": "angesehen", "bid": ids})
+    assert con.execute("SELECT count(*) FROM bookings WHERE user_id=? AND stichprobe=0", (mia["id"],)).fetchone()[0] == 0
+    assert c.get(f"/v/tag/{mia['id']}/{d0}").status_code == 200
+    r = c.get(f"/export?von={d0 - timedelta(days=1)}&bis={d0 + timedelta(days=1)}&format=csv&user={mia['id']}")
+    assert r.status_code == 200 and "Shanghai (UTC+8)" in r.get_data(as_text=True), r.get_data(as_text=True)[:300]
+    assert c.get(f"/export?von={d0}&bis={d0}&format=pdf&user={mia['id']}").status_code == 200
+
 
 if __name__ == "__main__":
     test_migration()
@@ -356,6 +445,7 @@ if __name__ == "__main__":
     test_web(con)
     test_selbst_und_validierung(con)
     test_api_und_client(con)
+    test_mobil(con)
     test_puffer_ort()
     test_anzeige_ohne_desktop()
     test_sprachen(con)

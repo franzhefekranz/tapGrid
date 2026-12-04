@@ -168,6 +168,12 @@ def hat(schluessel: str) -> bool:
     return schluessel in _cache["meta"]
 
 
+def schluessel(praefix: str = "") -> list:
+    """Alle Schlüssel, die mit praefix beginnen (z. B. für Texte, die an JavaScript gehen)."""
+    _laden()
+    return sorted(k for k in _cache["meta"] if k.startswith(praefix))
+
+
 def wochentag(i: int, lang: bool = False, sprache=None) -> str:
     """i = 0 (Montag) … 6 (Sonntag)."""
     return t(f"wt.{'lang' if lang else 'kurz'}.{i + 1}", sprache)

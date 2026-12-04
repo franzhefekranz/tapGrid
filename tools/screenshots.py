@@ -41,6 +41,10 @@ def chrome_pfad():
 
 
 # --------------------------------------------------------------------------- Testdaten
+def krank_tag(heute: date) -> date:
+    return heute - timedelta(days=heute.weekday() + 7)
+
+
 def testdaten(dbdatei: Path, sprache: str):
     os.environ["ZEIT_CONFIG"] = str(dbdatei.with_suffix(".ini"))
     from werkzeug.security import generate_password_hash
@@ -115,13 +119,39 @@ def testdaten(dbdatei: Path, sprache: str):
     if tag3 < heute:
         con.execute("UPDATE bookings SET notiz=?, terminal=? WHERE user_id=? AND substr(ts,1,10)=? AND typ='in'",
                     (t("notiz.offline"), t("demo.terminal_werkstatt"), ids["max"], tag3.isoformat()))
+    # Mobil stempeln: Jonas die letzten drei Arbeitstage auf Montage in Shanghai (UTC+8), mit dem Handy gebucht
+    db.set_setting(con, "mobil_aktiv", "1")
+    gekoppelt = (jetzt - timedelta(days=12)).strftime("%Y-%m-%d %H:%M:%S")
+    for un, handy in (("jonas", "Pixel 8"), ("erika", "iPhone 15")):
+        con.execute("INSERT INTO mobile_geraete(user_id, name, schluessel, gekoppelt_am, letzte_sync, letzte_seq, "
+                    "letzter_hash, uhr_abstand_ms, letzte_sync_ms) VALUES (?,?,?,?,?,0,'',0,0)",
+                    (ids[un], handy, "00" * 32, gekoppelt,
+                     (jetzt - timedelta(minutes=50 if un == "jonas" else 60 * 26)).strftime("%Y-%m-%d %H:%M:%S")))
+    gid = con.execute("SELECT id FROM mobile_geraete WHERE user_id=?", (ids["jonas"],)).fetchone()[0]
+    tage, d = [], heute - timedelta(days=1)
+    while len(tage) < 3:
+        if d.weekday() < 5 and d != krank_tag(heute):
+            tage.append(d)
+        d -= timedelta(days=1)
+    for i, d in enumerate(sorted(tage)):
+        con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=?", (ids["jonas"], d.isoformat()))
+        for hh, mm, typ in ((7, 32 + i * 4, "in"), (17, 48 - i * 9, "out")):
+            ort = datetime.combine(d, datetime.min.time()) + timedelta(hours=hh, minutes=mm)
+            utc = ort - timedelta(hours=8)
+            auffaellig = i == 1 and typ == "out"
+            notiz = t("mobil.notiz") + (": " + t("mobil.grund_uhr") if auffaellig else "")
+            con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz, validiert, ts_utc, tz, "
+                        "utc_offset, geraet_id, stichprobe) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                        (ids["jonas"], ort.strftime("%Y-%m-%d %H:%M:%S"), typ, "mobil",
+                         t("mobil.terminal", name="Pixel 8"), notiz, 0 if auffaellig else 1,
+                         utc.strftime("%Y-%m-%dT%H:%M:%S+00:00"), "Asia/Shanghai", 480, gid, 1 if i == 0 else 0))
     # Abwesenheiten, Feiertage, Anträge
     for d in range(3):
         tag = heute.replace(day=1) - timedelta(days=20 - d)
         if tag.weekday() < 5:
             con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=?", (ids["max"], tag.isoformat()))
             con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'urlaub')", (ids["max"], tag.isoformat()))
-    krank = heute - timedelta(days=heute.weekday() + 7)
+    krank = krank_tag(heute)
     con.execute("DELETE FROM bookings WHERE user_id=? AND substr(ts,1,10)=?", (ids["jonas"], krank.isoformat()))
     con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'krank')", (ids["jonas"], krank.isoformat()))
     con.execute("INSERT OR IGNORE INTO absences(user_id, datum, art) VALUES (?,?, 'urlaub')", (ids["tim"], heute.isoformat()))
@@ -322,6 +352,40 @@ def fotografieren(sprache: str, ziel: Path):
             foto("bild16", "/v/antraege")
             foto("bild17", f"/v/feiertage?jahr={heute.year}", voll=True, max_h=960)
             foto("bild17a", "/v/validierung", voll=True, max_h=930)
+            # Mobil stempeln: HR erzeugt einen Kopplungscode für Max, Max koppelt sein Handy und stempelt
+            pg.goto(basis + "/v/mobil")
+            pg.select_option("select[name=user]", str(ids["max"]))
+            pg.fill("input[name=name]", "Galaxy S24")
+            pg.click("button[value=koppeln]")
+            code = pg.locator("div[style*=monospace]").first.inner_text().replace(" ", "")
+            foto("bild17b", voll=True, max_h=1150)
+            handy = b.new_context(viewport={"width": 390, "height": 760}, device_scale_factor=2, is_mobile=True,
+                                  has_touch=True, locale=loc)
+            hp = handy.new_page()
+            hp.goto(basis + f"/sprache/{sprache}?next=/mobil/")
+            hp.goto(basis + "/mobil/")
+            hp.wait_for_selector("#koppeln:not([hidden])")
+            hp.fill("#code", code[:4] + " " + code[4:])
+            hp.set_viewport_size({"width": 390, "height": 330})
+            hp.screenshot(path=str(ziel / "bild22.png"))
+            hp.set_viewport_size({"width": 390, "height": 760})
+            hp.click("#koppeln_knopf")
+            hp.wait_for_selector("#stempeln:not([hidden])")
+            hp.wait_for_function("document.getElementById('verbindung').className === 'ok'")
+            naechste = "gehen" if hp.evaluate("document.getElementById('naechste').textContent") == \
+                i18n.t("mobil.naechste_gehen", sprache) else "kommen"
+            hp.click(f"#{naechste}")
+            hp.wait_for_function("document.getElementById('offen_n').textContent === '0'")
+            hp.wait_for_timeout(300)
+            hp.screenshot(path=str(ziel / "bild23.png"))
+            # ohne Netz: Buchung bleibt auf dem Handy
+            handy.set_offline(True)
+            hp.click("#gehen" if naechste == "kommen" else "#kommen")
+            hp.wait_for_function("document.getElementById('offen_n').textContent === '1'")
+            hp.wait_for_timeout(4500)
+            hp.screenshot(path=str(ziel / "bild24.png"), full_page=True)
+            print("  ", ziel / "bild22.png", "bild23.png", "bild24.png")
+            handy.close()
             anmelden("admin")
             foto("bild18", f"/v/mitarbeiter/{ids['hr']}")
             foto("bild19", "/v/mitarbeiter")
