@@ -10,7 +10,7 @@ modus = client
 [client]
 server_url = {{ server }}
 token = {{ token }}{% if server.startswith('https') %}
-ca_datei = /home/pi/tapgrid/ca.crt{% endif %}</pre></div>
+ca_datei = /etc/tapgrid/ca.crt{% endif %}</pre></div>
 {% endif %}
 <table>
   <tr><th>{{ _('ma.name') }}</th><th>{{ _('allg.status') }}</th><th>{{ _('term.zuletzt') }}</th><th>IP</th><th>{{ _('term.info_spalte') }}</th><th></th></tr>

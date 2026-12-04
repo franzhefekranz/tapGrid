@@ -104,35 +104,22 @@ Verdrahtung: siehe `schaltplan/schaltplan_uebersicht.svg` (RC522: SDA→Pin 24, 
 
 ## Installation auf dem Pi
 
-```bash
-sudo apt update
-sudo apt install python3-pyqt6 python3-flask python3-openpyxl python3-reportlab \
-                 python3-spidev python3-gpiozero python3-waitress
-sudo raspi-config        # Interface Options → SPI aktivieren; Display → Screen Blanking: aus; Boot: Console
-```
-
-Display einrichten: laut Waveshare-Wiki für das 4.3inch DSI LCD die passende `dtoverlay`-Zeile in `/boot/firmware/config.txt` eintragen und neu starten.
+Raspberry Pi OS (Trixie oder Bookworm) installieren, SPI/I²C und Display einrichten (Einrichtungsanleitung, Kapitel 2–4). Dann die beiden deb-Pakete von [Releases](https://github.com/franzhefekranz/tapGrid/releases) installieren – das funktioniert unabhängig vom Benutzernamen; `apt` holt alle Abhängigkeiten selbst:
 
 ```bash
-cd /home/pi
-# Projektordner hierher kopieren (z. B. per scp) -> /home/pi/tapgrid
-cd tapgrid
-cp config.example.ini config.ini          # anpassen (Terminalname, Pfade)
-mkdir -p daten
-python3 tools/init_db.py                  # ersten Administrator anlegen
-python3 -m zeit.rfid_mfrc522              # Leser testen: Karte vorhalten -> UID erscheint
+V=1.0.0
+wget https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid_${V}_all.deb \
+     https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid-raspberry_${V}_all.deb
+sudo apt install ./tapgrid_${V}_all.deb ./tapgrid-raspberry_${V}_all.deb
+sudo tapgrid-rolle server-touch      # bzw. server, server-lcd, client-touch, client-lcd
+sudo cat /var/lib/tapgrid/ERSTES_PASSWORT.txt     # erster Administrator für https://<pi-ip>/
 ```
 
-Autostart:
+Programm in `/usr/lib/tapgrid`, Konfiguration in `/etc/tapgrid/config.ini`, Daten und nächtliche Sicherungen in `/var/lib/tapgrid`. Leser testen: `sudo systemctl stop tapgrid-terminal && sudo tapgrid-lesertest`.
 
-```bash
-sudo cp systemd/tapgrid-web.service /etc/systemd/system/
-sudo systemctl enable --now tapgrid-web          # Weboberfläche: http://<pi-ip>:8080
-sudo cp systemd/tapgrid-terminal.service /etc/systemd/system/
-sudo systemctl enable --now tapgrid-terminal     # Touch-Terminal ohne Desktop (Qt eglfs/linuxfb auf tty1)
-```
+Das Touch-Terminal läuft ohne Desktop: Qt zeichnet direkt auf das Display (`eglfs`, ohne Grafiktreiber `linuxfb`), Bild und Touch drehen mit `drehung = 180` in der `config.ini`. 5× in die linke obere Ecke tippen startet es neu; anhalten mit `sudo systemctl stop tapgrid-terminal`.
 
-Das Touch-Terminal läuft ohne Desktop: Qt zeichnet direkt auf das Display (`eglfs`, ohne Grafiktreiber `linuxfb`), Bild und Touch drehen mit `drehung = 180` in `config.ini`. 5× in die linke obere Ecke tippen startet es neu; anhalten mit `sudo systemctl stop tapgrid-terminal`.
+Zum Entwickeln läuft tapGrid auch direkt aus dem geklonten Repository (Einrichtungsanleitung 5.8).
 
 ## Bedienung
 
@@ -166,19 +153,9 @@ Das Touch-Terminal läuft ohne Desktop: Qt zeichnet direkt auf das Display (`egl
 
 ## Server, Clients, HTTPS (Kurzfassung)
 
-Die vollständige Schritt-für-Schritt-Anleitung steht in der [Einrichtungsanleitung](docs/anleitung/einrichtungsanleitung.md).
-
-Server:
-```bash
-sudo apt install nginx chrony python3-flask python3-openpyxl python3-reportlab python3-waitress
-sudo sh tools/zertifikat.sh tapgrid 192.168.178.50      # CA + Zertifikat
-sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid   # + Link, reload
-sudo cp systemd/tapgrid-web.service /etc/systemd/system/ && sudo systemctl enable --now tapgrid-web
-sudo cp systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf             # Zeitquelle
-```
-Client: in der Weboberfläche unter **Terminals** anlegen, Token + `ca.crt` übernehmen, `config.ini` mit `modus = client`, Puffer-Bereich anlegen (`tools/puffer_einrichten.sh`, Dienst `systemd/tapgrid-puffer.service`), danach Overlay-Dateisystem einschalten (`sudo raspi-config` → Performance Options → Overlay File System). Details: Einrichtungsanleitung 7.6 und 7.7.
-
-LCD-Terminal ohne Desktop (Client oder Server, Raspberry Pi OS Lite): `anzeige = lcd1602`, Dienst `systemd/tapgrid-terminal-lcd.service`. Desktop zum Verwalten nur bei Bedarf per Remotedesktop (XFCE + xrdp, Einrichtungsanleitung 4.8).
+- **Server** (Pi 4 mit SSD und DS3231, oder Windows-/Linux-PC): Datenbank, Weboberfläche hinter nginx/HTTPS, eigene CA (legt das Paket an). Rolle `server`, `server-touch` oder `server-lcd`.
+- **Client** (Pi mit Touch-Display oder LCD 1602, ESP32, PC mit USB-Leser): `sudo tapgrid-rolle client-lcd`, Terminal in der Weboberfläche anlegen, Token in `/etc/tapgrid/config.ini`, Stammzertifikat von `http://<server>/ca.crt` nach `/etc/tapgrid/ca.crt`.
+- Fällt der Server aus, puffern die Clients (auch über Stromausfälle, Bereich `TGPUFFER`) und reichen nach; die SD-Karte der Clients ist schreibgeschützt.
 
 Neue Rolle **„Mitarbeiter mit Selbsterfassung“**: Menü **Erfassen** – eigene Buchungen direkt eingeben (auch „Jetzt Kommen/Gehen“ im Browser). Die Einträge zählen sofort, sind aber bis zur Validierung durch HR unter **Validierung** markiert und im Export mit „?“ bzw. „nicht validiert“ gekennzeichnet.
 
@@ -188,8 +165,9 @@ Der Server arbeitet immer mit seiner lokalen SQLite-Datenbank (schnell, unabhän
 
 ```bash
 sudo apt install python3-psycopg2        # bzw. python3-pymysql für MariaDB
-python3 -m zeit.spiegel --voll           # erste Übertragung prüfen
-sudo cp systemd/tapgrid-spiegel.service /etc/systemd/system/ && sudo systemctl enable --now tapgrid-spiegel
+sudo nano /etc/tapgrid/config.ini       # [spiegel] aktiv = ja, typ, host, benutzer, passwort
+sudo -u tapgrid tapgrid-spiegel --voll   # erste Übertragung prüfen
+sudo systemctl enable --now tapgrid-spiegel
 ```
 Getestet mit PostgreSQL 16 und SQLite; MariaDB ist implementiert, aber nicht gegen einen echten Server getestet.
 

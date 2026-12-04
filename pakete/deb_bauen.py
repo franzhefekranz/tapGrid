@@ -167,7 +167,8 @@ def paket_tapgrid(bau: Path) -> Path:
         shutil.copy2(WURZEL / "tools" / w, prog / "tools" / w)
     shutil.copy2(WURZEL / "LICENSE", prog / "LICENSE")
     for name, modul in (("tapgrid-server", "web.server"), ("tapgrid-terminal", "terminal.terminal"),
-                        ("tapgrid-zertifikat", "zeit.zertifikat")):
+                        ("tapgrid-zertifikat", "zeit.zertifikat"), ("tapgrid-spiegel", "zeit.spiegel"),
+                        ("tapgrid-lesertest", "zeit.rfid_mfrc522")):
         befehl(name, modul, z)
     rolle = z / "usr" / "sbin" / "tapgrid-rolle"
     rolle.parent.mkdir(parents=True)

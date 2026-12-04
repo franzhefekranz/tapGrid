@@ -22,7 +22,7 @@ Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann j
 
 ## 1. Überblick
 
-Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-Karte (oder SSD) beschreiben → Hardware verdrahten → System konfigurieren → Software installieren → testen → Autostart einrichten → ins Gehäuse einbauen. Alle Befehle werden auf dem Pi ausgeführt, entweder direkt im Terminalfenster oder per SSH von einem PC.
+Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-Karte (oder SSD) beschreiben → Hardware verdrahten → System konfigurieren → tapGrid-Pakete installieren und Rolle festlegen → testen → ins Gehäuse einbauen. Alle Befehle werden auf dem Pi ausgeführt, entweder direkt im Terminalfenster oder per SSH von einem PC.
 
 | Teil | für | Hinweis |
 | --- | --- | --- |
@@ -40,9 +40,9 @@ Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-K
 | M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display bzw. an der Rückwand |
 | Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |
 
-Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (das Projekt kommt von GitHub).
+Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (die Pakete kommen von GitHub).
 
-**Schneller mit fertigen Paketen:** Statt die Software wie in Kapitel 5 von Hand zu installieren, gibt es deb-Pakete für den Raspberry Pi und Linux-PCs sowie einen Windows-Installer (Kapitel 15). Hardware (Kapitel 3) und Systemeinstellungen (Kapitel 4) bleiben gleich.
+**Software:** tapGrid wird als deb-Paket installiert (Kapitel 5); dabei ist egal, wie der eigene Benutzer auf dem Pi heißt. Für Windows- und Linux-PCs gibt es ebenfalls Pakete (Kapitel 10 und 15).
 
 ## 2. Betriebssystem installieren
 
@@ -60,10 +60,10 @@ Alle Geräte laufen mit **Raspberry Pi OS Lite (64-bit)**, also ohne Desktop. Au
 
 Netzwerkkabel ist für ein fest montiertes Terminal zuverlässiger als WLAN. Das Kabel läuft wie das Netzteilkabel von unten durch die Kabelöffnung im Boden; die Kabelblende hat dafür einen eigenen Schlitz.
 
-Anmelden per SSH vom PC (nach dem ersten Start):
+Anmelden per SSH vom PC (nach dem ersten Start; Benutzername wie im Raspberry Pi Imager vergeben):
 
 ```bash
-ssh pi@tapgrid.local
+ssh <benutzer>@tapgrid.local
 ```
 
 ### 2.1 Server: System auf der SSD
@@ -215,7 +215,7 @@ Ohne Touch-Display (LCD-Client, Server mit LCD oder ganz ohne Terminal) entfalle
 
 ### 4.3 Bildschirm drehen (nur bei Bedarf)
 
-Steht das Bild nach dem Einbau auf dem Kopf: in `config.ini` unter `[terminal]` `drehung = 180` eintragen (auch 90 oder 270) und das Terminal neu starten (`sudo systemctl restart tapgrid-terminal`). Bild und Touch werden zusammen gedreht.
+Steht das Bild nach dem Einbau auf dem Kopf: in `/etc/tapgrid/config.ini` unter `[terminal]` `drehung = 180` eintragen (auch 90 oder 270) und das Terminal neu starten (`sudo systemctl restart tapgrid-terminal`). Bild und Touch werden zusammen gedreht.
 
 ### 4.4 Feste Adresse im Netzwerk
 
@@ -253,32 +253,33 @@ sudo apt install -y util-linux-extra     # enthält hwclock (fehlt in Raspberry 
 sudo apt purge -y fake-hwclock
 sudo hwclock -w        # aktuelle (per Internet gestellte) Zeit in die RTC schreiben
 sudo hwclock -r        # prüfen
-sudo cp ~/tapgrid/systemd/tapgrid-rtc.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable tapgrid-rtc      # setzt die Systemzeit bei jedem Start aus der RTC
 ```
 
-chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt:
+Den Dienst `tapgrid-rtc`, der die Systemzeit bei jedem Start aus der RTC setzt, bringt das Paket `tapgrid-raspberry` mit; `tapgrid-rolle` schaltet ihn ein (5.2).
+
+chrony stellt die Zeit aus dem Internet, schreibt sie regelmäßig in die RTC und gibt sie an die Terminals im Netz weiter, auch wenn das Internet ausfällt. Die Vorlage kommt mit dem Paket, also nach der Installation (5.1):
 
 ```bash
 sudo apt install -y chrony
-sudo cp ~/tapgrid/systemd/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
+sudo cp /usr/share/tapgrid-raspberry/chrony-server.conf /etc/chrony/conf.d/tapgrid.conf
 sudo systemctl restart chrony
 chronyc tracking       # Leap status: Normal
 ```
 
-In `chrony-server.conf` die `allow`-Zeilen auf das eigene Netz begrenzen, z. B. `allow 192.168.178.0/24`.
+In `/etc/chrony/conf.d/tapgrid.conf` die `allow`-Zeilen auf das eigene Netz begrenzen, z. B. `allow 192.168.178.0/24`.
 
 ### 4.7 Client: Uhrzeit vom Server
 
+Nach der Installation des Pakets (5.1):
+
 ```bash
 sudo apt install -y chrony
-sudo cp ~/tapgrid/systemd/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
+sudo cp /usr/share/tapgrid-raspberry/chrony-client.conf /etc/chrony/conf.d/tapgrid.conf
 sudo systemctl restart chrony
 chronyc sources        # Zeile mit ^* zeigt auf den Server
 ```
 
-In `chrony-client.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige. Die Zeile `rtcsync` in der Datei meldet dem System, dass die Uhr gestellt ist; daran erkennt das Terminal eine sichere Uhrzeit für den Puffer (7.6).
+In `/etc/chrony/conf.d/tapgrid.conf` steht `tapgrid.local`; bei anderem Namen oder fester IP anpassen. Live-Buchungen trägt der Server ohnehin mit seiner eigenen Uhrzeit ein; die Uhr des Clients zählt nur für Buchungen, die er während eines Netzausfalls zwischenspeichert, und für die Anzeige. Die Zeile `rtcsync` in der Datei meldet dem System, dass die Uhr gestellt ist; daran erkennt das Terminal eine sichere Uhrzeit für den Puffer (7.6).
 
 ### 4.8 Server: Remotedesktop bei Bedarf (XFCE und xrdp)
 
@@ -326,97 +327,93 @@ Bleibt das Fenster nach der Anmeldung schwarz oder schließt sich sofort: `~/.xs
 
 ## 5. Software installieren
 
-### 5.1 Pakete
+tapGrid wird als deb-Paket installiert, auf dem Server genauso wie auf den Clients. `apt` holt dabei alle benötigten Bibliotheken selbst, auch die, die in Raspberry Pi OS Lite fehlen. Das Programm liegt danach unter `/usr/lib/tapgrid` und läuft als eigener Dienst-Benutzer `tapgrid`. Es spielt also keine Rolle, wie dein eigener Benutzer heißt. Wer am Programm selbst arbeiten will, installiert stattdessen aus dem Quellcode (5.8).
 
-Alle benötigten Bibliotheken kommen aus den Raspberry-Pi-OS-Paketquellen, `pip` ist nicht nötig. Raspberry Pi OS Lite bringt einige Werkzeuge nicht mit, die diese Anleitung benutzt (git, unzip, i2cdetect, hwclock); die erste Zeile holt sie nach.
+### 5.1 Pakete installieren
 
-```bash
-# Alle Pis mit Raspberry Pi OS Lite (Server und Clients)
-sudo apt install -y git unzip i2c-tools util-linux-extra chrony
-# Server (Pi oder Linux-PC)
-sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress nginx sqlite3
-# Terminal mit Touch-Display (Server oder Client): Qt zeichnet ohne Desktop direkt aufs Display
-sudo apt install -y python3-pyqt6 libgbm1 libdrm2 libegl1 \
-                    python3-spidev python3-gpiozero python3-lgpio python3-smbus
-# Terminal mit LCD 1602 (Server oder Client)
-sudo apt install -y python3-spidev python3-gpiozero python3-lgpio python3-smbus
-```
-
-Auf einem Linux-PC als Server nur die Server-Zeile und `git unzip chrony`; die anderen Pakete sind für die Hardware am Pi. Einfacher geht es dort mit dem deb-Paket (10.3).
-
-### 5.2 Projekt auf den Pi kopieren
-
-Das Projekt liegt öffentlich auf GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). Auf dem Pi (bzw. dem Linux-PC):
+Auf jedem Pi, Server und Clients, die beiden Pakete der aktuellen Version herunterladen und installieren (Versionsnummer unter **Releases** auf GitHub):
 
 ```bash
-sudo apt install -y git
-cd ~
-git clone https://github.com/franzhefekranz/tapGrid.git tapgrid      # ergibt /home/pi/tapgrid
+cd ~ && V=1.0.0
+wget https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid_${V}_all.deb \
+     https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid-raspberry_${V}_all.deb
+sudo apt install ./tapgrid_${V}_all.deb ./tapgrid-raspberry_${V}_all.deb
 ```
 
-Ohne Internet am Pi: auf dem PC unter GitHub **Code → Download ZIP**, per WinSCP oder USB-Stick auf den Pi kopieren und dort nach `/home/pi/tapgrid` entpacken. Dann:
+Das `./` vor dem Dateinamen ist wichtig, sonst sucht `apt` im Internet. Ohne Internet am Pi: die beiden Dateien am PC herunterladen und mit `scp` oder einem USB-Stick auf den Pi bringen. `tapgrid` enthält Server, Weboberfläche, Terminal-Programm und Werkzeuge; `tapgrid-raspberry` die Teile für die Hardware des Pi (RC522, LEDs, Summer, LCD, Touch-Display, Echtzeituhr, Offline-Puffer).
 
-```bash
-cd ~/tapgrid
-mkdir -p daten
-cp config.example.ini config.ini
-```
+Nach der Installation läuft der Pi als Server: Die Ausgabe zeigt die Adresse der Weboberfläche und das erste Administrator-Passwort.
+
+| Was | Ort |
+| --- | --- |
+| Programm | `/usr/lib/tapgrid` (nicht ändern, wird bei Updates ersetzt) |
+| Konfiguration | `/etc/tapgrid/config.ini` (nur mit `sudo` lesbar, enthält Token und Passwörter) |
+| Datenbank, erstes Passwort, Sicherungen | `/var/lib/tapgrid/` (`tapgrid.db`, `ERSTES_PASSWORT.txt`, `sicherung/`) |
+| Zertifikate | `/etc/tapgrid/tls/`, Stammzertifikat zusätzlich `/etc/tapgrid/ca.crt` und `http://<Server>/ca.crt` |
+| Offline-Puffer (Clients) | `/var/lib/tgpuffer` (Bereich TGPUFFER, 7.6) |
+| Befehle | `tapgrid-rolle`, `tapgrid-lesertest`, `tapgrid-terminal`, `tapgrid-server`, `tapgrid-zertifikat`, `tapgrid-spiegel`, `tapgrid-puffer-einrichten` |
+
+### 5.2 Rolle festlegen
+
+Was der Pi tun soll, legt ein Befehl fest. Er schaltet die passenden Dienste ein und die anderen aus und trägt Modus und Anzeige in die `config.ini` ein:
+
+| Befehl | Rolle |
+| --- | --- |
+| `sudo tapgrid-rolle server` | nur Server (Standard nach der Installation) |
+| `sudo tapgrid-rolle server-touch` | Server und Touch-Terminal am selben Pi |
+| `sudo tapgrid-rolle server-lcd` | Server und LCD-1602-Terminal am selben Pi |
+| `sudo tapgrid-rolle client-touch` | nur Touch-Terminal, bucht beim Server |
+| `sudo tapgrid-rolle client-lcd` | nur LCD-Terminal, bucht beim Server |
+| `tapgrid-rolle` | zeigt Modus und eingeschaltete Dienste |
+
+Bei den Server-Rollen sind danach Weboberfläche, nginx, die nächtliche Sicherung und die Echtzeituhr eingeschaltet, bei den Client-Rollen Terminal, Offline-Puffer und Echtzeituhr. Clients brauchen noch die Anmeldung beim Server (5.6).
 
 ### 5.3 config.ini anpassen
 
 ```bash
-nano config.ini
+sudo nano /etc/tapgrid/config.ini       # speichern: Strg+O, Enter; beenden: Strg+X
 ```
 
 | Abschnitt | Schlüssel | Wert | Bedeutung |
 | --- | --- | --- | --- |
-| allgemein | datenbank | `/home/pi/tapgrid/daten/tapgrid.db` | Speicherort der Daten; bei anderem Benutzernamen anpassen |
 | terminal | name | z. B. `Eingang` | erscheint am Terminal und im Buchungsprotokoll |
+| terminal | anzeige | `dsi` oder `lcd1602` | Touch-Display oder LCD 1602; setzt `tapgrid-rolle` |
+| terminal | lcd\_adresse | `0x27` | Adresse des LCD aus `i2cdetect -y 1` (oft `0x27` oder `0x3f`) |
+| terminal | lcd | `nein` | `ja` für LCD zusätzlich zum Touch-Display |
 | terminal | leser | `rc522` | `tastatur` bzw. `pcsc` für USB-Leser am PC (15.5) |
 | terminal | uid\_format | `auto` | Schreibweise der Kartennummer bei USB-Lesern (15.5) |
 | terminal | sperrzeit\_sekunden | `60` | gleiche Karte so lange nicht erneut buchen |
+| terminal | drehung | `0` | `180` (auch 90, 270), wenn das Bild auf dem Kopf steht |
 | terminal | sprache | leer | Sprache des Terminals (`de`, `en` …); leer = Standardsprache des Servers (Kapitel 11) |
-| web | port | `8080` | Port der Weboberfläche |
 | web | session\_minuten | `30` | automatische Abmeldung |
 | hardware | rst\_gpio, summer\_gpio, led\_gruen\_gpio, led\_rot\_gpio | `25`, `18`, `23`, `24` | nur ändern, wenn anders verdrahtet |
+| client | server\_url, token, ca\_datei | – | nur Clients, aus der Weboberfläche (5.6) |
+| spiegel | aktiv, typ, … | `nein` | optional, nur Server (5.7) |
 
-Zusätzliche Schlüssel für Server und Clients:
+Danach den betroffenen Dienst neu starten, z. B. `sudo systemctl restart tapgrid-terminal-lcd`. `modus` (server/client) setzt `tapgrid-rolle`; die Datenbank liegt fest unter `/var/lib/tapgrid/tapgrid.db`. Kommentare am Zeilenende mit `#` oder `;` sind erlaubt.
 
-| Abschnitt | Schlüssel | Server | Client |
-| --- | --- | --- | --- |
-| allgemein | modus | `server` | `client` |
-| client | server\_url, token, ca\_datei | – | aus der Weboberfläche (5.6) |
-| terminal | anzeige | `dsi`, falls der Server ein Terminal ist | `dsi` (Touch) oder `lcd1602` |
-| terminal | lcd, lcd\_adresse | – | `lcd = ja` für LCD zusätzlich zum Touch-Display; Adresse aus `i2cdetect` |
-| web | https | `ja` (hinter nginx) | – |
-| spiegel | aktiv, typ, … | optional (5.7) | – |
+### 5.4 Erster Administrator
 
-Auf den Clients bleibt der Abschnitt `[allgemein] datenbank` unbenutzt: Clients haben keine Datenbank.
-
-### 5.4 Datenbank und ersten Administrator anlegen
+Das Paket legt bei der Installation den Administrator **admin** mit einem Zufallspasswort an:
 
 ```bash
-python3 tools/init_db.py
+sudo cat /var/lib/tapgrid/ERSTES_PASSWORT.txt
 ```
 
-Das Skript fragt nach Benutzername (Vorgabe `admin`) und Passwort (mindestens 8 Zeichen). Mit diesem Konto meldet sich der Administrator später in der Weboberfläche an und legt dort Firma, Bundesland und die Mitarbeiter an. Den Schalter `--demo` hier **nicht** verwenden, er legt erfundene Testdaten an.
+Mit diesem Konto in der Weboberfläche anmelden (6.3); das Passwort muss dabei geändert werden. Danach die Datei löschen: `sudo rm /var/lib/tapgrid/ERSTES_PASSWORT.txt`. Ein vergessenes Passwort setzt `sudo -u tapgrid tapgrid-server --passwort-zuruecksetzen admin` auf ein neues Zufallspasswort zurück. Dieser Abschnitt gilt nur für den **Server**.
 
-Dieser Schritt nur auf dem **Server**.
+### 5.5 HTTPS (Server)
 
-### 5.5 HTTPS einrichten (Server)
+Die Weboberfläche und die Terminals verbinden sich nur verschlüsselt. Das Paket hat bei der Installation eine eigene Zertifizierungsstelle (CA) und damit ein Zertifikat für den Server erzeugt, ausgestellt auf den Hostnamen, `<Hostname>.local` und die IP-Adressen des Pi. nginx nimmt die Verbindungen an Port 443 an und leitet sie an die Anwendung weiter, die nur lokal lauscht; `http://` leitet auf `https://` um und liefert unter `/ca.crt` das Stammzertifikat aus.
 
-Die Weboberfläche und die Terminals verbinden sich nur verschlüsselt. Das Skript erzeugt eine eigene Zertifizierungsstelle (CA) und damit ein Zertifikat für den Server; nginx nimmt die Verbindungen an Port 443 an und leitet sie an die Anwendung weiter, die nur noch lokal lauscht.
+Welche Adressen im Zertifikat stehen, und neu ausstellen (z. B. nach Wechsel der IP; die CA bleibt, Clients und PCs müssen nichts ändern):
 
 ```bash
-cd ~/tapgrid
-sudo sh tools/zertifikat.sh tapgrid 192.168.178.50     # Hostname und feste IP des Servers
-sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
-sudo ln -sf /etc/nginx/sites-available/tapgrid /etc/nginx/sites-enabled/tapgrid
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
+openssl x509 -in /etc/tapgrid/tls/server.crt -noout -ext subjectAltName
+sudo tapgrid-zertifikat --neu --ip 192.168.178.50 && sudo systemctl reload nginx
 ```
 
-Das Server-Zertifikat gilt 825 Tage, die CA 10 Jahre. Zum Verlängern das Skript einfach erneut ausführen und nginx neu laden; Clients und PCs müssen nichts ändern.
+Das Server-Zertifikat gilt 825 Tage, die CA 10 Jahre.
 
 Damit Browser keine Warnung zeigen, auf jedem Büro-PC das Stammzertifikat importieren. Es liegt unter `http://<Server>/ca.crt` (bzw. `/etc/tapgrid/tls/ca.crt`). Die Datei `ca.key` bleibt auf dem Server und wird nie weitergegeben.
 
@@ -442,37 +439,35 @@ Danach den Browser ganz beenden und neu starten. Typische Stolpersteine:
 
 1. Auf dem Server in der Weboberfläche als Administrator **Terminals** öffnen, Namen eingeben (z. B. „Werkstatt“), **Anlegen**.
 2. Die angezeigten Zeilen (Serveradresse und Token) kopieren. Das Token erscheint nur einmal.
-3. Auf dem Client in `config.ini` eintragen und die CA vom Server holen:
+3. Auf dem Client die Rolle setzen, das Stammzertifikat vom Server holen und die Zeilen eintragen:
 
 ```bash
-cd ~/tapgrid
-scp pi@tapgrid.local:/etc/tapgrid/tls/ca.crt ca.crt
-nano config.ini
+sudo tapgrid-rolle client-lcd                  # bzw. client-touch
+sudo curl -o /etc/tapgrid/ca.crt http://tapgrid.local/ca.crt
+sudo nano /etc/tapgrid/config.ini
 ```
 
 ```bash
-[allgemein]
-modus = client
-
 [client]
 server_url = https://tapgrid.local
 token = <Token aus der Weboberfläche>
-ca_datei = /home/pi/tapgrid/ca.crt
+ca_datei = /etc/tapgrid/ca.crt
 
 [terminal]
 name = Werkstatt
-anzeige = lcd1602        # oder dsi
 ```
 
-Verbindung testen (erwartet: die Antwort mit dem Terminalnamen):
+`modus = client` und `anzeige` hat `tapgrid-rolle` schon eingetragen. Danach `sudo systemctl restart tapgrid-terminal-lcd` (bzw. `tapgrid-terminal`). Verbindung testen (erwartet: die Antwort mit dem Terminalnamen):
 
 ```bash
-curl --cacert ca.crt -H "Authorization: Bearer <Token>" https://tapgrid.local/api/v1/ping
+curl --cacert /etc/tapgrid/ca.crt -H "Authorization: Bearer <Token>" https://tapgrid.local/api/v1/ping
 ```
+
+Statt `tapgrid.local` geht auch die feste IP des Servers; sie muss im Zertifikat stehen (5.5).
 
 ### 5.7 Optional: Spiegelung in eine externe Datenbank (Server)
 
-Der Server arbeitet weiter mit seiner lokalen Datenbank. Der Dienst `tapgrid-spiegel` überträgt jede Änderung in etwa einer Sekunde in eine externe Datenbank, zum Auswerten oder als laufende Sicherung. Änderungen werden in SQLite protokolliert, auch wenn das Ziel gerade nicht erreichbar ist, und später nachgeholt. Passwort-Hashes, Terminal-Token und der Sitzungsschlüssel werden nicht übertragen. In der externen Datenbank geänderte Werte fließen nicht zurück.
+Der Server arbeitet weiter mit seiner lokalen Datenbank. Der Dienst `tapgrid-spiegel` überträgt jede Änderung in etwa einer Sekunde in eine externe Datenbank, zum Auswerten oder als laufende Sicherung. Änderungen werden in SQLite protokolliert, auch wenn das Ziel gerade nicht erreichbar ist, und später nachgeholt. Passwort-Hashes, Terminal-Token, Handy-Schlüssel und der Sitzungsschlüssel werden nicht übertragen. In der externen Datenbank geänderte Werte fließen nicht zurück.
 
 PostgreSQL vorbereiten (auf dem Datenbankserver):
 
@@ -487,132 +482,142 @@ Auf dem tapGrid-Server:
 
 ```bash
 sudo apt install -y python3-psycopg2      # für MariaDB: python3-pymysql
-nano ~/tapgrid/config.ini           # Abschnitt [spiegel]: aktiv = ja, typ, host, benutzer, passwort
-python3 -m zeit.spiegel --voll            # Erstübertragung, zeigt die Zahl der Datensätze
-python3 -m zeit.spiegel --status
+sudo nano /etc/tapgrid/config.ini         # Abschnitt [spiegel]: aktiv = ja, typ, host, benutzer, passwort
+sudo -u tapgrid tapgrid-spiegel --voll    # Erstübertragung, zeigt die Zahl der Datensätze
+sudo systemctl enable --now tapgrid-spiegel
+sudo -u tapgrid tapgrid-spiegel --status
 ```
 
-Als Ziel geht auch eine SQLite-Datei auf einem eingehängten NAS-Laufwerk (`typ = sqlite`, `datei = /mnt/nas/tapgrid_spiegel.db`). Getestet ist die Spiegelung mit PostgreSQL 16 und SQLite; MariaDB ist umgesetzt, aber noch nicht gegen einen echten Server geprüft.
+Der Zustand steht in der Weboberfläche unter **Einstellungen → Spiegelung in externe Datenbank**: grün „Synchron“ mit Rückstand 0, rot mit Fehlermeldung, wenn das Ziel nicht erreichbar ist. Abschalten: `sudo -u tapgrid tapgrid-spiegel --aus` und `sudo systemctl disable --now tapgrid-spiegel`.
+
+Als Ziel geht auch eine SQLite-Datei auf einem eingehängten NAS-Laufwerk (`typ = sqlite`, `datei = /mnt/nas/tapgrid_spiegel.db`; der Benutzer `tapgrid` muss dort schreiben dürfen). Getestet ist die Spiegelung mit PostgreSQL 16 und SQLite; MariaDB ist umgesetzt, aber noch nicht gegen einen echten Server geprüft.
+
+### 5.8 Alternative: Installation aus dem Quellcode
+
+Nur für die Arbeit am Programm selbst. Das Projekt liegt dann im eigenen Home-Ordner, und alles läuft unter dem eigenen Benutzer. Pakete aus 5.1 und Quellcode nicht gleichzeitig betreiben.
+
+```bash
+sudo apt install -y git unzip i2c-tools util-linux-extra chrony sqlite3 \
+     python3-flask python3-openpyxl python3-reportlab python3-waitress python3-cryptography nginx \
+     python3-pyqt6 libgbm1 libdrm2 libegl1 python3-spidev python3-gpiozero python3-lgpio python3-smbus
+git clone https://github.com/franzhefekranz/tapGrid.git ~/tapgrid
+cd ~/tapgrid && mkdir -p daten && cp config.example.ini config.ini
+nano config.ini                            # datenbank = /home/<benutzer>/tapgrid/daten/tapgrid.db
+python3 tools/init_db.py                   # fragt Benutzername und Passwort des Administrators
+sudo sh tools/zertifikat.sh "$(hostname)" 192.168.178.50
+sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
+sudo ln -sf /etc/nginx/sites-available/tapgrid /etc/nginx/sites-enabled/tapgrid
+sudo rm -f /etc/nginx/sites-enabled/default && sudo nginx -t && sudo systemctl reload nginx
+```
+
+Die Dienstdateien in `systemd/` sind für den Benutzer `pi` geschrieben. Nach dem Kopieren die Kopien auf den eigenen Benutzer umstellen (die Dateien im Projektordner bleiben unverändert, damit `git pull` sauber durchläuft):
+
+```bash
+sudo cp systemd/tapgrid-web.service systemd/tapgrid-terminal-lcd.service /etc/systemd/system/   # nach Bedarf
+sudo sed -i "s/^User=pi$/User=$USER/; s#/home/pi#$HOME#g; s/chown pi:pi/chown $USER:$USER/" /etc/systemd/system/tapgrid-*.service
+sudo systemctl daemon-reload && sudo systemctl enable --now tapgrid-web tapgrid-terminal-lcd
+```
+
+Updates: `cd ~/tapgrid && git pull`, danach die Dienste neu starten. Die Befehle der folgenden Kapitel lauten dann `python3 -m zeit.rfid_mfrc522` statt `tapgrid-lesertest`, `nano ~/tapgrid/config.ini` statt `/etc/tapgrid/config.ini`, `~/tapgrid/tools/puffer_einrichten.sh` statt `tapgrid-puffer-einrichten`; die Datensicherung (8.1) per `crontab` einrichten. Umstieg auf die Pakete: 15.1.
 
 ## 6. Testen
 
-Alle Befehle im Ordner `~/tapgrid` ausführen.
-
 ### 6.1 RFID-Leser
 
+Terminal-Dienst anhalten (sonst ist der Leser belegt) und den Leser direkt abfragen:
+
 ```bash
-python3 -m zeit.rfid_mfrc522
+sudo systemctl stop tapgrid-terminal tapgrid-terminal-lcd
+sudo tapgrid-lesertest
 ```
 
-Erwartet: `RC522 Version: 0x92 – Karte vorhalten`. Originale Chips melden 0x91 oder 0x92, Nachbauten oft 0x12, 0x88 oder 0xB2; das funktioniert ebenfalls. Beim Vorhalten einer Karte erscheint `UID: 04A1B2C3` o. ä. **Diese UIDs notieren**, falls du Karten vorab zuordnen willst. Beenden mit Strg+C.
+Erwartet: `RC522 Version: 0x92 – Karte vorhalten`. Originale Chips melden 0x91 oder 0x92, Nachbauten oft 0x12, 0x88 oder 0xB2; das funktioniert ebenfalls. Beim Vorhalten einer Karte erscheint `UID: 04A1B2C3` o. ä. **Diese UIDs notieren**, falls du Karten vorab zuordnen willst. Beenden mit Strg+C, danach den Dienst wieder starten (`sudo systemctl start tapgrid-terminal-lcd` bzw. `tapgrid-terminal`).
 
 | Ausgabe | Ursache |
 | --- | --- |
-| `RC522 antwortet nicht (VersionReg=0x00)` oder `0xFF` | Terminal-Dienst vorher anhalten (`sudo systemctl stop tapgrid-terminal tapgrid-terminal-lcd`); Verdrahtung nach Beschriftung prüfen (meist MISO/MOSI vertauscht, SDA nicht an Pin 24 oder 3,3 V fehlt); Stiftleiste am RC522 verlötet? RST testweise an 3,3 V. SPI-Schleifentest: MISO (Pin 21) und MOSI (Pin 19) am Pi brücken, `python3 -c "import spidev; s = spidev.SpiDev(); s.open(0, 0); print(s.xfer2([0x12, 0x34]))"` muss `[18, 52]` zeigen – dann ist der Pi in Ordnung und das Modul vermutlich defekt |
+| `RC522 antwortet nicht (VersionReg=0x00)` oder `0xFF` | Terminal-Dienst noch aktiv; Verdrahtung nach Beschriftung prüfen (meist MISO/MOSI vertauscht, SDA nicht an Pin 24 oder 3,3 V fehlt); Stiftleiste am RC522 verlötet? RST testweise an 3,3 V. SPI-Schleifentest: MISO (Pin 21) und MOSI (Pin 19) am Pi brücken, `python3 -c "import spidev; s = spidev.SpiDev(); s.open(0, 0); print(s.xfer2([0x12, 0x34]))"` muss `[18, 52]` zeigen – dann ist der Pi in Ordnung und das Modul vermutlich defekt |
 | `No such file or directory: /dev/spidev0.0` | SPI nicht aktiviert (4.2) oder kein Neustart |
 | Version ok, aber keine UID | Karte ist kein 13,56-MHz-Typ (z. B. 125-kHz-Karte) oder zu weit entfernt |
 
 ### 6.2 Terminal
 
-Per SSH oder an der Textkonsole starten; das Terminal erscheint bildschirmfüllend auf dem Display des Pi (ohne Desktop):
-
-```bash
-cd ~/tapgrid
-python3 -m terminal.terminal
-```
-
-Das Terminal startet im Vollbild mit Uhr und dem Hinweis „Bitte Karte vorhalten“. Unten steht „RFID-Leser bereit“. Eine noch nicht zugeordnete Karte vorhalten: Der Bildschirm wird rot („Karte unbekannt“), die rote LED leuchtet, der Summer gibt einen langen Ton. Beenden: 5× schnell oben links tippen oder Strg+Q.
+Nach `tapgrid-rolle` läuft das Terminal bereits als Dienst. Das Touch-Terminal erscheint bildschirmfüllend mit Uhr und dem Hinweis „Bitte Karte vorhalten“; unten steht „RFID-Leser bereit“. Das LCD zeigt Datum, Uhrzeit und „Karte vorhalten“. Eine noch nicht zugeordnete Karte vorhalten: „Karte unbekannt“, die rote LED leuchtet, der Summer gibt einen langen Ton.
 
 ![Bild 2: Terminal nach dem Start](../bilder/de/bild02.png)
 
-**LCD-Client:** statt des Touch-Terminals `python3 -m terminal.headless` starten (geht auch per SSH). Das Display zeigt „tapGrid startet“, dann Datum, Uhrzeit und „Karte vorhalten“. Bleibt es leer oder zeigt nur Kästchen: Kontrast am Potentiometer drehen und `lcd_adresse` prüfen. Steht in Zeile 2 „! Server offline“, stimmen Adresse, Token oder `ca.crt` nicht (Meldung in der Konsole). Beenden mit Strg+C.
+Meldungen live ansehen:
+
+```bash
+journalctl -u tapgrid-terminal -f          # bzw. tapgrid-terminal-lcd
+```
+
+**LCD:** Bleibt es leer oder zeigt nur Kästchen, Kontrast am Potentiometer drehen und `lcd_adresse` prüfen (`i2cdetect -y 1`). Steht in Zeile 2 „! Server offline“, stimmen Adresse, Token oder `ca.crt` nicht (Meldung im Journal).
 
 ### 6.3 Weboberfläche
 
-```bash
-# auf dem Server: Anwendung im Vordergrund starten (nginx läuft bereits, 5.5)
-cd ~/tapgrid && python3 -m waitress --listen=127.0.0.1:8080 web.app:app
-```
-
-Im Browser am PC `https://tapgrid.local` (oder die IP-Adresse) öffnen und mit dem Admin-Konto anmelden. Dann in dieser Reihenfolge:
+Im Browser am PC `https://<Hostname>.local` oder `https://<IP-Adresse>` öffnen (IP mit `hostname -I`) und mit `admin` und dem Passwort aus 5.4 anmelden. Die Zertifikatswarnung verschwindet, sobald das Stammzertifikat importiert ist (5.5). Dann in dieser Reihenfolge:
 
 1. **Einstellungen**: Firmenname, Bundesland und Standardsprache eintragen, speichern.
 2. **Mitarbeiter → + Neuer Mitarbeiter**: sich selbst als Test anlegen.
 3. **Karten**: die in 6.2 gelesene unbekannte Karte dem Testmitarbeiter zuordnen.
-4. Terminal erneut starten, Karte vorhalten: grün „KOMMEN“.
+4. Karte erneut vorhalten: grün „KOMMEN“.
 5. In der Weboberfläche unter **Meine Zeiten** des Testmitarbeiters die Buchung prüfen.
 
-Beide Programme danach mit Strg+C bzw. Strg+Q beenden; den Dauerbetrieb übernimmt der Autostart.
+## 7. Dienste und Autostart
 
-## 7. Autostart einrichten
+Alle Teile laufen als Systemdienste unter dem Benutzer `tapgrid` und starten nach jedem Einschalten von selbst, ohne Desktop. Welche eingeschaltet sind, legt `tapgrid-rolle` fest (5.2); `tapgrid-rolle` ohne Angabe zeigt den Zustand.
 
-Nach diesem Schritt startet beides nach jedem Einschalten von selbst und ohne Desktop: die Weboberfläche und das Terminal, jeweils als Systemdienst (Touch-Display 7.2, LCD 7.4).
+| Dienst | Aufgabe |
+| --- | --- |
+| `tapgrid-web` + `nginx` | Weboberfläche und Schnittstelle für Terminals und Handys (Server) |
+| `tapgrid-terminal` | Touch-Terminal ohne Desktop |
+| `tapgrid-terminal-lcd` | LCD-1602-Terminal |
+| `tapgrid-rtc` | stellt die Systemzeit beim Start aus der DS3231 |
+| `tapgrid-puffer` | hängt den Offline-Puffer TGPUFFER ein (Clients, 7.6) |
+| `tapgrid-sicherung.timer` | nächtliche Datensicherung (Server, 8.1) |
+| `tapgrid-spiegel` | Spiegelung in eine externe Datenbank (optional, 5.7) |
 
-Heißt dein Benutzer nicht `pi`: Nach dem Kopieren der Dienstdateien (in diesem Kapitel und in 7.6) die Kopien auf deinen Namen umstellen. Die Dateien im Projektordner bleiben unverändert, damit `git pull` später sauber durchläuft.
+Jeder Dienst startet nach einem Absturz nach 3 Sekunden neu. Zustand und Fehlermeldungen: `systemctl status <Dienst>` und `journalctl -u <Dienst> -n 50`.
 
-```bash
-sudo sed -i "s/^User=pi$/User=$USER/; s#/home/pi#$HOME#g; s/chown pi:pi/chown $USER:$USER/" /etc/systemd/system/tapgrid-*.service
-grep -n "User=\|/home/" /etc/systemd/system/tapgrid-*.service      # prüfen
-sudo systemctl daemon-reload
-```
-
-### 7.1 Weboberfläche als Dienst
-
-```bash
-sudo cp ~/tapgrid/systemd/tapgrid-web.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tapgrid-web
-systemctl status tapgrid-web        # erwartet: active (running)
-```
-
-Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet nach einem Absturz nach 3 Sekunden neu. Fehlermeldungen ansehen: `journalctl -u tapgrid-web -n 50`.
-
-### 7.2 Touch-Terminal als Dienst (ohne Desktop)
-
-Das Terminal zeichnet ohne Desktop direkt auf das Display: über den Grafiktreiber (Qt-Plattform `eglfs`), ohne ihn über den Bildspeicher (`linuxfb`). Es wählt das selbst. Der Dienst übernimmt die erste Textkonsole (tty1), auf dem Display erscheint also keine Anmeldung.
+### 7.1 Weboberfläche
 
 ```bash
-sudo cp ~/tapgrid/systemd/tapgrid-terminal.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tapgrid-terminal
-journalctl -u tapgrid-terminal -f            # Meldungen live, erwartet: „Anzeige ohne Desktop: eglfs“
+systemctl status tapgrid-web nginx --no-pager    # erwartet: active (running)
+curl -k -o /dev/null -w "%{http_code}\n" https://localhost/login     # 200 = läuft
 ```
 
-Bei anderem Benutzernamen als `pi` vorher in der Datei `User=` und `WorkingDirectory=` anpassen. Der Dienst startet das Terminal nach einem Absturz nach 3 Sekunden neu.
+`502 Bad Gateway` im Browser heißt: nginx läuft, `tapgrid-web` nicht.
 
-Bleibt das Display schwarz oder bricht der Start mit „Could not open display“ ab: `sudo apt install -y libgbm1 libdrm2 libegl1` und neu starten; hilft das nicht, in der Dienstdatei unter `[Service]` die Zeile `Environment=QT_QPA_PLATFORM=linuxfb` ergänzen.
+### 7.2 Touch-Terminal ohne Desktop
+
+Das Terminal zeichnet ohne Desktop direkt auf das Display: über den Grafiktreiber (Qt-Plattform `eglfs`), ohne ihn über den Bildspeicher (`linuxfb`). Es wählt das selbst. Der Dienst übernimmt die erste Textkonsole (tty1), auf dem Display erscheint also keine Anmeldung. Im Journal steht beim Start „Anzeige ohne Desktop: eglfs“.
+
+Bleibt das Display schwarz oder bricht der Start mit „Could not open display“ ab: `sudo apt install -y libgbm1 libdrm2 libegl1` und neu starten. Hilft das nicht, mit `sudo systemctl edit tapgrid-terminal` unter `[Service]` die Zeile `Environment=QT_QPA_PLATFORM=linuxfb` ergänzen. Meldet das Terminal „Kein Bildschirm angeschlossen“, erkennt der Pi kein DSI/HDMI-Display; für ein LCD 1602 ist die Rolle `…-lcd` richtig.
 
 ### 7.3 Wartung am Terminal
 
-5× oben links tippen beendet das Terminal; der Dienst startet es nach 3 Sekunden neu. Für Wartung per SSH anhalten und danach wieder starten:
+5× oben links tippen beendet das Touch-Terminal; der Dienst startet es nach 3 Sekunden neu. Für Wartung per SSH anhalten und danach wieder starten:
 
 ```bash
-sudo systemctl stop tapgrid-terminal          # Leser, LEDs und Display sind frei
+sudo systemctl stop tapgrid-terminal          # bzw. tapgrid-terminal-lcd; Leser, LEDs und Display sind frei
 sudo systemctl start tapgrid-terminal
 ```
 
 Das Protokoll steht im Journal: `journalctl -u tapgrid-terminal -n 100`.
 
-### 7.4 LCD-Terminal (Client oder Server): Terminal als Dienst
+### 7.4 LCD-Terminal
+
+Läuft auf Clients und auf einem Server mit LCD gleich (Rolle `client-lcd` bzw. `server-lcd`). Auf dem Server bucht es direkt in die Datenbank, auf Clients über HTTPS beim Server. Der Dienst schreibt keine Protokolldateien auf die SD-Karte.
 
 ```bash
-sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tapgrid-terminal-lcd
-journalctl -u tapgrid-terminal-lcd -f        # Meldungen live ansehen
+journalctl -u tapgrid-terminal-lcd -f        # erwartet: „RFID-Leser bereit (RC522 v0x92)“
 ```
 
-Der Dienst startet nach einem Absturz von selbst neu und schreibt keine Protokolldateien auf die SD-Karte. Auf einem Server mit LCD genauso; dort steht in `config.ini` `modus = server` und `anzeige = lcd1602`, das Terminal bucht dann direkt in die Datenbank.
+Zeigt das LCD noch eine alte Uhrzeit, schreibt kein Dienst darauf: In der `config.ini` fehlt `anzeige = lcd1602`, oder der Dienst läuft nicht.
 
-### 7.5 Server: Spiegel-Dienst (nur mit 5.7)
+### 7.5 Spiegel-Dienst
 
-```bash
-sudo cp ~/tapgrid/systemd/tapgrid-spiegel.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now tapgrid-spiegel
-```
-
-Der Zustand steht in der Weboberfläche unter **Einstellungen → Spiegelung in externe Datenbank**: grün „Synchron“ mit Rückstand 0, rot mit Fehlermeldung, wenn das Ziel nicht erreichbar ist. Spiegelung abschalten: `python3 -m zeit.spiegel --aus` und den Dienst deaktivieren.
+Einrichten und Einschalten: 5.7.
 
 ### 7.6 Client: Offline-Puffer, der einen Stromausfall übersteht
 
@@ -620,11 +625,11 @@ Ist der Server oder das Netz nicht erreichbar, speichert der Client Buchungen zw
 
 Zwei Möglichkeiten:
 
-**a) Partition auf der SD-Karte (empfohlen).** Client herunterfahren, SD-Karte entnehmen und mit einem USB-Kartenleser an den Server (oder einen anderen Linux-Rechner) stecken. Die Karte muss vorher schon einmal im Client gestartet sein.
+**a) Partition auf der SD-Karte (empfohlen).** Client herunterfahren, SD-Karte entnehmen und mit einem USB-Kartenleser an den Server (oder einen anderen Linux-Rechner mit dem Paket `tapgrid-raspberry`) stecken. Die Karte muss vorher schon einmal im Client gestartet sein.
 
 ```bash
 lsblk                                            # Kartenleser finden: Größe prüfen!
-sudo ~/tapgrid/tools/puffer_einrichten.sh sd /dev/sdb
+sudo tapgrid-puffer-einrichten sd /dev/sdb
 ```
 
 Das Skript verkleinert die Systempartition der Karte um 64 MB und legt dahinter `TGPUFFER` an; die Daten auf der Karte bleiben erhalten. Es fragt vorher nach und verändert nie den Datenträger des laufenden Systems. Achtung am Server: Dessen SSD hängt ebenfalls an USB (meist `/dev/sda`), der Kartenleser ist dann meist `/dev/sdb`.
@@ -633,21 +638,17 @@ Das Skript verkleinert die Systempartition der Karte um 64 MB und legt dahinter 
 
 ```bash
 lsblk
-sudo ~/tapgrid/tools/puffer_einrichten.sh usb /dev/sda
+sudo tapgrid-puffer-einrichten usb /dev/sda
 ```
 
-Danach am Client (Schreibschutz noch aus) den Dienst einrichten, der den Bereich beim Start einhängt, und neu starten:
+Den Dienst `tapgrid-puffer`, der den Bereich beim Start einhängt, schaltet `tapgrid-rolle client-…` schon ein. Danach neu starten und prüfen:
 
 ```bash
-sudo cp ~/tapgrid/systemd/tapgrid-puffer.service /etc/systemd/system/
-sudo cp ~/tapgrid/systemd/tapgrid-terminal-lcd.service /etc/systemd/system/    # nur LCD-Client
-sudo systemctl daemon-reload
-sudo systemctl enable tapgrid-puffer
 sudo reboot
-~/tapgrid/tools/puffer_einrichten.sh status        # erwartet: TGPUFFER eingehängt … sync … data=journal
+sudo tapgrid-puffer-einrichten status        # erwartet: TGPUFFER eingehängt … sync … data=journal
 ```
 
-Der Bereich wird bewusst nicht über `/etc/fstab` eingehängt, denn das Overlay-Dateisystem würde ihn sonst ebenfalls schreibschützen. In `config.ini` ist nichts zu ändern (`puffer = /var/lib/tgpuffer/puffer.jsonl` ist voreingestellt). Fehlt `TGPUFFER`, läuft das Terminal trotzdem und puffert nur im Arbeitsspeicher; die Statuszeile zeigt dann „Puffer nur im RAM (TGPUFFER fehlt)“.
+Der Bereich wird bewusst nicht über `/etc/fstab` eingehängt, denn das Overlay-Dateisystem würde ihn sonst ebenfalls schreibschützen. In der `config.ini` ist nichts zu ändern (`puffer = /var/lib/tgpuffer/puffer.jsonl` ist voreingestellt). Fehlt `TGPUFFER`, läuft das Terminal trotzdem und puffert nur im Arbeitsspeicher; die Statuszeile zeigt dann „Puffer nur im RAM (TGPUFFER fehlt)“.
 
 Uhrzeit gepufferter Buchungen: Hatte der Client seit dem Start schon Kontakt zum Server, rechnet er mit dessen Uhrzeit weiter. Startet der Client während eines Ausfalls neu, ist seine Uhr nur sicher, wenn sie synchronisiert ist (4.7). Sonst merkt er sich, wie lange die Buchung zurückliegt, und datiert sie beim ersten Kontakt mit der Serverzeit. Geht auch das nicht (ein weiterer Neustart dazwischen), kommt die Buchung mit dem Hinweis „offline nachgereicht – Uhrzeit des Terminals unsicher, bitte prüfen“ an und sollte in der Monatsansicht kontrolliert werden.
 
@@ -668,20 +669,15 @@ Prüfen: `findmnt /` zeigt danach `overlay`, `findmnt /var/lib/tgpuffer` den Puf
 
 ### 8.1 Automatische Datensicherung
 
-Nur auf dem Server. Zusätzlich zum Backup-Knopf in der Weboberfläche (und zur Spiegelung, falls eingerichtet) sichert ein nächtlicher Auftrag die Datenbank und hält 30 Tage vor:
+Nur auf dem Server. Zusätzlich zum Backup-Knopf in der Weboberfläche (und zur Spiegelung, falls eingerichtet) sichert der Dienst `tapgrid-sicherung.timer` die Datenbank jede Nacht um 02:15 nach `/var/lib/tapgrid/sicherung` und hebt 30 Tage auf.
 
 ```bash
-mkdir -p ~/tapgrid/daten/backup
-crontab -e
+sudo ls -l /var/lib/tapgrid/sicherung          # vorhandene Sicherungen
+sudo systemctl start tapgrid-sicherung         # sofort sichern
+systemctl list-timers tapgrid-sicherung        # nächster Termin
 ```
 
-Am Ende eintragen (eine Zeile):
-
-```bash
-15 2 * * * sqlite3 /home/pi/tapgrid/daten/tapgrid.db ".backup '/home/pi/tapgrid/daten/backup/z_$(date +\%F).db'" && find /home/pi/tapgrid/daten/backup -name 'z_*.db' -mtime +30 -delete
-```
-
-Diese Sicherung liegt auf derselben Karte wie die Daten. Mindestens einmal pro Woche eine Kopie außerhalb des Pi ablegen (Backup-Knopf, NAS oder USB-Stick).
+Diese Sicherung liegt auf demselben Datenträger wie die Daten. Mindestens einmal pro Woche eine Kopie außerhalb des Pi ablegen (Backup-Knopf, NAS oder USB-Stick). Zurückspielen: `sudo systemctl stop tapgrid-web`, die gewünschte Datei als `/var/lib/tapgrid/tapgrid.db` kopieren, `sudo chown tapgrid:tapgrid /var/lib/tapgrid/tapgrid.db`, `sudo systemctl start tapgrid-web`.
 
 ### 8.2 Updates
 
@@ -691,13 +687,13 @@ Einmal im Monat außerhalb der Arbeitszeit:
 sudo apt update && sudo apt full-upgrade -y && sudo reboot
 ```
 
-Neue Versionen von tapGrid: `cd ~/tapgrid && git pull` (`config.ini` und der Ordner `daten` bleiben dabei erhalten), bei geänderten Dienstdateien diese erneut nach `/etc/systemd/system/` kopieren und `sudo systemctl daemon-reload`, dann Neustart. Ohne git: Ordner `tapgrid` mit der neuen Version überschreiben und dabei `config.ini` und `daten` behalten.
+Neue Versionen von tapGrid: die neuen Pakete herunterladen (5.1) und genauso installieren. `config.ini`, Datenbank und Zertifikate bleiben erhalten, die Dienste starten selbst neu. Auf Clients mit Schreibschutz vorher das Overlay ausschalten (7.7).
 
 ### 8.3 Zugriff absichern
 
 Weboberfläche und Terminals sind per HTTPS verschlüsselt (5.5), die Clients prüfen das Zertifikat des Servers gegen die eigene CA. Den Port 443 trotzdem nie im Router ins Internet freigeben; für Zugriff von außen ein VPN verwenden (z. B. FRITZ!Box-VPN oder WireGuard). Ein verlorenes oder gestohlenes Terminal unter **Terminals** sofort sperren.
 
-SSH-Zugang schützen: sicheres Passwort für `pi`, und wenn möglich Anmeldung per Schlüssel statt Passwort.
+SSH-Zugang schützen: sicheres Passwort für den eigenen Benutzer, und wenn möglich Anmeldung per Schlüssel statt Passwort.
 
 ### 8.4 Ins Gehäuse einbauen
 
@@ -739,7 +735,7 @@ Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter 
 - [ ] Weboberfläche von einem Büro-PC erreichbar, Anmeldung als Admin klappt
 - [ ] Firma, Bundesland, Sprache und Feiertage eingestellt, alle Mitarbeiter angelegt und Karten zugeordnet
 - [ ] Zweites Admin-Konto angelegt
-- [ ] Nächtliches Backup läuft (am Folgetag Datei in `daten/backup` prüfen), erste Kopie außerhalb des Pi abgelegt
+- [ ] Nächtliches Backup läuft (am Folgetag Datei in `/var/lib/tapgrid/sicherung` prüfen), erste Kopie außerhalb des Pi abgelegt
 - [ ] Testbuchungen gelöscht bzw. Testmitarbeiter deaktiviert
 
 Zusätzlich bei Server und Clients:
@@ -749,7 +745,7 @@ Zusätzlich bei Server und Clients:
 - [ ] Weboberfläche nur noch per `https://` erreichbar, `http://` leitet um; kein Zertifikatsfehler auf den Büro-PCs
 - [ ] Jeder Client erscheint unter **Terminals** als online
 - [ ] Netzwerkkabel am Client ziehen, Karte vorhalten: lila „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche
-- [ ] Clients: `findmnt /` zeigt `overlay`, `~/tapgrid/tools/puffer_einrichten.sh status` zeigt `TGPUFFER eingehängt`
+- [ ] Clients: `findmnt /` zeigt `overlay`, `sudo tapgrid-puffer-einrichten status` zeigt `TGPUFFER eingehängt`
 - [ ] Netzwerkkabel am Client ziehen, Karte vorhalten, Client vom Strom trennen und wieder starten, Kabel stecken: Buchung kommt trotzdem an
 - [ ] Spiegelung (falls eingerichtet): Einstellungen zeigen „Synchron“, neue Buchung ist in der externen Datenbank sichtbar
 
@@ -763,12 +759,12 @@ Zusätzlich bei Server und Clients:
 | Display zeigt Bild, Touch geht nicht | Displaymodell prüfen (4.3-DSI-TOUCH-A braucht eigenen Treiber); Neustart |
 | Display geht nach einigen Minuten aus | Bildschirmabschaltung aus (4.2), Neustart |
 | Terminal startet nicht automatisch | `systemctl status tapgrid-terminal`, `journalctl -u tapgrid-terminal -n 50`; Display schwarz: Hinweise in 7.2 |
-| „RFID-Leser Fehler“ am Terminal | `python3 -m zeit.rfid_mfrc522` ausführen (6.1); Terminal vorher stoppen (7.3), sonst ist der Leser belegt |
+| „RFID-Leser Fehler“ am Terminal | Terminal stoppen und `sudo tapgrid-lesertest` ausführen (6.1) |
 | Karte wird durch das Holz nicht gelesen | RC522 direkt an der Front-Innenseite? Metall in der Nähe? Karte flach und mittig halten |
 | Summer/LEDs ohne Funktion | Polung der LEDs, BC547-Anschlüsse; im Journal (`journalctl -u tapgrid-terminal`) nach „GPIO-Rückmeldung deaktiviert“ suchen |
 | Weboberfläche nicht erreichbar | `systemctl status tapgrid-web`, `journalctl -u tapgrid-web -n 50`; IP-Adresse mit `hostname -I` prüfen; `.local`-Namen funktionieren nicht in jedem Netz, dann die IP verwenden |
 | Uhrzeit falsch | `timedatectl`; Internetzugang; Pi 4 ohne Internet: RTC-Modul (4.5) |
-| Admin-Passwort vergessen | per SSH: `python3 -c "import sys;sys.path.insert(0,'.');from zeit import db;from werkzeug.security import generate_password_hash as h;c=db.connect();c.execute(\"update users set pw_hash=?,pw_aendern=1 where username='admin'\",(h('NeuesPasswort1'),));c.commit()"` im Ordner `~/tapgrid` |
+| Admin-Passwort vergessen | `sudo -u tapgrid tapgrid-server --passwort-zuruecksetzen admin` (zeigt ein neues Zufallspasswort) |
 
 ### Server, Clients und Netzwerk
 
@@ -778,9 +774,9 @@ Zusätzlich bei Server und Clients:
 | Client: „Terminal am Server nicht freigegeben“ | Token falsch oder Terminal gesperrt (Weboberfläche → **Terminals**) |
 | Client puffert, obwohl der Server läuft | `curl`-Test aus 5.6; nginx läuft? (`systemctl status nginx`) |
 | Änderungen am Client weg nach Neustart | Overlay ist an (gewollt); zum Ändern ausschalten (7.7) |
-| Statuszeile „Puffer nur im RAM“ | `~/tapgrid/tools/puffer_einrichten.sh status`; `systemctl status tapgrid-puffer`; Bereich anlegen (7.6) |
+| Statuszeile „Puffer nur im RAM“ | `sudo tapgrid-puffer-einrichten status`; `systemctl status tapgrid-puffer`; Bereich anlegen (7.6) |
 | Buchung mit „Uhrzeit des Terminals unsicher“ | Client war offline, wurde neu gestartet und hatte keine gestellte Uhr; Zeit prüfen und korrigieren |
-| LCD bleibt leer | Kontrast-Potentiometer, `i2cdetect -y 1`, `lcd_adresse` in `config.ini` |
+| LCD bleibt leer oder zeigt alte Uhrzeit | Kontrast-Potentiometer, `i2cdetect -y 1`, `anzeige = lcd1602` und `lcd_adresse` in `/etc/tapgrid/config.ini`, `journalctl -u tapgrid-terminal-lcd` |
 | `hwclock: command not found` | `sudo apt install -y util-linux-extra` |
 | `hwclock: Cannot access the Hardware Clock` | Zeile `dtoverlay=i2c-rtc,ds3231` fehlt oder I²C-Verkabelung |
 | Spiegelung rot in den Einstellungen | Zugangsdaten in `[spiegel]`, Firewall/Port der externen Datenbank, `journalctl -u tapgrid-spiegel -n 50` |
@@ -1087,15 +1083,9 @@ Mitarbeiter im Außendienst, im Homeoffice oder auf Montage (auch im Ausland) st
 ### 14.2 Server vorbereiten
 
 1. **Einschalten:** Weboberfläche → **Einstellungen** → **Mobil stempeln mit dem Handy erlauben**. Bei Bedarf die beiden Prüfgrenzen anpassen (Standard: 30 Tage, 14 Stunden).
-2. **nginx aktualisieren** (nur bei Installationen vor Dezember 2026): Die neue `systemd/nginx-tapgrid.conf` liefert das Stammzertifikat unter `http://<Server>/ca.crt` aus, damit es aufs Handy kommt.
+2. **Stammzertifikat erreichbar:** `http://<Server>/ca.crt` muss im Browser die Datei laden. Mit dem Paket ist das eingerichtet. Bei einer Installation aus dem Quellcode vor Dezember 2026 einmal `git pull` und `systemd/nginx-tapgrid.conf` erneut nach `/etc/nginx/sites-available/tapgrid` kopieren (5.8).
 
-```bash
-cd ~/tapgrid && git pull
-sudo cp systemd/nginx-tapgrid.conf /etc/nginx/sites-available/tapgrid
-sudo nginx -t && sudo systemctl reload nginx && sudo systemctl restart tapgrid-web
-```
-
-3. **Adresse festlegen:** Handys lösen `.local`-Namen nicht zuverlässig auf. Die feste IP verwenden, z. B. `https://192.168.178.50/mobil/`. Sie muss im Zertifikat stehen (5.5, zweiter Parameter). **Immer dieselbe Adresse benutzen** – Speicher und Schlüssel gehören zur Adresse; mit einer anderen Adresse ist das Handy nicht gekoppelt.
+3. **Adresse festlegen:** Handys lösen `.local`-Namen nicht zuverlässig auf. Die feste IP verwenden, z. B. `https://192.168.178.50/mobil/`. Sie muss im Zertifikat stehen (5.5). **Immer dieselbe Adresse benutzen** – Speicher und Schlüssel gehören zur Adresse; mit einer anderen Adresse ist das Handy nicht gekoppelt.
 4. **WLAN:** Das Handy muss im Firmen-WLAN den Server erreichen. Ein Gäste-WLAN mit Client-Isolation funktioniert nicht.
 
 ### 14.3 Stammzertifikat auf dem Handy installieren
@@ -1143,7 +1133,7 @@ Danach koppelt der Mitarbeiter das Handy mit dem Code von HR (Bedienungsanleitun
 
 ## 15. Fertige Pakete: Windows, Linux-PC und Raspberry Pi
 
-Statt Kapitel 5 und 7 von Hand gibt es fertige Pakete. Sie stehen bei jeder Version unter **Releases** im GitHub-Projekt (`https://github.com/franzhefekranz/tapGrid/releases`):
+Alle Pakete stehen bei jeder Version unter **Releases** im GitHub-Projekt (`https://github.com/franzhefekranz/tapGrid/releases`):
 
 | Datei | für | enthält |
 | --- | --- | --- |
@@ -1156,51 +1146,22 @@ Alle Pakete legen beim ersten Start den Administrator **admin** mit einem **Zufa
 
 ### 15.1 Raspberry Pi mit deb-Paket
 
-Vorher wie gehabt: Raspberry Pi OS (Trixie oder Bookworm) installieren (Kapitel 2), Hardware anschließen (Kapitel 3), SPI/I²C, Display, feste Adresse und Uhrzeit einrichten (Kapitel 4). Dann die beiden Pakete herunterladen und installieren:
+Installation, Rollen, Konfiguration und Dienste am Raspberry Pi: Kapitel 5 bis 8. Zusätzlich hier:
+
+**Entfernen:** `sudo apt remove tapgrid-raspberry tapgrid`; die Zeitdaten in `/var/lib/tapgrid` bleiben auch bei `purge` erhalten.
+
+**Umstieg von einer Installation aus dem Quellcode** (Ordner `~/tapgrid`, 5.8): Pakete installieren (5.1), dann alte Dienstdateien entfernen – sie haben Vorrang vor denen aus dem Paket –, die Datenbank übernehmen und die Rolle setzen:
 
 ```bash
-cd ~ && V=1.0.0
-wget https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid_${V}_all.deb \
-     https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid-raspberry_${V}_all.deb
-sudo apt install ./tapgrid_${V}_all.deb ./tapgrid-raspberry_${V}_all.deb
-```
-
-`apt` holt alle benötigten Pakete (Flask, nginx, PyQt6, spidev …) selbst – auch die, die in Raspberry Pi OS Lite fehlen. Danach läuft der Server bereits: Die Ausgabe zeigt Adresse und erstes Passwort. Was der Pi zusätzlich tun soll, legt `tapgrid-rolle` fest:
-
-| Befehl | Rolle |
-| --- | --- |
-| `sudo tapgrid-rolle server` | nur Server (Standard nach der Installation) |
-| `sudo tapgrid-rolle server-touch` | Server und Touch-Terminal am selben Pi |
-| `sudo tapgrid-rolle server-lcd` | Server und LCD-1602-Terminal |
-| `sudo tapgrid-rolle client-touch` | nur Touch-Terminal, bucht beim Server |
-| `sudo tapgrid-rolle client-lcd` | nur LCD-Terminal, bucht beim Server |
-| `tapgrid-rolle` | zeigt Modus und eingeschaltete Dienste |
-
-Bei den Client-Rollen anschließend in `/etc/tapgrid/config.ini` unter `[client]` `server_url` und `token` eintragen (Terminal in der Weboberfläche anlegen, 5.6) und das Stammzertifikat des Servers nach `/etc/tapgrid/ca.crt` kopieren (`scp pi@<Server>:/etc/tapgrid/ca.crt /tmp/ && sudo cp /tmp/ca.crt /etc/tapgrid/`). Offline-Puffer und Schreibschutz wie in 7.6 und 7.7; das Skript heißt im Paket `sudo tapgrid-puffer-einrichten`.
-
-**Wo liegt was?**
-
-| Was | Ort |
-| --- | --- |
-| Programm | `/usr/lib/tapgrid` (nicht ändern, wird bei Updates ersetzt) |
-| Konfiguration | `/etc/tapgrid/config.ini` |
-| Datenbank, erstes Passwort | `/var/lib/tapgrid/` (Datensicherung: `tapgrid.db`, siehe 8.1) |
-| Zertifikate | `/etc/tapgrid/tls/`, Stammzertifikat zusätzlich `/etc/tapgrid/ca.crt` und `http://<Server>/ca.crt` |
-| Dienste | `tapgrid-web`, `tapgrid-spiegel`, `tapgrid-terminal`, `tapgrid-terminal-lcd`, `tapgrid-puffer`, `tapgrid-rtc` (Benutzer `tapgrid`) |
-| Befehle | `tapgrid-rolle`, `tapgrid-terminal`, `tapgrid-server`, `tapgrid-zertifikat`, `tapgrid-puffer-einrichten` |
-
-**Update:** neue Pakete herunterladen und wieder mit `sudo apt install ./tapgrid_…deb ./tapgrid-raspberry_…deb` installieren; die Dienste starten selbst neu. **Entfernen:** `sudo apt remove tapgrid-raspberry tapgrid`; die Zeitdaten in `/var/lib/tapgrid` bleiben auch bei `purge` erhalten.
-
-**Umstieg von einer Installation nach Kapitel 5:** alte Dienste abschalten (`sudo systemctl disable --now tapgrid-web tapgrid-terminal tapgrid-terminal-lcd tapgrid-spiegel`, Unit-Dateien aus `/etc/systemd/system` löschen), Pakete installieren, dann die alte Datenbank übernehmen:
-
-```bash
+for f in /etc/systemd/system/tapgrid*.service; do sudo systemctl disable --now "$(basename "$f")"; done
+sudo rm -v /etc/systemd/system/tapgrid*.service && sudo systemctl daemon-reload
 sudo systemctl stop tapgrid-web
 sudo cp ~/tapgrid/daten/tapgrid.db /var/lib/tapgrid/tapgrid.db
 sudo chown tapgrid:tapgrid /var/lib/tapgrid/tapgrid.db
-sudo systemctl start tapgrid-web
+sudo tapgrid-rolle server-lcd               # bzw. die Rolle des Pi (5.2)
 ```
 
-Die alten Zertifikate in `/etc/tapgrid/tls` bleiben gültig; Clients und Handys müssen nichts neu installieren. Einträge aus der alten `config.ini` (z. B. `[spiegel]`, `[hardware]`) nach `/etc/tapgrid/config.ini` übertragen.
+Eigene Einträge aus `~/tapgrid/config.ini` (z. B. `[hardware]`, `[terminal]`, `[spiegel]`) nach `/etc/tapgrid/config.ini` übertragen. Einen alten `crontab`-Eintrag für die Sicherung entfernen (`crontab -e`); das Paket sichert selbst (8.1). Die Zertifikate in `/etc/tapgrid/tls` bleiben gültig; Clients und Handys müssen nichts neu installieren. Läuft alles, den alten Ordner erst umbenennen (`mv ~/tapgrid ~/tapgrid_alt`) und nach ein paar Tagen löschen.
 
 ### 15.2 Linux-PC (Debian, Ubuntu, Mint)
 
