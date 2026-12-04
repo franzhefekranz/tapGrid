@@ -61,7 +61,12 @@ puffer_pc() {      # Offline-Puffer des Terminal-Programms am PC: beschreibbar f
     echo "server_url und token eintragen; bei einem anderen Server dessen Stammzertifikat nach"
     echo "/etc/tapgrid/ca.crt kopieren. Start: tapgrid-terminal (Startmenü: tapGrid Terminal)"
 }
+anzeige() {        # [terminal] anzeige = dsi | lcd1602 setzen (Zeile ergänzen, falls sie fehlt)
+    if grep -q '^anzeige *=' $KONF; then sed -i "s/^anzeige *=.*/anzeige = $1/" $KONF
+    else sed -i "s/^\\[terminal\\]\$/[terminal]\\nanzeige = $1/" $KONF; fi
+}
 terminal() {
+    case "$1" in *lcd) anzeige lcd1602 ;; *) anzeige dsi ;; esac
     if [ ! -f /lib/systemd/system/tapgrid-terminal.service ]; then
         echo "Terminal-Dienste fehlen: sudo apt install ./tapgrid-raspberry_*.deb" >&2; exit 1
     fi
