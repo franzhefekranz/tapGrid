@@ -428,12 +428,16 @@ To stop browsers from warning, import the root certificate on every office PC. I
 | Windows (Edge, Chrome, usually Firefox too) | double-click `ca.crt` → Install certificate → Local machine → “Trusted Root Certification Authorities” |
 | Firefox (Windows and Linux) | Settings → Privacy & Security → View Certificates → tab **Authorities** → Import → tick “Trust this CA to identify websites” |
 | Chrome/Chromium on Linux | `chrome://certificate-manager` → Installed by you → **Trusted certificates** → Import, or in a terminal `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "tapGrid CA" -i ca.crt` (package `libnss3-tools`) |
+| Mac (Safari, Chrome) | double-click `ca.crt` → keychain **login** → Add; then in **Keychain Access** double-click “tapGrid CA” → **Trust** → “When using this certificate: **Always Trust**” → close, confirm with the Mac password |
+| iPhone / iPad (Safari) | open `http://<server>/ca.crt` in Safari → Allow → Settings → **Profile Downloaded** → Install; then **Settings → General → About → Certificate Trust Settings** → switch on “tapGrid CA” (without this step the warning remains) |
+| Android (Chrome) | open `http://<server>/ca.crt` in Chrome (it is downloaded) → Settings → Security and privacy → More security settings → Encryption and credentials → **Install a certificate → CA certificate** → choose the file (names vary by manufacturer; search the settings for “certificate”) |
 | Linux system-wide (curl, Python, terminal program) | `sudo cp ca.crt /usr/local/share/ca-certificates/tapgrid-ca.crt && sudo update-ca-certificates` |
 
 Then quit the browser completely and restart it. Typical pitfalls:
 
 - **“… cannot be installed because you do not own its private key”:** the file was imported under “Your certificates”. It belongs under **Authorities** or **Trusted certificates**.
 - **Still “not secure” although imported:** “Accept the risk” was clicked on the first visit. Firefox remembers this exception and then does not use the CA: under View Certificates → tab **Servers**, delete the server's entry.
+- **Phone or Mac still shows a warning:** close the browser or Safari completely (iPhone: swipe it up in the app switcher, Mac: ⌘Q) and open the page again. On the iPhone the switch under **Certificate Trust Settings** is usually still off. Details for phones: 14.3.
 - **On Linux a double-click only opens the file in the editor:** that is normal; there you always import via the browser or the commands above. Firefox as a snap (Ubuntu) only uses its own store.
 - **Check without a browser:** `curl --cacert ca.crt -o /dev/null -w "%{http_code}\n" https://<server>/login` prints `200` if certificate, CA and address match; then only the browser is the problem. The address must be one of the addresses in the certificate (`openssl x509 -in /etc/tapgrid/tls/server.crt -noout -ext subjectAltName`).
 

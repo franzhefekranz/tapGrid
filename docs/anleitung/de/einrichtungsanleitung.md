@@ -425,12 +425,16 @@ Damit Browser keine Warnung zeigen, auf jedem Büro-PC das Stammzertifikat impor
 | Windows (Edge, Chrome, meist auch Firefox) | Doppelklick auf `ca.crt` → Zertifikat installieren → Lokaler Computer → „Vertrauenswürdige Stammzertifizierungsstellen“ |
 | Firefox (Windows und Linux) | Einstellungen → Datenschutz & Sicherheit → Zertifikate anzeigen → Reiter **Zertifizierungsstellen** → Importieren → Haken „Dieser CA vertrauen, um Websites zu identifizieren“ |
 | Chrome/Chromium unter Linux | `chrome://certificate-manager` → Von Ihnen installiert → **Vertrauenswürdige Zertifikate** → Importieren, oder im Terminal `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "tapGrid CA" -i ca.crt` (Paket `libnss3-tools`) |
+| Mac (Safari, Chrome) | `ca.crt` doppelklicken → Schlüsselbund **Anmeldung** → Hinzufügen; dann in der **Schlüsselbundverwaltung** „tapGrid CA“ doppelklicken → **Vertrauen** → „Bei Verwendung dieses Zertifikats: **Immer vertrauen**“ → schließen, mit Mac-Passwort bestätigen |
+| iPhone / iPad (Safari) | in Safari `http://<Server>/ca.crt` öffnen → Zulassen → Einstellungen → **Profil geladen** → Installieren; danach **Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen** → „tapGrid CA“ einschalten (ohne diesen Schritt bleibt die Warnung) |
+| Android (Chrome) | in Chrome `http://<Server>/ca.crt` öffnen (wird heruntergeladen) → Einstellungen → Sicherheit und Datenschutz → Weitere Sicherheitseinstellungen → Verschlüsselung und Anmeldedaten → **Zertifikat installieren → CA-Zertifikat** → Datei wählen (Bezeichnungen je nach Hersteller; in den Einstellungen nach „Zertifikat“ suchen) |
 | Linux systemweit (curl, Python, Terminal-Programm) | `sudo cp ca.crt /usr/local/share/ca-certificates/tapgrid-ca.crt && sudo update-ca-certificates` |
 
 Danach den Browser ganz beenden und neu starten. Typische Stolpersteine:
 
 - **„… nicht installiert, weil Sie den nötigen privaten Schlüssel nicht besitzen“:** Die Datei wurde unter „Ihre Zertifikate“ importiert. Sie gehört unter **Zertifizierungsstellen** bzw. **Vertrauenswürdige Zertifikate**.
 - **Weiter „nicht sicher“, obwohl importiert:** Beim ersten Aufruf wurde „Risiko akzeptieren“ geklickt. Firefox merkt sich diese Ausnahme und nutzt die CA dann nicht: unter Zertifikate anzeigen → Reiter **Server** den Eintrag des Servers löschen.
+- **Handy oder Mac zeigt weiter eine Warnung:** Browser bzw. Safari ganz schließen (iPhone: in der App-Übersicht nach oben wischen, Mac: ⌘Q) und die Seite neu öffnen. Auf dem iPhone ist meist der Schalter unter **Zertifikatsvertrauenseinstellungen** noch aus. Einzelheiten für Handys: 14.3.
 - **Unter Linux öffnet ein Doppelklick die Datei nur im Editor:** Das ist normal, dort wird immer über den Browser bzw. die Befehle oben importiert. Firefox als Snap (Ubuntu) nutzt nur seinen eigenen Speicher.
 - **Prüfen ohne Browser:** `curl --cacert ca.crt -o /dev/null -w "%{http_code}\n" https://<Server>/login` gibt `200` aus, wenn Zertifikat, CA und Adresse passen; dann liegt es nur am Browser. Die Adresse muss eine der Adressen im Zertifikat sein (`openssl x509 -in /etc/tapgrid/tls/server.crt -noout -ext subjectAltName`).
 
