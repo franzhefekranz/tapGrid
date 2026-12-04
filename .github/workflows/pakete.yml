@@ -75,6 +75,28 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc /Q "/DVersion=$env:VERSION" pakete\windows\tapgrid.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC fehlgeschlagen" }
+      - name: Installer-Test (still installieren, Dienst, deinstallieren)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\pakete\tapGrid-Setup-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS="server,server\ca,server\firewall"','/LOG=setup.log' -Wait
+          $d = "$env:ProgramData\tapGrid"
+          foreach ($f in "config.ini","daten\tapgrid.db","tls\ca.crt","ERSTES_PASSWORT.txt") {
+            if (-not (Test-Path "$d\$f")) { Get-Content setup.log -Tail 40; throw "fehlt: $f" } }
+          $ok = $false
+          foreach ($i in 1..20) {
+            Start-Sleep 3
+            $code = curl.exe -s --max-time 10 -o NUL -w "%{http_code}" https://localhost/login   # CA im Windows-Speicher
+            if ($code -eq "200") { $ok = $true; break } }
+          Get-ScheduledTask -TaskName "tapGrid Server" | Format-List TaskName, State
+          if (-not $ok) { Get-ScheduledTaskInfo -TaskName "tapGrid Server" | Format-List; throw "Dienst antwortet nicht: $code" }
+          $code = curl.exe -s -o NUL -w "%{http_code}" http://localhost/ca.crt
+          if ($code -ne "200") { throw "ca.crt: $code" }
+          & "${env:ProgramFiles}\tapGrid\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES | Out-Null
+          Start-Sleep 5
+          if (Get-ScheduledTask -TaskName "tapGrid Server" -ErrorAction SilentlyContinue) { throw "Aufgabe nicht entfernt" }
+          if (-not (Test-Path "$d\daten\tapgrid.db")) { throw "Daten beim Deinstallieren gelöscht" }
+          Write-Host "Installer-Test ok"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
