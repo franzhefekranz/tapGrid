@@ -1,0 +1,36 @@
+tapGrid – portable Version für Windows / portable version for Windows
+=====================================================================
+
+DEUTSCH
+
+Start:       Doppelklick auf "tapGrid starten.cmd"
+             (startet den Server und öffnet die Weboberfläche im Browser)
+Terminal:    tapgrid-terminal.exe (Stempeln mit USB-Leser)
+Beenden:     Konsolenfenster des Servers schließen oder Strg+C
+
+Beim ersten Start entstehen in diesem Ordner:
+  config.ini           Konfiguration (mit Editor bearbeiten)
+  daten\tapgrid.db     Datenbank mit allen Zeiten – sichern!
+  tls\ca.crt           Stammzertifikat (für Handys und andere PCs)
+  ERSTES_PASSWORT.txt  Benutzer admin und Passwort; nach der ersten Anmeldung löschen
+
+Die Browser-Warnung verschwindet, wenn tls\ca.crt als vertrauenswürdige
+Stammzertifizierungsstelle installiert wird (Doppelklick -> Zertifikat installieren ->
+Lokaler Computer -> "Vertrauenswürdige Stammzertifizierungsstellen").
+Ports 443 und 80 belegt? In config.ini unter [server] andere Ports eintragen.
+Für den Dauerbetrieb besser den Installer (tapGrid-Setup) verwenden.
+
+ENGLISH
+
+Start:       double-click "tapGrid starten.cmd" (starts the server and opens the browser)
+Terminal:    tapgrid-terminal.exe (clocking with a USB reader)
+Stop:        close the server console window or press Ctrl+C
+
+On first start this folder gets config.ini, daten\tapgrid.db (all times – back it up!),
+tls\ca.crt (root certificate for phones and other PCs) and ERSTES_PASSWORT.txt
+(user admin and password; delete it after the first login).
+Install tls\ca.crt as a trusted root certificate to get rid of the browser warning.
+Ports 443/80 in use? Set other ports in config.ini under [server].
+For permanent operation use the installer (tapGrid-Setup).
+
+Anleitung / manual: https://github.com/franzhefekranz/tapGrid/wiki

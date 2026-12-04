@@ -3,6 +3,7 @@
 """Export der Auswertungen als CSV, Excel (XLSX) und PDF."""
 import csv
 import io
+import os
 from pathlib import Path
 from datetime import datetime
 
@@ -125,8 +126,11 @@ def _schriften():
     """DejaVu Sans (auch Griechisch/Kyrillisch), falls installiert, sonst Helvetica (nur westeuropäisch)."""
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    for ordner in ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF"):
-        normal, fett = Path(ordner) / "DejaVuSans.ttf", Path(ordner) / "DejaVuSans-Bold.ttf"
+    win = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    paare = [(Path(o) / "DejaVuSans.ttf", Path(o) / "DejaVuSans-Bold.ttf")
+             for o in ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF")]
+    paare.append((win / "arial.ttf", win / "arialbd.ttf"))              # Windows
+    for normal, fett in paare:
         if normal.exists() and fett.exists():
             try:
                 pdfmetrics.registerFont(TTFont("DejaVuSans", str(normal)))

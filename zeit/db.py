@@ -12,7 +12,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import config, i18n
+from . import config, i18n, kartennummer
 
 ROLLEN = ("mitarbeiter", "selbst", "hr", "admin")
 ROLLEN_RANG = {"mitarbeiter": 0, "selbst": 1, "hr": 2, "admin": 3}
@@ -285,15 +285,22 @@ def ist_anwesend(con, user_id, jetzt=None) -> bool:
 
 
 def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
-             nachgereicht: bool = False, uhr_unsicher: bool = False) -> BuchungsErgebnis:
+             nachgereicht: bool = False, uhr_unsicher: bool = False, uid_format: str = "auto") -> BuchungsErgebnis:
     """Karte gelesen -> automatisch Kommen/Gehen buchen (Umschaltlogik).
 
     jetzt: Buchungszeitpunkt. Normal die Serverzeit; bei Buchungen, die ein Client während eines
     Netzausfalls zwischengespeichert hat, dessen Zeitstempel (nachgereicht=True).
     """
     jetzt = jetzt or datetime.now()
-    uid = normalize_uid(uid)
-    user = con.execute("SELECT * FROM users WHERE rfid_uid=?", (uid,)).fetchone()
+    user = None
+    deutungen = kartennummer.kandidaten(uid, uid_format) or [""]
+    for k in deutungen:                    # USB-Leser tippen die UID oft dezimal/rückwärts
+        user = con.execute("SELECT * FROM users WHERE rfid_uid=?", (k,)).fetchone()
+        if user is not None:
+            uid = k
+            break
+    else:
+        uid = deutungen[0]
     if user is None:
         con.execute("INSERT INTO unknown_cards(uid, last_seen, terminal) VALUES (?,?,?) "
                     "ON CONFLICT(uid) DO UPDATE SET last_seen=excluded.last_seen, terminal=excluded.terminal",

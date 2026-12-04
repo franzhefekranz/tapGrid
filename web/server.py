@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
+"""tapGrid-Server mit eingebautem HTTPS – für Windows (Installer/portabel) und zum Ausprobieren.
+
+    tapgrid-server                    Server starten (richtet beim ersten Start alles ein)
+    tapgrid-server --einrichten       nur einrichten: Datenbank, erster Administrator, Zertifikate
+    python3 -m web.server             dasselbe aus dem Quellcode
+
+Unter Linux/Raspberry Pi läuft die Weboberfläche normalerweise hinter nginx (deb-Paket, Anleitung);
+dieser Starter braucht weder nginx noch openssl.
+
+Beim ersten Start wird der Administrator „admin“ mit einem Zufallspasswort angelegt. Das Passwort steht
+in ERSTES_PASSWORT.txt im Konfigurationsordner und muss bei der ersten Anmeldung geändert werden.
+"""
+import argparse
+import secrets
+import sys
+import threading
+import webbrowser
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from werkzeug.security import generate_password_hash  # noqa: E402
+
+from zeit import config, db  # noqa: E402
+from zeit.version import VERSION  # noqa: E402
+
+
+def erster_admin(con, passwortdatei: Path):
+    """Legt „admin“ mit Zufallspasswort an, wenn es noch keinen Administrator gibt. -> Passwort oder None."""
+    if con.execute("SELECT count(*) FROM users WHERE role='admin'").fetchone()[0]:
+        return None
+    pw = "-".join(secrets.token_hex(2) for _ in range(3))                # z. B. 3f9a-07c2-b1e4
+    con.execute("INSERT INTO users(vorname, nachname, username, pw_hash, role, pw_aendern, soll_woche_min) "
+                "VALUES ('System','Administrator','admin',?,'admin',1,0)", (generate_password_hash(pw),))
+    con.commit()
+    passwortdatei.parent.mkdir(parents=True, exist_ok=True)
+    passwortdatei.write_text(
+        "tapGrid – erster Administrator / first administrator\r\n\r\n"
+        f"Benutzer / user:      admin\r\nPasswort / password:  {pw}\r\n\r\n"
+        "Bei der ersten Anmeldung muss das Passwort geändert werden. Danach diese Datei löschen.\r\n"
+        "You must change the password at first login. Delete this file afterwards.\r\n", encoding="utf-8")
+    try:
+        passwortdatei.chmod(0o600)
+    except OSError:
+        pass
+    return pw
+
+
+def einrichten(cfg, passwortdatei=None, mit_tls=True):
+    from zeit import zertifikat
+    Path(cfg["allgemein"]["datenbank"]).parent.mkdir(parents=True, exist_ok=True)
+    con = db.connect()
+    db.init(con)
+    datei = Path(passwortdatei) if passwortdatei else config.KONFIG_DIR / "ERSTES_PASSWORT.txt"
+    pw = erster_admin(con, datei)
+    con.close()
+    tls = zertifikat.erstellen(cfg["server"]["tls_ordner"], cfg["server"].get("name") or None) if mit_tls else None
+    return {"passwort": pw, "passwortdatei": datei, "tls": tls}
+
+
+class OhneWeiterleitungsKoepfe:
+    """Direkt erreichbarer Server: X-Forwarded-* von außen nicht glauben (die setzt sonst nginx)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    def __call__(self, environ, start_response):
+        for k in [k for k in environ if k.startswith("HTTP_X_FORWARDED_")]:
+            del environ[k]
+        return self.app(environ, start_response)
+
+
+def http_app(ca_datei: Path, https_port: int):
+    """Port 80: Stammzertifikat für Handys/PCs ausliefern, sonst auf https umleiten."""
+    def app(environ, start_response):
+        if environ.get("PATH_INFO") == "/ca.crt" and ca_datei.exists():
+            daten = ca_datei.read_bytes()
+            start_response("200 OK", [("Content-Type", "application/x-x509-ca-cert"),
+                                      ("Content-Disposition", 'attachment; filename="tapgrid-ca.crt"'),
+                                      ("Content-Length", str(len(daten)))])
+            return [daten]
+        host = (environ.get("HTTP_HOST") or environ.get("SERVER_NAME", "localhost")).split(":")[0]
+        ziel = f"https://{host}" + ("" if https_port == 443 else f":{https_port}") + environ.get("PATH_INFO", "/")
+        if environ.get("QUERY_STRING"):
+            ziel += "?" + environ["QUERY_STRING"]
+        start_response("301 Moved Permanently", [("Location", ziel), ("Content-Length", "0")])
+        return [b""]
+    return app
+
+
+def _starten(app, port, zertifikat=None, schluessel=None):
+    """cheroot (im Windows-Paket enthalten), sonst der Werkzeug-Server. -> Objekt mit serve_forever()."""
+    try:
+        from cheroot import wsgi
+        srv = wsgi.Server(("0.0.0.0", port), app, numthreads=12, server_name="tapGrid")
+        if zertifikat:
+            from cheroot.ssl.builtin import BuiltinSSLAdapter
+            srv.ssl_adapter = BuiltinSSLAdapter(str(zertifikat), str(schluessel))
+        srv.prepare()
+        return srv
+    except ImportError:
+        from werkzeug.serving import make_server
+        ctx = None
+        if zertifikat:
+            import ssl
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(str(zertifikat), str(schluessel))
+        return make_server("0.0.0.0", port, app, threaded=True, ssl_context=ctx)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="tapgrid-server", description=f"tapGrid {VERSION} – Server mit HTTPS")
+    ap.add_argument("--einrichten", action="store_true", help="nur einrichten, nicht starten")
+    ap.add_argument("--ohne-tls", action="store_true", help="beim Einrichten kein Zertifikat erzeugen (nginx)")
+    ap.add_argument("--passwortdatei", default=None, help="wohin das erste Admin-Passwort geschrieben wird")
+    ap.add_argument("--browser", action="store_true", help="nach dem Start die Weboberfläche öffnen")
+    ap.add_argument("--version", action="version", version=VERSION)
+    a = ap.parse_args(argv)
+    cfg = config.load()
+    info = einrichten(cfg, a.passwortdatei, mit_tls=not a.ohne_tls)
+    if info["passwort"]:
+        print(f"Erster Administrator: admin / {info['passwort']}  (steht auch in {info['passwortdatei']})")
+    if a.einrichten:
+        if info["tls"]:
+            print("Stammzertifikat:", Path(info["tls"]["ordner"]) / "ca.crt")
+        return 0
+
+    from web.app import app as flask_app
+    s = cfg["server"]
+    tls = Path(s["tls_ordner"])
+    https_port, http_port = int(s["https_port"]), int(s["http_port"])
+    srv = _starten(OhneWeiterleitungsKoepfe(flask_app), https_port, tls / "server.crt", tls / "server.key")
+    if http_port:
+        try:
+            weiter = _starten(http_app(tls / "ca.crt", https_port), http_port)
+            threading.Thread(target=weiter.serve_forever, daemon=True).start()
+        except OSError as e:
+            print(f"Port {http_port} belegt ({e}) – ca.crt nur über https erreichbar")
+    if config.ja(cfg["spiegel"].get("aktiv", "nein")):
+        from zeit.spiegel import Spiegel
+        threading.Thread(target=lambda: Spiegel(cfg).laufen(), daemon=True).start()
+    adressen = [f"https://{ip}" + ("" if https_port == 443 else f":{https_port}")
+                for ip in ["localhost"] + list(info["tls"]["ips"])]
+    print(f"tapGrid {VERSION} läuft:  " + "   ".join(adressen))
+    print(f"Konfiguration: {config.CONFIG_FILE}   Daten: {cfg['allgemein']['datenbank']}")
+    print("Beenden mit Strg+C")
+    if a.browser:
+        threading.Timer(1.5, lambda: webbrowser.open(adressen[0])).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop = getattr(srv, "stop", None) or getattr(srv, "shutdown", None)
+        if stop:
+            stop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

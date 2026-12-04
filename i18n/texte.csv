@@ -399,8 +399,9 @@ terminal.puffer_ram;terminal;;;Puffer nur im RAM (TGPUFFER fehlt);Buffer in RAM 
 terminal.nicht_freigegeben;terminal;;;Terminal am Server nicht freigegeben (Token);Terminal not authorised on the server (token)
 terminal.zertifikat;terminal;;;Zertifikat ungültig;Certificate invalid
 terminal.token_ungueltig;terminal;;;Token ungültig;Token invalid
-terminal.leser_bereit;terminal;;{version};RFID-Leser bereit (RC522 v{version});RFID reader ready (RC522 v{version})
+terminal.leser_bereit;terminal;;{version} = Lesertyp;RFID-Leser bereit ({version});RFID reader ready ({version})
 terminal.leser_fehler;terminal;;{fehler};RFID-Leser Fehler: {fehler};RFID reader error: {fehler}
+terminal.pcsc_kein_leser;terminal;;;Kein PC/SC-Leser gefunden;No PC/SC reader found
 terminal.lesefehler;terminal;;{fehler};RFID-Lesefehler: {fehler};RFID read error: {fehler}
 terminal.tastatur_leser;terminal;;;Tastatur-/USB-Leser aktiv;Keyboard/USB reader active
 terminal.kein_lcd;terminal;;Konsolenausgabe;Hinweis: kein LCD – Meldungen nur über LEDs/Summer und Konsole;Note: no LCD – messages only via LEDs/buzzer and console

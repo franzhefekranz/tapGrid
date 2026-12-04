@@ -31,7 +31,7 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template, 
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from zeit import calc, config, db, i18n, mobil
+from zeit import calc, config, db, i18n, mobil, kartennummer
 from zeit.i18n import t
 from web import export
 
@@ -494,7 +494,7 @@ def mitarbeiter_form(mid=None):
                 "vorname": f["vorname"].strip(), "nachname": f["nachname"].strip(),
                 "username": f["username"].strip().lower(),
                 "role": f.get("role", "mitarbeiter"),
-                "rfid_uid": db.normalize_uid(f.get("rfid_uid", "")) or None,
+                "rfid_uid": kartennummer.umrechnen(f.get("rfid_uid", "")) or None,
                 "aktiv": 1 if f.get("aktiv") else 0,
                 "soll_woche_min": int(round(stunden * 60)),
                 "arbeitstage": ",".join(sorted(f.getlist("arbeitstage"))) or "1,2,3,4,5",
@@ -713,7 +713,7 @@ def karte_zuordnen():
     ziel = ziel_user("user")
     if not darf_bearbeiten(ziel):
         abort(403)
-    uid = db.normalize_uid(request.form.get("uid", ""))
+    uid = kartennummer.umrechnen(request.form.get("uid", ""))     # auch dezimal vom USB-Leser
     try:
         con.execute("UPDATE users SET rfid_uid=? WHERE id=?", (uid, ziel["id"]))
         con.execute("DELETE FROM unknown_cards WHERE uid=?", (uid,))

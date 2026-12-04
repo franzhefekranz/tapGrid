@@ -1,0 +1,137 @@
+# Pakete bauen und testen: Windows (Installer + portabel), deb (PC und Raspberry Pi)
+# Bei einem Tag vX.Y.Z werden die Dateien an ein GitHub-Release gehängt.
+name: Pakete
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["zeit/**", "web/**", "terminal/**", "i18n/texte.csv", "pakete/**", "systemd/**", "tools/*.sh",
+            "tools/init_db.py", ".github/workflows/pakete.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten
+        run: pip install pyinstaller flask openpyxl reportlab cryptography cheroot pyscard PyQt6
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(python -c 'from zeit.version import VERSION; print(VERSION)')" >> $GITHUB_ENV
+      - name: PyInstaller
+        run: pyinstaller --noconfirm --distpath dist --workpath build pakete/windows/tapgrid.spec
+      - name: Rauchtest (portabel, eingebauter HTTPS-Server)
+        shell: pwsh
+        run: |
+          $t = "dist\test\tapGrid"
+          New-Item -ItemType Directory -Force dist\test | Out-Null
+          Copy-Item -Recurse dist\tapGrid $t
+          New-Item "$t\portabel.txt" -ItemType File | Out-Null
+          "[server]`nhttps_port = 18443`nhttp_port = 18080`n" | Set-Content "$t\config.ini"
+          & "$t\tapgrid-server.exe" --einrichten
+          if ($LASTEXITCODE -ne 0) { throw "einrichten fehlgeschlagen" }
+          if (-not (Test-Path "$t\ERSTES_PASSWORT.txt")) { throw "kein Erstpasswort" }
+          $p = Start-Process "$t\tapgrid-server.exe" -PassThru -WindowStyle Hidden
+          Start-Sleep 10
+          $code = curl.exe -s -o NUL -w "%{http_code}" --cacert "$t\tls\ca.crt" https://localhost:18443/login
+          if ($code -ne "200") { throw "https /login: $code" }
+          $ca = curl.exe -s http://localhost:18080/ca.crt
+          if (-not ($ca -match "BEGIN CERTIFICATE")) { throw "ca.crt fehlt" }
+          Stop-Process $p
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $term = Start-Process "$t\tapgrid-terminal.exe" -PassThru
+          Start-Sleep 8
+          if ($term.HasExited) { throw "Terminal beendet sich sofort (Code $($term.ExitCode))" }
+          Stop-Process $term
+          Write-Host "Rauchtest ok"
+      - name: Portabel (zip)
+        shell: pwsh
+        run: |
+          $z = "dist\portabel\tapGrid"
+          New-Item -ItemType Directory -Force dist\portabel, dist\pakete | Out-Null
+          Copy-Item -Recurse dist\tapGrid $z
+          Copy-Item pakete\windows\LIESMICH_PORTABEL.txt $z
+          New-Item "$z\portabel.txt" -ItemType File -Value "Alle Daten liegen in diesem Ordner." | Out-Null
+          "@echo off`r`ncd /d %~dp0`r`ntapgrid-server.exe --browser`r`n" | Set-Content "$z\tapGrid starten.cmd" -Encoding ascii
+          Compress-Archive -Path $z -DestinationPath "dist\pakete\tapGrid-portabel-$env:VERSION.zip"
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc /Q "/DVersion=$env:VERSION" pakete\windows\tapgrid.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC fehlgeschlagen" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/pakete/*
+
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: deb bauen
+        run: python3 pakete/deb_bauen.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/pakete/*.deb
+
+  deb-test:
+    needs: deb
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: deb
+      - name: Installieren (echtes systemd, nginx)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ./tapgrid_*_all.deb
+      - name: Prüfen
+        run: |
+          sleep 3
+          systemctl is-active tapgrid-web nginx
+          curl -fsS -o /dev/null --cacert /etc/tapgrid/ca.crt "https://$(hostname)/login" || \
+            curl -fsS -o /dev/null -k https://localhost/login
+          curl -fsS http://localhost/ca.crt | grep -q "BEGIN CERTIFICATE"
+          curl -fsS -k https://localhost/api/mobil/ping
+          sudo test -f /var/lib/tapgrid/ERSTES_PASSWORT.txt
+          tapgrid-rolle
+          echo "deb ok auf $(uname -m)"
+      - name: Update und Entfernen
+        run: |
+          sudo apt-get install -y --no-install-recommends --reinstall ./tapgrid_*_all.deb
+          systemctl is-active tapgrid-web
+          sudo apt-get purge -y tapgrid
+          test ! -d /usr/lib/tapgrid
+          sudo test -f /var/lib/tapgrid/tapgrid.db
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, deb, deb-test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pakete
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l pakete
+          gh release create "$GITHUB_REF_NAME" pakete/* --repo "$GITHUB_REPOSITORY" --title "tapGrid ${GITHUB_REF_NAME#v}" \
+            --notes "Windows: Installer (tapGrid-Setup) oder portabel (zip). Linux/Raspberry Pi: tapgrid_*.deb, am Pi zusätzlich tapgrid-raspberry_*.deb. Anleitung: Einrichtungsanleitung, Kapitel 15." \
+            || gh release upload "$GITHUB_REF_NAME" pakete/* --repo "$GITHUB_REPOSITORY" --clobber

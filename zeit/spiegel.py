@@ -291,7 +291,10 @@ class Spiegel:
         self.lokal.commit()
 
     def laufen(self):
-        signal.signal(signal.SIGTERM, lambda *_: setattr(self, "_lauf", False))
+        try:
+            signal.signal(signal.SIGTERM, lambda *_: setattr(self, "_lauf", False))
+        except ValueError:                           # im Thread des eingebauten Servers (Windows)
+            pass
         if not db.get_setting(self.lokal, "spiegel_voll_am"):
             try:
                 n = self.voll()

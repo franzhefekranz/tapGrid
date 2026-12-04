@@ -89,7 +89,7 @@ class Terminal(QWidget):
         self.bruecke.karte.connect(self.karte_gelesen)
         self.bruecke.status.connect(self._leser_status)
         self.leser = None
-        if tc["leser"] == "rc522":
+        if tc["leser"] in ("rc522", "pcsc"):
             self.leser = kern.Leser(self.cfg, self.bruecke.karte.emit, self.bruecke.status.emit)
             self.leser.start()
         elif tc["leser"] == "tastatur":

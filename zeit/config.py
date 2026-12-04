@@ -5,24 +5,40 @@ import configparser
 import os
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-CONFIG_FILE = Path(os.environ.get("ZEIT_CONFIG", BASE_DIR / "config.ini"))
+import sys
+
+GEFROREN = getattr(sys, "frozen", False)          # Windows-Programm (PyInstaller)
+# BASE_DIR: Programmdateien (Vorlagen, Texte); KONFIG_DIR: config.ini, Datenbank, Zertifikate
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
+if GEFROREN:
+    _exe = Path(sys.executable).resolve().parent
+    # portabel: Datei portabel.txt neben der EXE -> alles im Programmordner (z. B. USB-Stick)
+    PORTABEL = (_exe / "portabel.txt").exists()
+    KONFIG_DIR = _exe if PORTABEL else Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "tapGrid"
+else:
+    PORTABEL = False
+    KONFIG_DIR = BASE_DIR
+CONFIG_FILE = Path(os.environ.get("ZEIT_CONFIG", KONFIG_DIR / "config.ini"))
+LINUX = sys.platform.startswith("linux")
 
 DEFAULTS = {
     "allgemein": {
         "modus": "server",          # server (Datenbank + Web) | client (Terminal ohne eigene Daten)
-        "datenbank": str(BASE_DIR / "daten" / "tapgrid.db"),
+        "datenbank": str(KONFIG_DIR / "daten" / "tapgrid.db"),
     },
     "client": {
         "server_url": "https://tapgrid.local",
         "token": "",
-        "ca_datei": str(BASE_DIR / "ca.crt"),   # Stammzertifikat des Servers (HTTPS prüfen)
+        "ca_datei": str(KONFIG_DIR / "ca.crt"),   # Stammzertifikat des Servers (HTTPS prüfen)
         "timeout_sekunden": "4",
-        "puffer": "/var/lib/tgpuffer/puffer.jsonl",   # Bereich TGPUFFER; fehlt er: RAM (/dev/shm)
+        # Bereich TGPUFFER; fehlt er: RAM (/dev/shm). Windows/PC: Datei im Konfigurationsordner
+        "puffer": "/var/lib/tgpuffer/puffer.jsonl" if LINUX else str(KONFIG_DIR / "puffer.jsonl"),
     },
     "terminal": {
         "name": "Terminal 1",
-        "leser": "rc522",          # rc522 | tastatur | keiner
+        "leser": "rc522",          # rc522 (SPI am Pi) | pcsc (USB, z. B. ACR122U) | tastatur (USB-Tastatur-Emulation) | keiner
+        "uid_format": "auto",      # auto | hex | hex_umgekehrt | dez | dez_umgekehrt (siehe zeit/kartennummer.py)
+        "pcsc_leser": "",          # Teil des Lesernamens, leer = erster PC/SC-Leser
         "anzeige": "dsi",          # dsi (Touch, PyQt6) | lcd1602 (ohne Desktop, terminal.headless)
         "sprache": "",             # leer = Standardsprache des Servers, sonst z. B. de, en (Spalte in i18n/texte.csv)
         "lcd": "nein",             # bei anzeige=dsi zusätzlich ein LCD 1602 ansteuern
@@ -40,6 +56,12 @@ DEFAULTS = {
         "secret_key": "",
         "session_minuten": "30",
         "https": "ja",             # hinter nginx mit TLS: sichere Cookies, echte Client-IP
+    },
+    "server": {                     # eingebauter HTTPS-Server (Windows, portabel; unter Linux nginx)
+        "https_port": "443",
+        "http_port": "80",          # liefert nur ca.crt aus und leitet sonst auf https um; 0 = aus
+        "tls_ordner": str(KONFIG_DIR / "tls"),
+        "name": "",                 # Rechnername im Zertifikat, leer = automatisch
     },
     "spiegel": {
         "aktiv": "nein",
@@ -65,7 +87,30 @@ DEFAULTS = {
 }
 
 
+def vorlage_anlegen(ziel: Path = None):
+    """Kommentierte config.ini für den PC (Windows-Installer/portabel) anlegen, falls noch keine da ist."""
+    ziel = Path(ziel or CONFIG_FILE)
+    vorlage = BASE_DIR / "pakete" / "config_vorlage.ini"
+    if ziel.exists() or not vorlage.exists():
+        return False
+    import socket
+    werte = {"DATENBANK": KONFIG_DIR / "daten" / "tapgrid.db", "CA": KONFIG_DIR / "ca.crt",
+             "PUFFER": KONFIG_DIR / "puffer.jsonl", "TLS": KONFIG_DIR / "tls", "LESER": "tastatur",
+             "VOLLBILD": "nein", "TERMINALNAME": socket.gethostname() or "PC"}
+    text = vorlage.read_text(encoding="utf-8")
+    for k, v in werte.items():
+        text = text.replace("{" + k + "}", str(v))
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    ziel.write_text(text, encoding="utf-8")
+    return True
+
+
 def load() -> configparser.ConfigParser:
+    if GEFROREN and "ZEIT_CONFIG" not in os.environ:
+        try:
+            vorlage_anlegen()
+        except OSError:
+            pass
     cfg = configparser.ConfigParser()
     cfg.read_dict(DEFAULTS)
     if CONFIG_FILE.exists():

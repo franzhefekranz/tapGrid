@@ -22,7 +22,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
-from zeit import calc, config, i18n
+from zeit import calc, config, i18n, kartennummer
 from zeit.i18n import t
 
 VERSION = "2.0"
@@ -104,6 +104,7 @@ class LokalBackend:
         self.db = db
         self.con = db.connect()
         db.init(self.con)
+        self.cfg = cfg
         self.name = cfg["terminal"]["name"]
 
     def info(self):
@@ -112,6 +113,7 @@ class LokalBackend:
 
     def stempeln(self, uid):
         db = self.db
+        uid = uid_aufbereiten(self.cfg, uid)
         erg = db.stempeln(self.con, uid, self.name, db.get_int(self.con, "sperrzeit_sekunden", 60))
         e = {"status": erg.status, "typ": erg.typ, "ts": erg.ts, "uid": erg.uid, "text": erg.text}
         if erg.user is not None:
@@ -139,6 +141,7 @@ class RemoteBackend:
     """
 
     def __init__(self, cfg):
+        self.cfg = cfg
         c = cfg["client"]
         self.url = c["server_url"].rstrip("/")
         self.token = c["token"].strip()
@@ -182,6 +185,7 @@ class RemoteBackend:
         return s if self.puffer_dauerhaft else s + " · " + t("terminal.puffer_ram")
 
     def stempeln(self, uid):
+        uid = uid_aufbereiten(self.cfg, uid)
         try:
             e = self._anfrage("/api/v1/stempeln", {"uid": uid})
             self._info["online"] = True
@@ -320,6 +324,122 @@ PUFFER_STANDARD = "/var/lib/tgpuffer/puffer.jsonl"
 PUFFER_RAM = "/dev/shm/tapgrid_puffer.jsonl"
 
 
+def uid_aufbereiten(cfg, roh):
+    """Kartennummer vom Leser; bei festem uid_format gleich in Hex umrechnen, bei auto roh weitergeben
+    (der Server probiert dann alle Deutungen, siehe zeit/kartennummer.py)."""
+    fmt = cfg["terminal"].get("uid_format", "auto")
+    roh = str(roh).strip()
+    return roh if fmt == "auto" else kartennummer.umrechnen(roh, fmt)
+
+
+def backend_erzeugen(cfg):
+    if cfg["allgemein"].get("modus", "server") == "client":
+        return RemoteBackend(cfg)
+    return LokalBackend(cfg)
+
+
+# --------------------------------------------------------------------------- Kartenleser
+class Leser(threading.Thread):
+    """Kartenleser abfragen; ruft karte(uid) und status(text) auf (aus diesem Thread!).
+
+    leser = rc522: RC522 an SPI (Raspberry Pi); leser = pcsc: USB-Leser mit PC/SC-Treiber (z. B. ACR122U,
+    Windows/Linux, pyscard). Leser mit Tastatur-Emulation (leser = tastatur) liest das Terminalfenster.
+    """
+
+    def __init__(self, cfg, karte, status):
+        super().__init__(daemon=True)
+        self.cfg, self.karte, self.status_cb = cfg, karte, status
+        self._lauf = True
+
+    def _oeffnen(self):
+        art = self.cfg["terminal"].get("leser", "rc522")
+        if art == "pcsc":
+            return PcscLeser(self.cfg["terminal"].get("pcsc_leser", ""))
+        from zeit.rfid_mfrc522 import RC522
+        hw = self.cfg["hardware"]
+        return RC522(int(hw["spi_bus"]), int(hw["spi_device"]), int(hw["rst_gpio"]))
+
+    def run(self):
+        reader = None
+        letzte_uid, zuletzt = None, 0.0
+        while self._lauf:
+            if reader is None:
+                try:
+                    reader = self._oeffnen()
+                    self.status_cb(t("terminal.leser_bereit", version=reader.bezeichnung()
+                                     if hasattr(reader, "bezeichnung") else f"RC522 v0x{reader.version():02X}"))
+                except Exception as e:
+                    self.status_cb(t("terminal.leser_fehler", fehler=e))
+                    time.sleep(5)
+                    continue
+            try:
+                uid = reader.read_uid()
+            except Exception as e:
+                self.status_cb(t("terminal.lesefehler", fehler=e))
+                reader.close()
+                reader = None
+                continue
+            jetzt = time.monotonic()
+            if uid:
+                if uid != letzte_uid or jetzt - zuletzt > 1.0:
+                    self.karte(uid)
+                letzte_uid, zuletzt = uid, jetzt
+            time.sleep(0.12)
+        if reader:
+            reader.close()
+
+    def stop(self):
+        self._lauf = False
+
+
+class PcscLeser:
+    """USB-Leser über PC/SC (pyscard): UID mit dem Standardbefehl FF CA 00 00 00 abfragen."""
+    UID_BEFEHL = [0xFF, 0xCA, 0x00, 0x00, 0x00]
+
+    def __init__(self, name_teil=""):
+        from smartcard.System import readers
+        alle = readers()
+        passend = [r for r in alle if name_teil.lower() in str(r).lower()]
+        if not passend:
+            raise RuntimeError(t("terminal.pcsc_kein_leser") + (f" ({', '.join(map(str, alle))})" if alle else ""))
+        self.leser = passend[0]
+
+    def bezeichnung(self):
+        return str(self.leser)[:28]
+
+    def read_uid(self):
+        from smartcard.Exceptions import CardConnectionException, NoCardException
+        verbindung = self.leser.createConnection()
+        try:
+            verbindung.connect()
+        except (NoCardException, CardConnectionException):
+            return None
+        try:
+            daten, sw1, sw2 = verbindung.transmit(self.UID_BEFEHL)
+            return "".join(f"{b:02X}" for b in daten) if (sw1, sw2) == (0x90, 0x00) and daten else None
+        finally:
+            try:
+                verbindung.disconnect()
+            except Exception:
+                pass
+
+    def close(self):
+        pass
+
+
+def lcd_erzeugen(cfg):
+    """LCD 1602 nur, wenn in der Konfiguration eingeschaltet (anzeige = lcd1602 oder lcd = ja)."""
+    tc = cfg["terminal"]
+    if tc.get("anzeige") != "lcd1602" and not config.ja(tc.get("lcd", "nein")):
+        return None
+    try:
+        from terminal.lcd1602 import LCD1602
+        return LCD1602(int(tc.get("lcd_bus", "1")), int(tc.get("lcd_adresse", "0x27"), 0))
+    except Exception as e:
+        print("LCD 1602 nicht verfügbar:", e)
+        return None
+
+
 def boot_id():
     try:
         with open("/proc/sys/kernel/random/boot_id") as f:
@@ -329,7 +449,10 @@ def boot_id():
 
 
 def uhr_synchron():
-    """True, wenn der Kernel die Systemzeit als synchronisiert meldet (adjtimex, chrony mit rtcsync)."""
+    """True, wenn der Kernel die Systemzeit als synchronisiert meldet (adjtimex, chrony mit rtcsync).
+    Auf Windows/macOS-PCs gilt die Uhr als gestellt (Zeitdienst des Betriebssystems)."""
+    if not sys.platform.startswith("linux"):
+        return True
     try:
         import ctypes
         puffer = ctypes.create_string_buffer(512)          # struct timex, modes = 0: nur lesen

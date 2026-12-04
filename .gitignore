@@ -13,3 +13,4 @@ __pycache__/
 dist/
 uebersetzung/
 client_esp32/tapgrid_esp32/config.h
+build/

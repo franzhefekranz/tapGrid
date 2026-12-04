@@ -435,6 +435,38 @@ def test_mobil(con):
     assert c.get(f"/export?von={d0}&bis={d0}&format=pdf&user={mia['id']}").status_code == 200
 
 
+def test_kartennummer(con):
+    """USB-Leser: dezimal/rückwärts getippte UIDs finden dieselbe Karte; kern-Funktionen vorhanden."""
+    from zeit import kartennummer as kn
+    assert kn.umrechnen("3569595041") == "A1B2C3D4"                 # dezimal, rückwärts (auto)
+    assert kn.umrechnen("2712847316", "dez") == "A1B2C3D4"
+    assert kn.umrechnen("d4:c3:b2:a1", "hex_umgekehrt") == "A1B2C3D4"
+    assert kn.umrechnen("04a1b2c3") == "04A1B2C3"                   # 8 Ziffern/Buchstaben = Hex
+    assert kn.umrechnen("12345678") == "12345678"                   # 8 Ziffern bleiben Hex (4 Byte)
+    assert kn.kandidaten("A1B2C3D4") == ["A1B2C3D4", "D4C3B2A1"]
+    seven = "04112233445566"
+    assert kn.umrechnen(str(int.from_bytes(bytes.fromhex(seven)[::-1], "big"))) == seven   # 7-Byte-UID (NTAG)
+    pw = generate_password_hash("geheim123")
+    con.execute("INSERT INTO users(vorname,nachname,username,pw_hash,role,rfid_uid,eintritt,pw_aendern) "
+                "VALUES ('Udo','Usb','udo',?,'mitarbeiter','A1B2C3D4','2026-01-01',0)", (pw,))
+    con.commit()
+    for roh in ("3569595041", "2712847316", "a1b2c3d4", "D4C3B2A1"):   # alle Leser-Schreibweisen
+        e = db.stempeln(con, roh, "PC", sperrzeit=0)
+        assert e.status == "ok" and e.user["username"] == "udo" and e.uid == "A1B2C3D4", (roh, e.status, e.uid)
+    e = db.stempeln(con, "1234567890", "PC")
+    assert e.status == "unbekannt" and e.uid == kn.umrechnen("1234567890")
+    # alle in den Terminals benutzten kern.*-Namen existieren (Leser, backend_erzeugen, lcd_erzeugen …)
+    import re as _re
+    from terminal import kern
+    for datei in (Path(__file__).resolve().parent.parent / "terminal").glob("*.py"):
+        for name in _re.findall(r"kern\.([A-Za-z_]+)", datei.read_text(encoding="utf-8")):
+            assert hasattr(kern, name), f"{datei.name}: kern.{name} fehlt"
+    from zeit import config
+    cfg = config.load()
+    cfg["terminal"]["uid_format"] = "dez"
+    assert kern.uid_aufbereiten(cfg, " 2712847316 ") == "A1B2C3D4"
+
+
 if __name__ == "__main__":
     test_migration()
     test_lcd_kodierung()
@@ -446,6 +478,7 @@ if __name__ == "__main__":
     test_selbst_und_validierung(con)
     test_api_und_client(con)
     test_mobil(con)
+    test_kartennummer(con)
     test_puffer_ort()
     test_anzeige_ohne_desktop()
     test_sprachen(con)
