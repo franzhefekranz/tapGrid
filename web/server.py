@@ -89,8 +89,13 @@ def http_app(ca_datei: Path, https_port: int):
     return app
 
 
+def _laufen(srv):
+    """Anfragen bedienen bis zum Ende – cheroot heißt serve(), Werkzeug serve_forever()."""
+    (getattr(srv, "serve_forever", None) or srv.serve)()
+
+
 def _starten(app, port, zertifikat=None, schluessel=None):
-    """cheroot (im Windows-Paket enthalten), sonst der Werkzeug-Server. -> Objekt mit serve_forever()."""
+    """cheroot (im Windows-Paket enthalten), sonst der Werkzeug-Server; mit _laufen() starten."""
     try:
         from cheroot import wsgi
         srv = wsgi.Server(("0.0.0.0", port), app, numthreads=12, server_name="tapGrid")
@@ -115,9 +120,22 @@ def main(argv=None):
     ap.add_argument("--ohne-tls", action="store_true", help="beim Einrichten kein Zertifikat erzeugen (nginx)")
     ap.add_argument("--passwortdatei", default=None, help="wohin das erste Admin-Passwort geschrieben wird")
     ap.add_argument("--browser", action="store_true", help="nach dem Start die Weboberfläche öffnen")
+    ap.add_argument("--passwort-zuruecksetzen", metavar="BENUTZER",
+                    help="neues Zufallspasswort für BENUTZER setzen (muss bei der Anmeldung geändert werden)")
     ap.add_argument("--version", action="version", version=VERSION)
     a = ap.parse_args(argv)
     cfg = config.load()
+    if a.passwort_zuruecksetzen:
+        con = db.connect()
+        pw = "-".join(secrets.token_hex(2) for _ in range(3))
+        n = con.execute("UPDATE users SET pw_hash=?, pw_aendern=1 WHERE username=?",
+                        (generate_password_hash(pw), a.passwort_zuruecksetzen.lower())).rowcount
+        con.commit()
+        if not n:
+            print(f"Benutzer {a.passwort_zuruecksetzen} nicht gefunden")
+            return 1
+        print(f"Neues Passwort für {a.passwort_zuruecksetzen}: {pw}  (bei der Anmeldung ändern)")
+        return 0
     info = einrichten(cfg, a.passwortdatei, mit_tls=not a.ohne_tls)
     if info["passwort"]:
         print(f"Erster Administrator: admin / {info['passwort']}  (steht auch in {info['passwortdatei']})")
@@ -134,7 +152,7 @@ def main(argv=None):
     if http_port:
         try:
             weiter = _starten(http_app(tls / "ca.crt", https_port), http_port)
-            threading.Thread(target=weiter.serve_forever, daemon=True).start()
+            threading.Thread(target=_laufen, args=(weiter,), daemon=True).start()
         except OSError as e:
             print(f"Port {http_port} belegt ({e}) – ca.crt nur über https erreichbar")
     if config.ja(cfg["spiegel"].get("aktiv", "nein")):
@@ -148,7 +166,7 @@ def main(argv=None):
     if a.browser:
         threading.Timer(1.5, lambda: webbrowser.open(adressen[0])).start()
     try:
-        srv.serve_forever()
+        _laufen(srv)
     except KeyboardInterrupt:
         pass
     finally:

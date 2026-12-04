@@ -260,6 +260,8 @@ New cards are registered without typing in the number:
 
 Alternatively, when creating or editing an employee, click one of the recently read cards at the bottom; the UID is copied into the field. **Discard** removes cards read by mistake from the list. Lost card: clear the UID field of the employee and save, then assign a new card.
 
+**USB reader at the desk:** with a 13.56 MHz USB reader that types like a keyboard, click into the UID field and place the card on the reader. A decimal number (e.g. `3569595041`) is converted correctly as well; the card then works at all terminals (setup guide 15.5).
+
 ### 4.5 Viewing other employees' times
 
 In **My times**, HR sees a list of all employees at the top right. Each row has **edit** on the right for correcting the day. There is also the button **Export all employees** (one PDF with one page per employee, one Excel file with one sheet per employee, or a combined CSV) and a row for entering absences.

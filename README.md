@@ -11,6 +11,8 @@ Arbeitszeiterfassung mit Raspberry Pi und RFID: Stempelterminal (Karte vorhalten
 **Aufbau:** Ein **Server-Pi** (Raspberry Pi 4 mit SSD über die GeeekPi-M.2-Platine, DS3231-RTC) hält die Datenbank, stellt die Weboberfläche per HTTPS (nginx) und eine API für die Terminals bereit und kann selbst ein Terminal sein. Beliebig viele **Client-Terminals** (Touch-Display oder LCD 1602) buchen per HTTPS beim Server. Ihre SD-Karte ist schreibgeschützt (Overlay-Dateisystem); fallen Netz oder Server aus, puffern sie Buchungen auf einem kleinen beschreibbaren Bereich `TGPUFFER` (Partition oder USB-Stick, übersteht auch einen Stromausfall) und reichen sie nach.
 
 
+**Installation:** fertige Pakete unter [Releases](https://github.com/franzhefekranz/tapGrid/releases) – Windows-Installer und portable Version, deb für Linux-PCs und Raspberry Pi (`sudo apt install ./tapgrid_*.deb`). Am PC stempelt das Terminal mit USB-Lesern (13,56 MHz, Tastatur-Emulation oder PC/SC wie ACR122U); dieselben Karten gelten an allen Terminals. Siehe Einrichtungsanleitung, Kapitel 15.
+
 **Mobil stempeln:** Außendienst, Homeoffice und Auslandsmontage stempeln mit dem Handy (Web-App, Android und iPhone, Knopf oder NFC-Tag). Die Buchungen werden signiert und verkettet auf dem Handy gespeichert und übertragen, sobald es wieder im Firmen-WLAN ist – der Server bleibt von außen unerreichbar. Unauffälliges gilt sofort und steht bei HR zur Stichprobe, Auffälliges (verstellte Uhr, Lücken …) zusätzlich in der Validierung. Gebucht wird in Ortszeit, gerechnet in UTC.
 
 ![Aufbau](docs/aufbau.png)
@@ -27,6 +29,7 @@ tapgrid/
 ├── terminal/kern.py          Backends: lokal (Server) / remote (Client, HTTPS, Offline-Puffer)
 ├── terminal/lcd1602.py       LCD 1602 über I²C (PCF8574)
 ├── web/app.py                Weboberfläche (Flask) + templates/ + static/
+├── web/server.py             Server mit eingebautem HTTPS (Windows, portabel)
 ├── web/export.py             Export CSV / Excel / PDF-Nachweis
 ├── web/static/mobil.js       Handy-Web-App (offline, signiert, NFC)
 ├── zeit/mobil.py             Mobil stempeln: Koppeln, Prüfen, Übernehmen
@@ -34,12 +37,15 @@ tapgrid/
 ├── zeit/calc.py              Pausen, Feiertage, Soll/Ist, Saldo, Urlaub
 ├── zeit/rfid_mfrc522.py      RC522-Treiber (nur spidev, Pi 4 + Pi 5)
 ├── zeit/hardware.py          Summer + LEDs (gpiozero)
+├── zeit/kartennummer.py      UID-Schreibweisen von USB-Lesern (dezimal, umgedreht)
+├── zeit/zertifikat.py        CA und Server-Zertifikat ohne openssl
 ├── zeit/spiegel.py           Echtzeit-Spiegelung in PostgreSQL / MariaDB / SQLite-Datei
 ├── tools/init_db.py          Datenbank + ersten Admin anlegen
 ├── tools/zertifikat.sh       eigene CA + Server-Zertifikat für HTTPS
 ├── tests/test_alles.py       Tests ohne Hardware
 ├── tests/test_spiegel.py     Test der Spiegelung (SQLite; PostgreSQL mit PG_TEST=…)
 ├── systemd/                  Dienste, nginx-HTTPS, chrony (Server/Client)
+├── pakete/                   deb-Pakete, Windows-Installer (PyInstaller + Inno Setup)
 ├── docs/                     Logo, Bilder für diese README
 ├── gehaeuse/                 Lasercut-Gehäuse (SVG + Generator)
 └── schaltplan/               Fritzing (.fzz) + Übersichtsschaltplan

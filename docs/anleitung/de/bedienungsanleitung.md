@@ -257,6 +257,8 @@ Neue Karten werden ohne Eintippen der Nummer eingelernt:
 
 Alternativ beim Anlegen oder Bearbeiten eines Mitarbeiters unten auf eine der zuletzt gelesenen Karten klicken; die UID wird ins Feld übernommen. **Verwerfen** entfernt versehentlich gelesene Fremdkarten aus der Liste. Verlorene Karte: beim Mitarbeiter das UID-Feld leeren und speichern, dann neue Karte zuordnen.
 
+**USB-Leser am Schreibtisch:** Mit einem 13,56-MHz-USB-Leser, der wie eine Tastatur tippt, ins UID-Feld klicken und die Karte auflegen. Auch eine dezimale Nummer (z. B. `3569595041`) wird richtig umgerechnet; die Karte funktioniert danach an allen Terminals (Einrichtungsanleitung 15.5).
+
 ### 4.5 Zeiten anderer Mitarbeiter ansehen
 
 In **Meine Zeiten** erscheint für HR rechts oben eine Auswahl aller Mitarbeiter. In jeder Zeile steht rechts **bearbeiten** für die Tageskorrektur. Zusätzlich gibt es den Knopf **Alle Mitarbeiter exportieren** (ein PDF mit einer Seite je Mitarbeiter, eine Excel-Datei mit einem Blatt je Mitarbeiter oder eine gemeinsame CSV) und eine Zeile zum Eintragen von Abwesenheiten.

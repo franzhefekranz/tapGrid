@@ -39,11 +39,13 @@ jobs:
           & "$t\tapgrid-server.exe" --einrichten
           if ($LASTEXITCODE -ne 0) { throw "einrichten fehlgeschlagen" }
           if (-not (Test-Path "$t\ERSTES_PASSWORT.txt")) { throw "kein Erstpasswort" }
-          $p = Start-Process "$t\tapgrid-server.exe" -PassThru -WindowStyle Hidden
+          $p = Start-Process "$t\tapgrid-server.exe" -PassThru -WindowStyle Hidden `
+               -RedirectStandardOutput server.log -RedirectStandardError server_fehler.log
           Start-Sleep 10
-          $code = curl.exe -s -o NUL -w "%{http_code}" --cacert "$t\tls\ca.crt" https://localhost:18443/login
+          $code = curl.exe -s --max-time 20 -o NUL -w "%{http_code}" --cacert "$t\tls\ca.crt" https://localhost:18443/login
+          Get-Content server.log, server_fehler.log -ErrorAction SilentlyContinue
           if ($code -ne "200") { throw "https /login: $code" }
-          $ca = curl.exe -s http://localhost:18080/ca.crt
+          $ca = curl.exe -s --max-time 20 http://127.0.0.1:18080/ca.crt
           if (-not ($ca -match "BEGIN CERTIFICATE")) { throw "ca.crt fehlt" }
           Stop-Process $p
           $env:QT_QPA_PLATFORM = "offscreen"
