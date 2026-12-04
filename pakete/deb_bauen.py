@@ -116,6 +116,11 @@ def unit(quelle: Path, ziel: Path):
     s = s.replace("User=pi", "User=tapgrid").replace("WorkingDirectory=/home/pi/tapgrid",
                                                      f"WorkingDirectory={PROG}\nEnvironment=ZEIT_CONFIG={KONF}")
     s = s.replace("chown pi:pi", "chown tapgrid:tapgrid")
+    if quelle.stem.startswith("tapgrid-terminal"):
+        # lgpio (gpiozero) legt Hilfsdateien im Arbeitsordner an – /usr/lib/tapgrid ist schreibgeschützt
+        s = s.replace(f"Environment=ZEIT_CONFIG={KONF}",
+                      f"Environment=ZEIT_CONFIG={KONF}\nRuntimeDirectory={quelle.stem}\n"
+                      f"Environment=LG_WD=/run/{quelle.stem}")
     ziel.parent.mkdir(parents=True, exist_ok=True)
     ziel.write_text(s.strip() + "\n", encoding="utf-8")
 
