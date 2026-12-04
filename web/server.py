@@ -59,6 +59,28 @@ def einrichten(cfg, passwortdatei=None, mit_tls=True):
     return {"passwort": pw, "passwortdatei": datei, "tls": tls}
 
 
+def sichern(cfg, ordner="", behalten=30) -> Path:
+    """Konsistente Kopie der laufenden Datenbank (SQLite-Backup), ältere als `behalten` Tage löschen."""
+    import sqlite3
+    import time
+    from datetime import datetime
+    quelle = Path(cfg["allgemein"]["datenbank"])
+    ziel_ordner = Path(ordner) if ordner else quelle.parent / "sicherung"
+    ziel_ordner.mkdir(parents=True, exist_ok=True)
+    ziel = ziel_ordner / f"tapgrid_{datetime.now():%Y-%m-%d_%H%M}.db"
+    von = sqlite3.connect(f"file:{quelle}?mode=ro", uri=True)
+    nach = sqlite3.connect(ziel)
+    with nach:
+        von.backup(nach)
+    von.close()
+    nach.close()
+    grenze = time.time() - behalten * 86400
+    for alt in ziel_ordner.glob("tapgrid_*.db"):
+        if alt.stat().st_mtime < grenze:
+            alt.unlink()
+    return ziel
+
+
 class OhneWeiterleitungsKoepfe:
     """Direkt erreichbarer Server: X-Forwarded-* von außen nicht glauben (die setzt sonst nginx)."""
 
@@ -120,11 +142,24 @@ def main(argv=None):
     ap.add_argument("--ohne-tls", action="store_true", help="beim Einrichten kein Zertifikat erzeugen (nginx)")
     ap.add_argument("--passwortdatei", default=None, help="wohin das erste Admin-Passwort geschrieben wird")
     ap.add_argument("--browser", action="store_true", help="nach dem Start die Weboberfläche öffnen")
+    ap.add_argument("--konfiguration", action="store_true",
+                    help="nur die kommentierte config.ini anlegen (falls noch keine da ist) und den Pfad zeigen")
+    ap.add_argument("--sicherung", nargs="?", const="", metavar="ORDNER",
+                    help="Datenbank sichern (Standard: Ordner sicherung neben der Datenbank) und Schluss")
+    ap.add_argument("--behalten", type=int, default=30, help="Sicherungen so viele Tage aufheben (Standard 30)")
     ap.add_argument("--passwort-zuruecksetzen", metavar="BENUTZER",
                     help="neues Zufallspasswort für BENUTZER setzen (muss bei der Anmeldung geändert werden)")
     ap.add_argument("--version", action="version", version=VERSION)
     a = ap.parse_args(argv)
+    if a.konfiguration:
+        neu = config.vorlage_anlegen()
+        print(("angelegt: " if neu else "vorhanden: ") + str(config.CONFIG_FILE))
+        return 0
     cfg = config.load()
+    if a.sicherung is not None:
+        datei = sichern(cfg, a.sicherung, a.behalten)
+        print("Sicherung:", datei)
+        return 0
     if a.passwort_zuruecksetzen:
         con = db.connect()
         pw = "-".join(secrets.token_hex(2) for _ in range(3))

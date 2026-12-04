@@ -539,7 +539,7 @@ site.bild_web;website;;Website: Bildunterschrift;Monatsansicht in der Weboberfl�
 site.bild_meldungen;website;;Website: Bildunterschrift;Meldungen am Terminal;Messages on the terminal
 site.bild_lcd;website;;Website: Bildunterschrift;Variante mit LCD 1602;Variant with LCD 1602
 site.aufbau;website;;Website: Abschnitt;Aufbau;Architecture
-site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Linux-VM. Die Terminals sind Raspberry Pis mit RC522-Leser und buchen verschlüsselt beim Server.;A server holds the database and the web interface – as a Raspberry Pi with SSD or as a Linux VM. The terminals are Raspberry Pis with an RC522 reader and record entries on the server encrypted.
+site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Windows- bzw. Linux-PC. Terminals sind Raspberry Pis mit RC522-Leser, ESP32, PCs mit USB-Leser oder Handys; alle buchen verschlüsselt beim Server.;A server holds the database and the web interface – as a Raspberry Pi with SSD or as a Windows or Linux PC. Terminals are Raspberry Pis with an RC522 reader, ESP32 boards, PCs with a USB reader or phones; all record entries encrypted on the server.
 site.hardware;website;;Website: Abschnitt;Hardware zum Nachbauen;Hardware to build yourself
 site.hardware_x;website;;Website;"Raspberry Pi, Waveshare 4,3""-DSI-Display oder LCD 1602, RC522, zwei LEDs und ein Summer. Gehäuse aus 2 mm Sperrholz zum Lasern, Schaltplan als Fritzing-Datei – alles im Repository.";"Raspberry Pi, Waveshare 4.3"" DSI display or LCD 1602, RC522, two LEDs and a buzzer. Enclosure from 2 mm plywood for laser cutting, circuit diagram as Fritzing file – all in the repository."
 site.bild_gehaeuse;website;;Website: Bildunterschrift;Gehäuse zum Lasern (Fingerzinken, Presspassung);Laser-cut enclosure (finger joints, press fit)
@@ -589,10 +589,10 @@ aufbau.client_touch;bild;;Beschriftung Schaltplan/Aufbau-Bild;"4,3""-Touch + RC5
 aufbau.client_touch_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;SD schreibgeschützt;SD write-protected
 aufbau.client_lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 + RC522;LCD 1602 + RC522
 aufbau.client_lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pi OS Lite, SD schreibgeschützt;Pi OS Lite, SD write-protected
-aufbau.pcs;bild;;Beschriftung Schaltplan/Aufbau-Bild;Büro-PCs;Office PCs
-aufbau.browser;bild;;Beschriftung Schaltplan/Aufbau-Bild;Browser (HTTPS);Browser (HTTPS)
+aufbau.pcs;bild;;Beschriftung Schaltplan/Aufbau-Bild;PCs und Handys;PCs and phones
+aufbau.browser;bild;;Beschriftung Schaltplan/Aufbau-Bild;Browser, USB-Leser, mobil;Browser, USB reader, mobile
 aufbau.server;bild;;Beschriftung Schaltplan/Aufbau-Bild;Server;Server
-aufbau.server_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 + SSD + DS3231 – oder Linux-VM;Raspberry Pi 4 + SSD + DS3231 – or Linux VM
+aufbau.server_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pi 4 + SSD + DS3231 oder Windows-/Linux-PC;Pi 4 + SSD + DS3231 or Windows/Linux PC
 aufbau.web;bild;;Beschriftung Schaltplan/Aufbau-Bild;Weboberfläche + API (Flask);Web interface + API (Flask)
 aufbau.db;bild;;Beschriftung Schaltplan/Aufbau-Bild;SQLite-Datenbank (auf SSD);SQLite database (on SSD)
 aufbau.zeit;bild;;Beschriftung Schaltplan/Aufbau-Bild;chrony · Zeit;chrony · time

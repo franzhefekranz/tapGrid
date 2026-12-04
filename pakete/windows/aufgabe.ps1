@@ -12,3 +12,11 @@ $wer = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -Ru
 Register-ScheduledTask -TaskName "tapGrid Server" -Action $aktion -Trigger $ausloeser -Settings $einst `
     -Principal $wer -Description "tapGrid Zeiterfassung: Datenbank und Weboberflaeche (HTTPS)" -Force | Out-Null
 Start-ScheduledTask -TaskName "tapGrid Server"
+
+# Tägliche Datensicherung um 02:15 nach ...\ProgramData\tapGrid\daten\sicherung (30 Tage)
+$sich = New-ScheduledTaskAction -Execute $Exe -Argument "--sicherung" -WorkingDirectory (Split-Path $Exe)
+$nachts = New-ScheduledTaskTrigger -Daily -At "02:15"
+$einst2 = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName "tapGrid Sicherung" -Action $sich -Trigger $nachts -Settings $einst2 `
+    -Principal $wer -Description "tapGrid: taegliche Sicherung der Datenbank" -Force | Out-Null

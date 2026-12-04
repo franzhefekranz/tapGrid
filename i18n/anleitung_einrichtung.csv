@@ -6,9 +6,10 @@ ad85816d4d8;absatz;Ein **Server** hält die einzige Datenbank, stellt die Webobe
 a4e5420bbd7;bild;Bild 0: Aufbau von tapGrid;Figure 0: Structure of tapGrid
 aec59a983ed;tabelle;| Gerät | Hardware | Betriebssystem | Abschnitte |;| Device | Hardware | Operating system | Sections |
 ae8e0c6618d;tabelle;"| Server (Pi) | Raspberry Pi 4, M.2-SSD auf GeeekPi-Adapterplatine, DS3231-RTC; optional Touch-Display oder LCD 1602 + RC522 als eigenes Terminal | Raspberry Pi OS Lite (64-bit), von SSD | 1–5, 7, 8; Remotedesktop 4.8 |";"| Server (Pi) | Raspberry Pi 4, M.2 SSD on GeeekPi adapter board, DS3231 RTC; optionally touch display or LCD 1602 + RC522 as its own terminal | Raspberry Pi OS Lite (64-bit), from SSD | 1–5, 7, 8; remote desktop 4.8 |"
-a0d7f17e71f;tabelle;| Server (VM) | Linux-VM in VirtualBox, kein Terminal | Debian 12 oder 13 | 10 |;| Server (VM) | Linux VM in VirtualBox, no terminal | Debian 12 or 13 | 10 |
+a9a0ee0e275;tabelle;"| Server (PC) | Windows- oder Linux-PC, der dauernd läuft; optional USB-Leser als eigenes Terminal | Windows 10/11, Debian, Ubuntu | 10.1–10.3, 15 |";"| Server (PC) | Windows or Linux PC that runs permanently; optionally a USB reader as its own terminal | Windows 10/11, Debian, Ubuntu | 10.1–10.3, 15 |"
 a98fa8a00bc;tabelle;"| Client mit Touch | Raspberry Pi 4 (oder 3/5), 4,3""-DSI-Display, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |";"| Client with touch | Raspberry Pi 4 (or 3/5), 4.3"" DSI display, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.2, 7.6, 7.7 |"
 ab889d1edfb;tabelle;| Client mit LCD | Raspberry Pi Zero 2 W, 3, 4 oder 5, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |;| Client with LCD | Raspberry Pi Zero 2 W, 3, 4 or 5, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Raspberry Pi OS Lite (64-bit) | 1–4, 5.6, 6, 7.4, 7.6, 7.7 |
+abeb3690b64;tabelle;| Client am PC | Windows- oder Linux-PC mit USB-Leser (13,56 MHz) | Windows 10/11, Debian, Ubuntu | 10.4, 10.5, 15.5 |;| Client on a PC | Windows or Linux PC with USB reader (13.56 MHz) | Windows 10/11, Debian, Ubuntu | 10.4, 10.5, 15.5 |
 a5fc830bbf5;tabelle;| Client mit ESP32 (WLAN) | ESP32 DevKit, LCD 1602 mit I²C-Adapter, RC522, LEDs, Summer | Arduino-Firmware aus `client_esp32/` | 5.5, 12 |;| Client with ESP32 (WiFi) | ESP32 DevKit, LCD 1602 with I²C adapter, RC522, LEDs, buzzer | Arduino firmware from `client_esp32/` | 5.5, 12 |
 aae8b8c62dc;absatz;Reihenfolge: zuerst den Server vollständig einrichten (inklusive HTTPS), dann je Client das Terminal in der Weboberfläche anlegen und den Client einrichten.;Order: first set up the server completely (including HTTPS), then create each terminal in the web interface and set up the client.
 a44c9507934;ueberschrift;1. Überblick;1. Overview
@@ -212,9 +213,9 @@ a7f65855df2;absatz;Bleibt das Fenster nach der Anmeldung schwarz oder schließt 
 ae2c20e401a;ueberschrift;5. Software installieren;5. Installing the software
 a6cb035d11b;ueberschrift;5.1 Pakete;5.1 Packages
 a2c293a64de;absatz;"Alle benötigten Bibliotheken kommen aus den Raspberry-Pi-OS-Paketquellen, `pip` ist nicht nötig. Raspberry Pi OS Lite bringt einige Werkzeuge nicht mit, die diese Anleitung benutzt (git, unzip, i2cdetect, hwclock); die erste Zeile holt sie nach.";"All required libraries come from the Raspberry Pi OS package sources; `pip` is not needed. Raspberry Pi OS Lite lacks some tools used in this guide (git, unzip, i2cdetect, hwclock); the first line installs them."
-a0c68919e75;code;"# Alle Pis mit Raspberry Pi OS Lite (Server und Clients)
+a422d8abc56;code;"# Alle Pis mit Raspberry Pi OS Lite (Server und Clients)
 sudo apt install -y git unzip i2c-tools util-linux-extra chrony
-# Server (Pi oder VM)
+# Server (Pi oder Linux-PC)
 sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress nginx sqlite3
 # Terminal mit Touch-Display (Server oder Client): Qt zeichnet ohne Desktop direkt aufs Display
 sudo apt install -y python3-pyqt6 libgbm1 libdrm2 libegl1 \
@@ -222,16 +223,16 @@ sudo apt install -y python3-pyqt6 libgbm1 libdrm2 libegl1 \
 # Terminal mit LCD 1602 (Server oder Client)
 sudo apt install -y python3-spidev python3-gpiozero python3-lgpio python3-smbus";"# All Pis with Raspberry Pi OS Lite (server and clients)
 sudo apt install -y git unzip i2c-tools util-linux-extra chrony
-# Server (Pi or VM)
+# Server (Pi or Linux PC)
 sudo apt install -y python3-flask python3-openpyxl python3-reportlab python3-waitress nginx sqlite3
-# Terminal with touch display (server or client): Qt draws directly to the display without a desktop
+# Terminal with touch display (server or client): Qt draws directly on the display without a desktop
 sudo apt install -y python3-pyqt6 libgbm1 libdrm2 libegl1 \
                     python3-spidev python3-gpiozero python3-lgpio python3-smbus
 # Terminal with LCD 1602 (server or client)
 sudo apt install -y python3-spidev python3-gpiozero python3-lgpio python3-smbus"
-adfe1975485;absatz;"In der VM (Debian/Ubuntu) nur die Server-Zeile und `git unzip chrony`; die anderen Pakete sind für die Hardware am Pi.";"In the VM (Debian/Ubuntu) only the server line and `git unzip chrony`; the other packages are for the hardware on the Pi."
+a469a7d8a25;absatz;"Auf einem Linux-PC als Server nur die Server-Zeile und `git unzip chrony`; die anderen Pakete sind für die Hardware am Pi. Einfacher geht es dort mit dem deb-Paket (10.3).";"On a Linux PC as server only the server line and `git unzip chrony`; the other packages are for the hardware on the Pi. It is easier there with the deb package (10.3)."
 af6461ad223;ueberschrift;5.2 Projekt auf den Pi kopieren;5.2 Copying the project to the Pi
-a0f3a12e682;absatz;Das Projekt liegt öffentlich auf GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). Auf dem Pi (bzw. in der VM):;The project is publicly available on GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). On the Pi (or in the VM):
+a5a06c93562;absatz;Das Projekt liegt öffentlich auf GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). Auf dem Pi (bzw. dem Linux-PC):;The project is public on GitHub: [github.com/franzhefekranz/tapGrid](https://github.com/franzhefekranz/tapGrid). On the Pi (or the Linux PC):
 aad1cad140c;code;"sudo apt install -y git
 cd ~
 git clone https://github.com/franzhefekranz/tapGrid.git tapgrid      # ergibt /home/pi/tapgrid";"sudo apt install -y git
@@ -533,15 +534,94 @@ vcgencmd measure_temp                     # temperature (below 70 °C in the enc
 vcgencmd get_throttled                    # 0x0 = power supply OK
 journalctl -u tapgrid-terminal -f              # or tapgrid-terminal-lcd"
 a01c5664031;absatz;Quellen für die Display-Einrichtung: [Waveshare-Wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare-Wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).;Sources for the display setup: [Waveshare wiki 4.3inch DSI LCD](https://waveshare.com/wiki/4.3inch_DSI_LCD), [Waveshare wiki 43H-800480](https://waveshare.com/wiki/43H-800480-IPS).
-a20210f7aa8;ueberschrift;10. Server in einer Linux-VM (VirtualBox);10. Server in a Linux VM (VirtualBox)
-aa4e93b0ecd;absatz;"Der Server-Teil braucht keine Pi-Hardware und läuft genauso in einer Linux-VM, z. B. auf einem vorhandenen Windows- oder Linux-Rechner mit VirtualBox. Die Terminals bleiben Raspberry Pis. In der VM entfallen DS3231, Display und Kartenleser; sie kann kein eigenes Terminal sein.";"The server part needs no Pi hardware and runs just the same in a Linux VM, e.g. on an existing Windows or Linux computer with VirtualBox. The terminals remain Raspberry Pis. In the VM, the DS3231, display and card reader are omitted; it cannot be a terminal itself."
-a44d9e16fc0;liste;**VM anlegen**: Debian 12 oder 13 (64-bit) als ISO von debian.org, 1 CPU, 1–2 GB RAM, 16 GB Festplatte. Bei der Installation nur „SSH-Server“ und „Standard-Systemwerkzeuge“ auswählen, Benutzer `pi` anlegen (sonst die Pfade in den Dienstdateien anpassen).;**Create the VM**: Debian 12 or 13 (64-bit) as ISO from debian.org, 1 CPU, 1–2 GB RAM, 16 GB disk. During installation select only “SSH server” and “standard system utilities”, create the user `pi` (otherwise adapt the paths in the service files).
-a791df094de;liste;**Netzwerk**: in VirtualBox unter **Ändern → Netzwerk → Angeschlossen an: Netzwerkbrücke** wählen. Mit der Standardeinstellung „NAT“ erreichen die Terminals die VM nicht. Im Router eine feste Adresse für die VM vergeben.;**Network**: in VirtualBox choose **Settings → Network → Attached to: Bridged Adapter**. With the default setting “NAT” the terminals cannot reach the VM. Assign a fixed address for the VM in the router.
-a7400fc4ce0;liste;**Uhrzeit**: In VirtualBox die Gasterweiterungen installieren oder nur chrony verwenden. Die VM holt die Zeit aus dem Internet und gibt sie per chrony an die Terminals weiter (`chrony-server.conf` wie in 4.6, ohne den DS3231-Teil). Ohne Internet läuft die Uhr der VM mit der Uhr des Wirtsrechners weiter.;**Time**: install the VirtualBox Guest Additions or use chrony only. The VM gets the time from the internet and passes it on to the terminals via chrony (`chrony-server.conf` as in 4.6, without the DS3231 part). Without internet the VM's clock continues with the clock of the host.
-ac3858307ac;liste;"**Software**: Abschnitte 5.1 `(Pakete „Server“)`, 5.2–5.5, 5.7 und 7.1, 7.5 wie beim Pi. Hostname in der VM mit `sudo hostnamectl set-hostname tapgrid` setzen; damit `tapgrid.local` im Netz funktioniert, `sudo apt install avahi-daemon`.";"**Software**: sections 5.1 `(packages “Server”)`, 5.2–5.5, 5.7 and 7.1, 7.5 as on the Pi. Set the hostname in the VM with `sudo hostnamectl set-hostname tapgrid`; for `tapgrid.local` to work in the network, `sudo apt install avahi-daemon`."
-a17205969df;liste;**Firewall** (falls aktiv, z. B. `ufw`): Ports 80, 443 (HTTPS) und 123/UDP (Zeit für die Terminals) freigeben.;**Firewall** (if active, e.g. `ufw`): open ports 80, 443 (HTTPS) and 123/UDP (time for the terminals).
-ac7244cff04;liste;"**Sicherung**: zusätzlich zu 8.1 die VM regelmäßig exportieren oder Snapshots anlegen (VirtualBox: **Maschine → Sicherungspunkt erstellen**). Die VM muss dauerhaft laufen, solange gestempelt wird; im Wirtsrechner Energiesparmodus und automatische Neustarts für Updates entsprechend einstellen.";"**Backup**: in addition to 8.1, export the VM regularly or create snapshots (VirtualBox: **Machine → Take Snapshot**). The VM must run permanently while people clock; set the host's power saving mode and automatic restarts for updates accordingly."
-a816c94443c;absatz;Vorteil der VM: Datensicherung und Hardware-Ausfall sind über die vorhandene IT abgedeckt. Nachteil: Fällt der Wirtsrechner aus, puffern die Terminals, bis er wieder läuft (mit 7.6 auch über einen Stromausfall der Terminals hinweg).;Advantage of the VM: backup and hardware failure are covered by the existing IT. Disadvantage: if the host computer fails, the terminals buffer until it is running again (with 7.6 even across a power failure of the terminals).
+a87873872b8;ueberschrift;10. PC als Server oder Terminal (Windows und Linux);10. PC as server or terminal (Windows and Linux)
+a06289a520d;absatz;Server und Terminals müssen keine Raspberry Pis sein. Jeder Windows- oder Linux-PC kann Server sein, als Stempelstation mit USB-Leser dienen oder beides. Alle Arten lassen sich mischen: Ein Windows-Server bedient Pi-Terminals, ESP32-Terminals, Handys und PC-Terminals genauso wie ein Pi-Server, denn alle buchen über dieselbe HTTPS-Schnittstelle.;Server and terminals do not have to be Raspberry Pis. Any Windows or Linux PC can be the server, serve as a clocking station with a USB reader, or both. All kinds can be mixed: a Windows server serves Pi terminals, ESP32 terminals, phones and PC terminals just like a Pi server, because they all book via the same HTTPS interface.
+a167cdbdb07;tabelle;| Aufgabe | Windows 10/11 | Linux-PC (Debian, Ubuntu, Mint) |;| Task | Windows 10/11 | Linux PC (Debian, Ubuntu, Mint) |
+a8ac5cc6dce;tabelle;| Server | Installer mit Aufgabe „Server“ (10.2) | deb-Paket (10.3) |;| Server | installer with the “Server” task (10.2) | deb package (10.3) |
+aee7e09c6d0;tabelle;| Server, der selbst stempelt | dazu das Terminal-Programm (10.2, Schritt 8) | `sudo tapgrid-rolle pc-terminal` (10.3) |;| Server that also clocks | plus the terminal program (10.2, step 8) | `sudo tapgrid-rolle pc-terminal` (10.3) |
+a0270daf855;tabelle;| nur Terminal, bucht beim Server | Installer ohne „Server“ (10.4) | deb-Paket + `sudo tapgrid-rolle client` (10.5) |;| Terminal only, books on the server | installer without “Server” (10.4) | deb package + `sudo tapgrid-rolle client` (10.5) |
+a3a22b10027;absatz;Pakete herunterladen: Kapitel 15. Leser für PCs: 15.5.;Downloading the packages: chapter 15. Readers for PCs: 15.5.
+acd1e6f6249;ueberschrift;10.1 Was ein Server-PC braucht;10.1 What a server PC needs
+a679f593146;liste;**Läuft immer**, solange gestempelt wird: kein Energiesparmodus, kein Ruhezustand. Fällt der Server aus, puffern die Terminals und reichen nach, die Weboberfläche ist aber weg.;**Always on** while people clock in: no sleep, no hibernation. If the server fails, the terminals buffer and send the entries later, but the web interface is gone.
+a68290aa50f;liste;**Feste IP-Adresse** im Firmennetz (im Router dem PC immer dieselbe Adresse geben). Terminals und Handys sprechen den Server über diese Adresse an, und sie steht im Zertifikat.;**Fixed IP address** in the company network (have the router always give the PC the same address). Terminals and phones address the server via this address, and it is in the certificate.
+af7a50f5a65;liste;**Firewall** offen für TCP 443 (HTTPS) und 80 (Stammzertifikat, Weiterleitung), für Pi-Terminals zusätzlich UDP 123 (Uhrzeit).;**Firewall** open for TCP 443 (HTTPS) and 80 (root certificate, redirect), for Pi terminals also UDP 123 (time).
+a1759f62f02;liste;**Datensicherung:** Die Pakete sichern die Datenbank jede Nacht um 02:15 und heben 30 Tage auf. Diese Sicherungen liegen auf demselben PC – den Sicherungsordner zusätzlich in die vorhandene Datensicherung (NAS, Server-Backup) aufnehmen.;**Backup:** the packages back up the database every night at 02:15 and keep 30 days. These backups are on the same PC – also include the backup folder in the existing backup (NAS, server backup).
+ae58fee35d8;liste;"**Uhrzeit:** Der Server stempelt mit seiner Uhrzeit. Windows und Linux stellen sie selbst über das Internet bzw. die Domäne. Pi-Terminals holen ihre Uhrzeit vom Server (4.7); dafür muss der PC Zeitserver sein (10.2 Schritt 6, 10.3 Schritt 4).";"**Time:** the server clocks with its own time. Windows and Linux set it themselves via the internet or the domain. Pi terminals get their time from the server (4.7); for that the PC has to be a time server (10.2 step 6, 10.3 step 4)."
+af047cd1bd0;absatz;Ein vorhandener Firmenserver eignet sich gut, wenn er ohnehin dauernd läuft und gesichert wird. Eine virtuelle Maschine ist nicht nötig: tapGrid läuft direkt unter Windows oder Linux.;An existing company server is well suited if it runs permanently and is backed up anyway. A virtual machine is not needed: tapGrid runs directly on Windows or Linux.
+adfed51b442;ueberschrift;10.2 Windows-PC als Server;10.2 Windows PC as server
+a7c72729998;liste;Dem PC im Router eine feste Adresse geben, z. B. `192.168.178.20`.;Give the PC a fixed address in the router, e.g. `192.168.178.20`.
+adfde445c7f;liste;`tapGrid-Setup-<Version>.exe` als Administrator ausführen und die Aufgaben **Server auf diesem PC**, **Stammzertifikat vertrauen** und **Firewall öffnen** angehakt lassen (Einzelheiten 15.3).;Run `tapGrid-Setup-<version>.exe` as administrator and leave the tasks **Server on this PC**, **Trust root certificate** and **Open firewall** ticked (details 15.3).
+a7b3a48f923;liste;"Am Ende zeigt der Editor das erste Passwort; der Browser öffnet `https://localhost/`. Mit `admin` und diesem Passwort anmelden, neues Passwort vergeben, Datei `C:\ProgramData\tapGrid\ERSTES_PASSWORT.txt` löschen.";"At the end the editor shows the first password; the browser opens `https://localhost/`. Log in with `admin` and this password, set a new password, delete the file `C:\ProgramData\tapGrid\ERSTES_PASSWORT.txt`."
+af543962d9f;liste;In der Weboberfläche Firma, Bundesland und Mitarbeiter anlegen (Bedienungsanleitung, Kapitel 4 und 5).;In the web interface enter the company, state and employees (user manual, chapters 4 and 5).
+ad13e845720;liste;**Energieoptionen:** Einstellungen → System → Netzbetrieb und Energiesparen → Bildschirm darf ausgehen, aber **Energiesparmodus: Nie**. Windows-Updates mit Neustart in die Nacht legen (Einstellungen → Windows Update → Erweiterte Optionen → Nutzungszeit). Nach einem Neustart startet der Server von selbst, auch ohne Anmeldung.;**Power options:** Settings → System → Power & sleep → the screen may turn off, but **Sleep: Never**. Schedule Windows updates with restarts for the night (Settings → Windows Update → Advanced options → Active hours). After a restart the server starts by itself, even without anyone logging in.
+ad4f7e27edd;liste;**Zeitserver für Pi-Terminals** (nur nötig, wenn Pi-Terminals dazukommen) – in einer PowerShell als Administrator:;**Time server for Pi terminals** (only needed if Pi terminals are added) – in a PowerShell as administrator:
+aa2ab36fe1b;code;"reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpServer /v Enabled /t REG_DWORD /d 1 /f
+reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Config /v AnnounceFlags /t REG_DWORD /d 5 /f
+sc.exe config w32time start= auto
+net stop w32time; net start w32time
+netsh advfirewall firewall add rule name=""tapGrid Zeit"" dir=in action=allow protocol=UDP localport=123";"reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\NtpServer /v Enabled /t REG_DWORD /d 1 /f
+reg add HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Config /v AnnounceFlags /t REG_DWORD /d 5 /f
+sc.exe config w32time start= auto
+net stop w32time; net start w32time
+netsh advfirewall firewall add rule name=""tapGrid Zeit"" dir=in action=allow protocol=UDP localport=123"
+aa868ee6acc;absatz;Auf den Pi-Terminals in `/etc/chrony/conf.d/tapgrid.conf` statt `tapgrid.local` die IP des PCs eintragen (4.7).;On the Pi terminals, enter the PC's IP instead of `tapgrid.local` in `/etc/chrony/conf.d/tapgrid.conf` (4.7).
+a77c73c4393;liste;**Datensicherung:** jede Nacht nach `C:\ProgramData\tapGrid\daten\sicherung` (geplante Aufgabe „tapGrid Sicherung“), sofort über Startmenü → tapGrid → **Jetzt sichern**. Diesen Ordner in die Firmensicherung aufnehmen.;**Backup:** every night to `C:\ProgramData\tapGrid\daten\sicherung` (scheduled task “tapGrid Sicherung”), immediately via Start menu → tapGrid → **Back up now**. Include this folder in the company backup.
+af171496265;liste;**Am Server-PC selbst stempeln:** USB-Leser anschließen und **tapGrid Terminal** starten. Es bucht direkt in die Datenbank, ohne Token. Für einen Stempel-PC am Eingang beim Installieren **Terminal bei der Anmeldung starten** anhaken und in der `config.ini` `vollbild = ja` setzen (Beenden mit Strg+Q).;**Clocking on the server PC itself:** connect a USB reader and start **tapGrid Terminal**. It books directly into the database, without a token. For a clocking PC at the entrance, tick **Start terminal at logon** during installation and set `vollbild = ja` in `config.ini` (exit with Ctrl+Q).
+a79e4a4523a;absatz;Danach die Terminals anlegen (5.6) und Handys einrichten (Kapitel 14) – mit der IP des PCs, z. B. `https://192.168.178.20`.;Then create the terminals (5.6) and set up phones (chapter 14) – with the PC's IP, e.g. `https://192.168.178.20`.
+a7c6c6d69a1;ueberschrift;10.3 Linux-PC als Server;10.3 Linux PC as server
+ac83233281c;liste;Feste Adresse wie in 10.2 Schritt 1.;Fixed address as in 10.2 step 1.
+a081e9af431;liste;Paket installieren: `sudo apt install ./tapgrid_<Version>_all.deb`. Die Ausgabe zeigt Adresse und erstes Passwort (auch in `/var/lib/tapgrid/ERSTES_PASSWORT.txt`). Anmelden, Passwort ändern, Datei löschen.;Install the package: `sudo apt install ./tapgrid_<version>_all.deb`. The output shows the address and the first password (also in `/var/lib/tapgrid/ERSTES_PASSWORT.txt`). Log in, change the password, delete the file.
+a34274e6a20;liste;**Firewall** (falls `ufw` aktiv ist):;**Firewall** (if `ufw` is active):
+a7c69fdd082;code;sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 123/udp;sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 123/udp
+ab98bd63723;liste;**Zeitserver für Pi-Terminals:** `sudo apt install chrony`, dann in `/etc/chrony/conf.d/tapgrid.conf` die Zeilen `allow 192.168.0.0/16` und `local stratum 10` eintragen (Netz anpassen) und `sudo systemctl restart chrony`.;**Time server for Pi terminals:** `sudo apt install chrony`, then add the lines `allow 192.168.0.0/16` and `local stratum 10` to `/etc/chrony/conf.d/tapgrid.conf` (adapt the network) and run `sudo systemctl restart chrony`.
+aa33f6d7310;liste;**Ruhezustand abschalten** (Desktop-PCs schlafen sonst ein):;**Switch off sleep** (desktop PCs go to sleep otherwise):
+a3af0007fff;code;sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target;sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target
+a2dc982ba4f;liste;**Datensicherung:** jede Nacht nach `/var/lib/tapgrid/sicherung` (Timer `tapgrid-sicherung.timer`), sofort mit `sudo systemctl start tapgrid-sicherung`. Den Ordner in die Firmensicherung aufnehmen.;**Backup:** every night to `/var/lib/tapgrid/sicherung` (timer `tapgrid-sicherung.timer`), immediately with `sudo systemctl start tapgrid-sicherung`. Include the folder in the company backup.
+aa771b138e6;liste;**Am Server-PC selbst stempeln:** `sudo tapgrid-rolle pc-terminal`, dann in der Weboberfläche unter **Terminals** ein Terminal anlegen und dessen Token in `/etc/tapgrid/config.ini` unter `[client]` eintragen. Den eigenen Benutzer in die Gruppe `tapgrid` aufnehmen (`sudo adduser $USER tapgrid`, neu anmelden) und **tapGrid Terminal** aus dem Startmenü starten. Unter Linux bucht das Terminal am Server über HTTPS wie ein Client, weil nur der Dienst die Datenbank beschreiben darf.;**Clocking on the server PC itself:** `sudo tapgrid-rolle pc-terminal`, then create a terminal in the web interface under **Terminals** and enter its token in `/etc/tapgrid/config.ini` under `[client]`. Add your own user to the group `tapgrid` (`sudo adduser $USER tapgrid`, log in again) and start **tapGrid Terminal** from the start menu. On Linux the terminal on the server books via HTTPS like a client, because only the service may write the database.
+a7ed3bec9af;ueberschrift;10.4 Windows-PC als Terminal;10.4 Windows PC as terminal
+a295648b434;liste;"Auf dem **Server** in der Weboberfläche **Terminals** → Name (z. B. „Büro Empfang“) → **Anlegen**; Serveradresse und Token notieren (5.6).";"On the **server**, in the web interface **Terminals** → name (e.g. “Reception”) → **Create**; note the server address and token (5.6)."
+a4238f3bdf0;liste;Auf dem Terminal-PC `tapGrid-Setup-<Version>.exe` ausführen, **Server auf diesem PC** abhaken, **Terminal bei der Anmeldung starten** anhaken.;On the terminal PC run `tapGrid-Setup-<version>.exe`, untick **Server on this PC**, tick **Start terminal at logon**.
+af7d904c45e;liste;Stammzertifikat des Servers holen: im Browser `http://<Server>/ca.crt` öffnen (Pi-Server, Linux-Server oder Windows-Server) und die Datei als `C:\ProgramData\tapGrid\ca.crt` speichern. Lädt sie nicht, `https://<Server>/ca.crt` nehmen und die Warnung einmal bestätigen.;Get the server's root certificate: open `http://<server>/ca.crt` in the browser (Pi server, Linux server or Windows server) and save the file as `C:\ProgramData\tapGrid\ca.crt`. If it does not load, use `https://<server>/ca.crt` and confirm the warning once.
+a3ce9ee7677;liste;Startmenü → tapGrid → **Konfiguration bearbeiten** und ändern:;Start menu → tapGrid → **Edit configuration** and change:
+a398c8597fc;code;"[allgemein]
+modus = client
+
+[client]
+server_url = https://192.168.178.20
+token = <Token aus Schritt 1>
+ca_datei = C:\ProgramData\tapGrid\ca.crt
+
+[terminal]
+name = Büro Empfang
+leser = tastatur        ; oder pcsc (15.5)
+vollbild = ja           ; Stempel-PC am Eingang";"[allgemein]
+modus = client
+
+[client]
+server_url = https://192.168.178.20
+token = <token from step 1>
+ca_datei = C:\ProgramData\tapGrid\ca.crt
+
+[terminal]
+name = Reception
+leser = tastatur        ; or pcsc (15.5)
+vollbild = ja           ; clocking PC at the entrance"
+a63d8b7a8d0;liste;"**tapGrid Terminal** starten; die Statuszeile unten zeigt den Leser und die Verbindung zum Server. Eine Karte vorhalten. Unbekannte Karten erscheinen auf dem Server unter **Karten**.";"Start **tapGrid Terminal**; the status line at the bottom shows the reader and the connection to the server. Hold a card to the reader. Unknown cards appear on the server under **Cards**."
+ad0572d2ece;absatz;"Ohne Netz puffert das Terminal in `C:\ProgramData\tapGrid\puffer.jsonl` und reicht nach. Die Uhrzeit des PCs stellt Windows; gepufferte Buchungen tragen die Zeit des PCs.";"Without network the terminal buffers in `C:\ProgramData\tapGrid\puffer.jsonl` and sends the entries later. Windows sets the PC's time; buffered entries carry the PC's time."
+a4e5d030d02;ueberschrift;10.5 Linux-PC als Terminal;10.5 Linux PC as terminal
+acf8be8c226;liste;Terminal auf dem Server anlegen wie in 10.4 Schritt 1.;Create the terminal on the server as in 10.4 step 1.
+ad523c9f755;liste;Auf dem PC:;On the PC:
+a986ed8f110;code;"sudo apt install ./tapgrid_<Version>_all.deb
+sudo tapgrid-rolle client
+sudo curl -o /etc/tapgrid/ca.crt http://<Server>/ca.crt
+sudo adduser $USER tapgrid           # danach ab- und wieder anmelden
+sudo nano /etc/tapgrid/config.ini    # [client] server_url, token; [terminal] name, leser";"sudo apt install ./tapgrid_<version>_all.deb
+sudo tapgrid-rolle client
+sudo curl -o /etc/tapgrid/ca.crt http://<server>/ca.crt
+sudo adduser $USER tapgrid           # then log out and in again
+sudo nano /etc/tapgrid/config.ini    # [client] server_url, token; [terminal] name, leser"
+a6766b31ca4;liste;**tapGrid Terminal** aus dem Startmenü starten. Automatisch bei der Anmeldung: `mkdir -p ~/.config/autostart && cp /usr/share/applications/tapgrid-terminal.desktop ~/.config/autostart/`.;Start **tapGrid Terminal** from the start menu. Automatically at logon: `mkdir -p ~/.config/autostart && cp /usr/share/applications/tapgrid-terminal.desktop ~/.config/autostart/`.
+a9329a254c6;absatz;`tapgrid-rolle client` schaltet Weboberfläche und nginx auf diesem PC ab und legt den Offline-Puffer in `/var/lib/tapgrid-puffer` an. PC/SC-Leser: 15.2.;`tapgrid-rolle client` switches off the web interface and nginx on this PC and creates the offline buffer in `/var/lib/tapgrid-puffer`. PC/SC readers: 15.2.
 ab04a5e5911;ueberschrift;11. Sprachen;11. Languages
 a7440c1d2c1;absatz;tapGrid ist vollständig übersetzbar: Weboberfläche, Terminal (Touch und LCD), Exporte und diese Anleitungen. Mitgeliefert sind Deutsch und Englisch. Weitere Sprachen lassen sich ohne Programmierkenntnisse ergänzen, auch mit einem Online-Übersetzer.;tapGrid can be fully translated: web interface, terminal (touch and LCD), exports and these guides. German and English are included. Further languages can be added without programming knowledge, also with an online translator.
 a28ccffe594;ueberschrift;11.1 Sprache einstellen;11.1 Setting the language

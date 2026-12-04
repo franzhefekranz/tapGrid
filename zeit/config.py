@@ -39,6 +39,7 @@ DEFAULTS = {
         "leser": "rc522",          # rc522 (SPI am Pi) | pcsc (USB, z. B. ACR122U) | tastatur (USB-Tastatur-Emulation) | keiner
         "uid_format": "auto",      # auto | hex | hex_umgekehrt | dez | dez_umgekehrt (siehe zeit/kartennummer.py)
         "pcsc_leser": "",          # Teil des Lesernamens, leer = erster PC/SC-Leser
+        "ueber_api": "nein",       # ja = auch auf dem Server über [client] (HTTPS, Token) buchen statt direkt
         "anzeige": "dsi",          # dsi (Touch, PyQt6) | lcd1602 (ohne Desktop, terminal.headless)
         "sprache": "",             # leer = Standardsprache des Servers, sonst z. B. de, en (Spalte in i18n/texte.csv)
         "lcd": "nein",             # bei anzeige=dsi zusätzlich ein LCD 1602 ansteuern
@@ -111,7 +112,8 @@ def load() -> configparser.ConfigParser:
             vorlage_anlegen()
         except OSError:
             pass
-    cfg = configparser.ConfigParser()
+    # Kommentare auch am Zeilenende („leser = pcsc   # USB“), wie in den Anleitungen gezeigt
+    cfg = configparser.ConfigParser(inline_comment_prefixes=("#", ";"))
     cfg.read_dict(DEFAULTS)
     if CONFIG_FILE.exists():
         cfg.read(CONFIG_FILE, encoding="utf-8")

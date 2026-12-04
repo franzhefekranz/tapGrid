@@ -55,6 +55,8 @@ de.Datenordner=Datenordner
 en.Datenordner=Data folder
 de.Zertifikat=Stammzertifikat (für Handys und andere PCs)
 en.Zertifikat=Root certificate (for phones and other PCs)
+de.Sichern=Jetzt sichern
+en.Sichern=Back up now
 de.Passwort=Erstes Administrator-Passwort anzeigen
 en.Passwort=Show first administrator password
 de.Oeffnen=Weboberfläche öffnen
@@ -80,12 +82,15 @@ Name: "{group}\{cm:Weboberflaeche}"; Filename: "https://localhost/"; IconFilenam
 Name: "{group}\tapGrid Terminal"; Filename: "{app}\tapgrid-terminal.exe"
 Name: "{group}\{cm:Konfiguration}"; Filename: "notepad.exe"; Parameters: """{#Daten}\config.ini"""
 Name: "{group}\{cm:Datenordner}"; Filename: "{#Daten}"
+Name: "{group}\{cm:Sichern}"; Filename: "{app}\tapgrid-server.exe"; Parameters: "--sicherung"; Tasks: server
 Name: "{group}\{cm:Zertifikat}"; Filename: "{#Daten}\tls\ca.crt"; Tasks: server
 Name: "{autodesktop}\tapGrid"; Filename: "https://localhost/"; IconFilename: "{app}\tapgrid-server.exe"; Tasks: server
 Name: "{userstartup}\tapGrid Terminal"; Filename: "{app}\tapgrid-terminal.exe"; Tasks: terminal
 
 [Run]
-; Datenbank, erster Administrator, Zertifikate, config.ini (beim Update bleibt alles erhalten)
+; kommentierte config.ini anlegen (auch für reine Terminal-PCs); vorhandene bleibt
+Filename: "{app}\tapgrid-server.exe"; Parameters: "--konfiguration"; Flags: runhidden waituntilterminated
+; Datenbank, erster Administrator, Zertifikate (beim Update bleibt alles erhalten)
 Filename: "{app}\tapgrid-server.exe"; Parameters: "--einrichten"; StatusMsg: "{cm:Einrichten}"; Flags: runhidden waituntilterminated; Tasks: server
 Filename: "{sys}\certutil.exe"; Parameters: "-f -addstore Root ""{#Daten}\tls\ca.crt"""; Flags: runhidden waituntilterminated; Tasks: server\ca
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""tapGrid"""; Flags: runhidden waituntilterminated; Tasks: server\firewall
@@ -98,6 +103,7 @@ Filename: "https://localhost/"; Description: "{cm:Oeffnen}"; Flags: postinstall 
 [UninstallRun]
 Filename: "{sys}\schtasks.exe"; Parameters: "/End /TN ""tapGrid Server"""; Flags: runhidden; RunOnceId: "Ende"
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""tapGrid Server"""; Flags: runhidden; RunOnceId: "Aufgabe"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""tapGrid Sicherung"""; Flags: runhidden; RunOnceId: "Sicherung"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""tapGrid"""; Flags: runhidden; RunOnceId: "Firewall"
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM tapgrid-server.exe"; Flags: runhidden; RunOnceId: "Prozess"
 

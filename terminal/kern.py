@@ -333,7 +333,9 @@ def uid_aufbereiten(cfg, roh):
 
 
 def backend_erzeugen(cfg):
-    if cfg["allgemein"].get("modus", "server") == "client":
+    # ueber_api = ja: Terminal am Server-PC bucht wie ein Client über HTTPS statt direkt in die Datenbank
+    # (Linux-PC: der angemeldete Benutzer darf die Datenbank des Dienstes nicht beschreiben)
+    if cfg["allgemein"].get("modus", "server") == "client" or config.ja(cfg["terminal"].get("ueber_api", "nein")):
         return RemoteBackend(cfg)
     return LokalBackend(cfg)
 

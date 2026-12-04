@@ -93,6 +93,8 @@ jobs:
             curl.exe -v --ssl-no-revoke --max-time 10 https://localhost/login
             netstat -ano | Select-String ":443 |:80 "
             throw "Dienst antwortet nicht: $code" }
+          Start-ScheduledTask -TaskName "tapGrid Sicherung"; Start-Sleep 8
+          if (-not (Get-ChildItem "$d\daten\sicherung\tapgrid_*.db" -ErrorAction SilentlyContinue)) { throw "keine Sicherung" }
           $code = curl.exe -s --ssl-no-revoke -o NUL -w "%{http_code}" https://localhost/ca.crt
           if ($code -ne "200") { throw "https ca.crt: $code" }
           $http = curl.exe -s -o NUL -w "%{http_code}" http://localhost/ca.crt
@@ -101,6 +103,7 @@ jobs:
           & "${env:ProgramFiles}\tapGrid\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES | Out-Null
           Start-Sleep 5
           if (Get-ScheduledTask -TaskName "tapGrid Server" -ErrorAction SilentlyContinue) { throw "Aufgabe nicht entfernt" }
+          if (Get-ScheduledTask -TaskName "tapGrid Sicherung" -ErrorAction SilentlyContinue) { throw "Sicherung nicht entfernt" }
           if (-not (Test-Path "$d\daten\tapgrid.db")) { throw "Daten beim Deinstallieren gelöscht" }
           Write-Host "Installer-Test ok"
       - uses: actions/upload-artifact@v4
@@ -136,7 +139,8 @@ jobs:
       - name: Prüfen
         run: |
           sleep 3
-          systemctl is-active tapgrid-web nginx
+          systemctl is-active tapgrid-web nginx tapgrid-sicherung.timer
+          sudo systemctl start tapgrid-sicherung.service && sudo ls /var/lib/tapgrid/sicherung | grep -q tapgrid_
           curl -fsS -o /dev/null --cacert /etc/tapgrid/ca.crt "https://$(hostname)/login" || \
             curl -fsS -o /dev/null -k https://localhost/login
           curl -fsS http://localhost/ca.crt | grep -q "BEGIN CERTIFICATE"

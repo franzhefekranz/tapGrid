@@ -193,9 +193,9 @@ sudo cp systemd/tapgrid-spiegel.service /etc/systemd/system/ && sudo systemctl e
 ```
 Getestet mit PostgreSQL 16 und SQLite; MariaDB ist implementiert, aber nicht gegen einen echten Server getestet.
 
-## Server in einer Linux-VM (VirtualBox)
+## PC als Server oder Terminal (Windows, Linux)
 
-Der Server-Teil (Datenbank, Weboberfläche, API, Spiegelung) braucht keine Pi-Hardware und läuft in jeder Debian/Ubuntu-VM. Netzwerk der VM auf **Netzwerkbrücke** stellen, damit die Terminals sie erreichen. In der VM entfallen DS3231 und Terminal; die Uhrzeit kommt über NTP/chrony, die VM gibt sie an die Terminals weiter. Einzelheiten in der Einrichtungsanleitung.
+Server und Terminals müssen keine Raspberry Pis sein: Ein Windows- oder Linux-PC kann Server sein (Installer bzw. deb-Paket, startet als Dienst, nächtliche Datensicherung), als Stempelstation mit USB-Leser dienen oder beides. Pi-, ESP32-, PC-Terminals und Handys lassen sich beliebig mischen. Einzelheiten in der Einrichtungsanleitung, Kapitel 10 und 15.
 
 ## Gehäuse
 

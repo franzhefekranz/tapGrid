@@ -35,18 +35,32 @@ ROLLE = r'''#!/bin/sh
 #   sudo tapgrid-rolle server-lcd        Server und LCD-1602-Terminal am selben Pi
 #   sudo tapgrid-rolle client-touch      nur Touch-Terminal, bucht beim Server (modus = client)
 #   sudo tapgrid-rolle client-lcd        nur LCD-1602-Terminal, bucht beim Server
+#   sudo tapgrid-rolle client            PC nur als Terminal (USB-Leser), bucht bei einem anderen Server
+#   sudo tapgrid-rolle pc-terminal       PC ist Server und stempelt zusätzlich selbst (Terminal-Programm)
 #   tapgrid-rolle                        zeigt den aktuellen Zustand
 set -e
 KONF=/etc/tapgrid/config.ini
 zustand() {
     echo "modus: $(sed -n 's/^modus *= *//p' $KONF | head -1)"
-    for d in tapgrid-web nginx tapgrid-terminal tapgrid-terminal-lcd tapgrid-puffer tapgrid-rtc tapgrid-spiegel; do
-        printf '  %-22s %s\n' "$d" "$(systemctl is-enabled $d 2>/dev/null || echo -)"
+    for d in tapgrid-web nginx tapgrid-sicherung.timer tapgrid-terminal tapgrid-terminal-lcd tapgrid-puffer tapgrid-rtc tapgrid-spiegel; do
+        z=$(systemctl is-enabled $d 2>/dev/null | head -1 || true)
+        printf '  %-24s %s\n' "$d" "${z:--}"
     done
 }
 [ -z "$1" ] && { zustand; exit 0; }
 [ "$(id -u)" = 0 ] || { echo "bitte mit sudo" >&2; exit 1; }
 setze_modus() { sed -i "s/^modus *=.*/modus = $1/" $KONF; }
+gruppe_hinweis() {
+    echo "Benutzer, die das Terminal starten, in die Gruppe tapgrid aufnehmen (danach neu anmelden):"
+    echo "    sudo adduser <Benutzer> tapgrid"
+}
+puffer_pc() {      # Offline-Puffer des Terminal-Programms am PC: beschreibbar für die Gruppe tapgrid
+    install -d -o root -g tapgrid -m 2770 /var/lib/tapgrid-puffer
+    sed -i 's|^puffer *=.*|puffer = /var/lib/tapgrid-puffer/puffer.jsonl|' $KONF
+    echo "Terminal in der Weboberfläche des Servers anlegen (Terminals) und in $KONF unter [client]"
+    echo "server_url und token eintragen; bei einem anderen Server dessen Stammzertifikat nach"
+    echo "/etc/tapgrid/ca.crt kopieren. Start: tapgrid-terminal (Startmenü: tapGrid Terminal)"
+}
 terminal() {
     if [ ! -f /lib/systemd/system/tapgrid-terminal.service ]; then
         echo "Terminal-Dienste fehlen: sudo apt install ./tapgrid-raspberry_*.deb" >&2; exit 1
@@ -56,13 +70,22 @@ terminal() {
     if grep -q '^leser *= *tastatur' $KONF; then sed -i 's/^leser *=.*/leser = rc522/' $KONF; fi
 }
 case "$1" in
-    server)        setze_modus server; systemctl enable --now tapgrid-web nginx
+    server)        setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
                    systemctl disable --now tapgrid-terminal tapgrid-terminal-lcd 2>/dev/null || true ;;
     server-touch)  setze_modus server; systemctl enable --now tapgrid-web nginx; terminal tapgrid-terminal ;;
     server-lcd)    setze_modus server; systemctl enable --now tapgrid-web nginx; terminal tapgrid-terminal-lcd ;;
+    client)        setze_modus client
+                   systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer nginx 2>/dev/null || true
+                   puffer_pc; gruppe_hinweis ;;
+    pc-terminal)   # Server bleibt; das Terminal-Programm des angemeldeten Benutzers bucht über HTTPS
+                   setze_modus server
+                   if grep -q '^ueber_api' $KONF; then sed -i 's/^ueber_api *=.*/ueber_api = ja/' $KONF
+                   else sed -i 's/^\[terminal\]$/[terminal]\nueber_api = ja/' $KONF; fi
+                   sed -i 's|^server_url *=.*|server_url = https://localhost|' $KONF
+                   puffer_pc; gruppe_hinweis ;;
     client-touch|client-lcd)
                    setze_modus client
-                   systemctl disable --now tapgrid-web tapgrid-spiegel nginx 2>/dev/null || true
+                   systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer nginx 2>/dev/null || true
                    systemctl enable tapgrid-puffer tapgrid-rtc 2>/dev/null || true
                    if [ "$1" = client-touch ]; then terminal tapgrid-terminal; else terminal tapgrid-terminal-lcd; fi
                    echo "Jetzt in $KONF unter [client] server_url und token eintragen und"
@@ -138,6 +161,14 @@ def paket_tapgrid(bau: Path) -> Path:
     rolle.chmod(0o755)
     for u in ("tapgrid-web", "tapgrid-spiegel"):
         unit(WURZEL / "systemd" / f"{u}.service", z / "lib" / "systemd" / "system" / f"{u}.service")
+    sd = z / "lib" / "systemd" / "system"
+    (sd / "tapgrid-sicherung.service").write_text(
+        "[Unit]\nDescription=tapGrid Datensicherung\n\n[Service]\nType=oneshot\nUser=tapgrid\n"
+        f"WorkingDirectory={PROG}\nEnvironment=ZEIT_CONFIG={KONF}\n"
+        "ExecStart=/usr/bin/python3 -m web.server --sicherung /var/lib/tapgrid/sicherung\n")
+    (sd / "tapgrid-sicherung.timer").write_text(
+        "[Unit]\nDescription=tapGrid Datensicherung taeglich (30 Tage)\n\n[Timer]\nOnCalendar=*-*-* 02:15\n"
+        "Persistent=true\n\n[Install]\nWantedBy=timers.target\n")
     nginx = z / "etc" / "nginx" / "sites-available" / "tapgrid"
     nginx.parent.mkdir(parents=True)
     shutil.copy2(WURZEL / "systemd" / "nginx-tapgrid.conf", nginx)
@@ -194,6 +225,10 @@ if [ "$1" = configure ]; then
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload
             if [ "$NEU" = 1 ]; then systemctl enable tapgrid-web nginx >/dev/null 2>&1 || true; fi
+            # tägliche Sicherung gehört zur Server-Rolle
+            if systemctl is-enabled -q tapgrid-web; then
+                systemctl enable --now tapgrid-sicherung.timer >/dev/null 2>&1 || true
+            fi
             if systemctl is-enabled -q tapgrid-web; then systemctl restart tapgrid-web; fi
             nginx -t >/dev/null 2>&1 && systemctl reload-or-restart nginx || true
             if systemctl is-enabled -q tapgrid-spiegel 2>/dev/null; then systemctl restart tapgrid-spiegel; fi
@@ -211,7 +246,7 @@ fi
 ''')
     skript(z, "prerm", r'''
 if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now tapgrid-web tapgrid-spiegel >/dev/null 2>&1 || true
+    systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer >/dev/null 2>&1 || true
 fi
 find /usr/lib/tapgrid -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 ''')
