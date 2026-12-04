@@ -985,6 +985,18 @@ def mobil_seite():
     return render_template("mobil.html", texte=texte, firma=db.get_setting(get_db(), "firma"))
 
 
+@app.get("/ca.crt")
+def ca_zertifikat():
+    """Stammzertifikat (öffentlich) zum Installieren auf Handys und PCs – auch über https, falls Port 80
+    belegt ist. Unter nginx liefert Port 80 die Datei direkt aus."""
+    for pfad in (Path(cfg["server"]["tls_ordner"]) / "ca.crt", Path("/etc/tapgrid/tls/ca.crt"),
+                 Path(cfg["client"]["ca_datei"])):
+        if pfad.is_file():
+            return send_file(pfad, mimetype="application/x-x509-ca-cert", as_attachment=True,
+                             download_name="tapgrid-ca.crt", max_age=0)
+    abort(404)
+
+
 @app.get("/mobil/sw.js")
 def mobil_sw():
     resp = send_file(Path(app.static_folder) / "mobil_sw.js", mimetype="text/javascript", max_age=0)

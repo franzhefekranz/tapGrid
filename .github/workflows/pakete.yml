@@ -93,8 +93,11 @@ jobs:
             curl.exe -v --ssl-no-revoke --max-time 10 https://localhost/login
             netstat -ano | Select-String ":443 |:80 "
             throw "Dienst antwortet nicht: $code" }
-          $code = curl.exe -s -o NUL -w "%{http_code}" http://localhost/ca.crt
-          if ($code -ne "200") { throw "ca.crt: $code" }
+          $code = curl.exe -s --ssl-no-revoke -o NUL -w "%{http_code}" https://localhost/ca.crt
+          if ($code -ne "200") { throw "https ca.crt: $code" }
+          $http = curl.exe -s -o NUL -w "%{http_code}" http://localhost/ca.crt
+          Write-Host "http://localhost/ca.crt: $http (404 = Port 80 von Windows/http.sys belegt)"
+          netstat -ano | Select-String "0.0.0.0:80 "
           & "${env:ProgramFiles}\tapGrid\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES | Out-Null
           Start-Sleep 5
           if (Get-ScheduledTask -TaskName "tapGrid Server" -ErrorAction SilentlyContinue) { throw "Aufgabe nicht entfernt" }

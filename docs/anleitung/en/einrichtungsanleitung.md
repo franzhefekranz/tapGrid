@@ -1157,6 +1157,7 @@ Two kinds of readers, set in `config.ini` under `[terminal]`:
 | First password lost | – | `sudo cat /var/lib/tapgrid/ERSTES_PASSWORT.txt` or `C:\ProgramData\tapGrid\ERSTES_PASSWORT.txt`; already changed and forgotten: `sudo -u tapgrid tapgrid-server --passwort-zuruecksetzen admin`, or on Windows in a command prompt as administrator `"C:\Program Files\tapGrid\tapgrid-server.exe" --passwort-zuruecksetzen admin` |
 | Windows: web interface not reachable | task not running or port in use | Task Scheduler → “tapGrid Server” → History; for testing, start `tapgrid-server.exe` in a command prompt – the messages show the error |
 | Windows: browser still warns | certificate not trusted | Start menu → tapGrid → Root certificate → Install certificate → Local machine → “Trusted Root Certification Authorities” |
+| `http://<PC>/ca.crt` reports 404 or does not load | port 80 already in use on Windows (IIS, http.sys) | load the root certificate via `https://<PC>/ca.crt` (confirm the warning once) or copy the file from the start menu |
 | Keyboard reader does not clock | terminal window not in the foreground, `leser` not `tastatur` | click the window; check `config.ini` |
 | Card “unknown” on the PC, known on the Pi | 125 kHz reader or unusual format | check the reader (13.56 MHz?); compare the number shown in the editor with the UID in the web interface, set `uid_format` explicitly |
 | PC/SC: “No PC/SC reader found” | driver/service missing | Windows: manufacturer's driver; Linux: install `pcscd`, block `pn533_usb` for the ACR122U (15.2) |

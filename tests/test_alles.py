@@ -361,6 +361,7 @@ def test_mobil(con):
     tok = login(c, "hr")
     r = c.post("/v/mobil", data={"csrf": tok, "aktion": "koppeln", "user": mia["id"], "name": "Pixel Mia"})
     code = re.search(r'monospace">([A-Z0-9]{4} [A-Z0-9]{4})<', r.get_data(as_text=True)).group(1)
+    assert c.get("/ca.crt").status_code in (200, 404)
     assert c.get("/mobil/").status_code == 200 and c.get("/mobil/sw.js").headers["Service-Worker-Allowed"] == "/mobil/"
     assert c.post("/api/mobil/koppeln", json={"code": "FALSCH12", "ms": mobil.server_ms()}).status_code == 400
     jetzt = mobil.server_ms()
