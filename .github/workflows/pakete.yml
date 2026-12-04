@@ -42,9 +42,13 @@ jobs:
           $p = Start-Process "$t\tapgrid-server.exe" -PassThru -WindowStyle Hidden `
                -RedirectStandardOutput server.log -RedirectStandardError server_fehler.log
           Start-Sleep 10
-          $code = curl.exe -s --max-time 20 -o NUL -w "%{http_code}" --cacert "$t\tls\ca.crt" https://localhost:18443/login
-          Get-Content server.log, server_fehler.log -ErrorAction SilentlyContinue
-          if ($code -ne "200") { throw "https /login: $code" }
+          # Schannel prüft sonst Sperrlisten, die eine eigene CA nicht hat
+          $code = curl.exe -s --ssl-no-revoke --max-time 20 -o NUL -w "%{http_code}" --cacert "$t\tls\ca.crt" https://localhost:18443/login
+          if ($code -ne "200") {
+            curl.exe -v --ssl-no-revoke --max-time 20 --cacert "$t\tls\ca.crt" https://localhost:18443/login
+            Get-Content server.log, server_fehler.log -ErrorAction SilentlyContinue
+            throw "https /login: $code"
+          }
           $ca = curl.exe -s --max-time 20 http://127.0.0.1:18080/ca.crt
           if (-not ($ca -match "BEGIN CERTIFICATE")) { throw "ca.crt fehlt" }
           Stop-Process $p
