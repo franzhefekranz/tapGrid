@@ -86,10 +86,13 @@ jobs:
           $ok = $false
           foreach ($i in 1..20) {
             Start-Sleep 3
-            $code = curl.exe -s --max-time 10 -o NUL -w "%{http_code}" https://localhost/login   # CA im Windows-Speicher
+            $code = curl.exe -s --ssl-no-revoke --max-time 10 -o NUL -w "%{http_code}" https://localhost/login   # CA im Windows-Speicher
             if ($code -eq "200") { $ok = $true; break } }
           Get-ScheduledTask -TaskName "tapGrid Server" | Format-List TaskName, State
-          if (-not $ok) { Get-ScheduledTaskInfo -TaskName "tapGrid Server" | Format-List; throw "Dienst antwortet nicht: $code" }
+          if (-not $ok) {
+            curl.exe -v --ssl-no-revoke --max-time 10 https://localhost/login
+            netstat -ano | Select-String ":443 |:80 "
+            throw "Dienst antwortet nicht: $code" }
           $code = curl.exe -s -o NUL -w "%{http_code}" http://localhost/ca.crt
           if ($code -ne "200") { throw "ca.crt: $code" }
           & "${env:ProgramFiles}\tapGrid\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES | Out-Null
