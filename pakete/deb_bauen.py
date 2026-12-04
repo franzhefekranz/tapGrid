@@ -72,13 +72,17 @@ terminal() {
     fi
     systemctl disable --now tapgrid-terminal tapgrid-terminal-lcd 2>/dev/null || true
     systemctl enable --now "$1"
+    systemctl enable tapgrid-rtc 2>/dev/null || true     # DS3231: Uhrzeit beim Start (ohne Modul harmlos)
     if grep -q '^leser *= *tastatur' $KONF; then sed -i 's/^leser *=.*/leser = rc522/' $KONF; fi
 }
 case "$1" in
     server)        setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
+                   [ -f /lib/systemd/system/tapgrid-rtc.service ] && systemctl enable tapgrid-rtc
                    systemctl disable --now tapgrid-terminal tapgrid-terminal-lcd 2>/dev/null || true ;;
-    server-touch)  setze_modus server; systemctl enable --now tapgrid-web nginx; terminal tapgrid-terminal ;;
-    server-lcd)    setze_modus server; systemctl enable --now tapgrid-web nginx; terminal tapgrid-terminal-lcd ;;
+    server-touch)  setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
+                   terminal tapgrid-terminal ;;
+    server-lcd)    setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
+                   terminal tapgrid-terminal-lcd ;;
     client)        setze_modus client
                    systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer nginx 2>/dev/null || true
                    puffer_pc; gruppe_hinweis ;;
