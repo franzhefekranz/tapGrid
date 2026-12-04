@@ -36,17 +36,24 @@ def kms_bibliotheken_ok():
 
 
 def drm_karte(sysfs="/sys/class/drm"):
-    """/dev/dri/cardN mit angeschlossenem Bildschirm (DSI, HDMI) – am Pi 5 ist card0 die GPU ohne Ausgang."""
-    for status in sorted(glob.glob(os.path.join(sysfs, "card*-*", "status"))):
-        try:
-            with open(status) as f:
-                if f.read().strip() == "connected":
-                    karte = os.path.basename(os.path.dirname(status)).split("-")[0]
-                    return f"/dev/dri/{karte}"
-        except OSError:
-            pass
-    karten = sorted(glob.glob("/dev/dri/card*"))
-    return karten[0] if karten else ""
+    """/dev/dri/cardN mit angeschlossenem Bildschirm (DSI, HDMI) – am Pi 4/5 ist eine der Karten die GPU
+    ohne Ausgang (v3d); die darf Qt nicht nehmen („drmModeGetResources failed“).
+    Reihenfolge: Anschluss „connected“, dann „unknown“ (manche DSI-Panels); sonst "" (kein Bildschirm)."""
+    for gesucht in ("connected", "unknown"):
+        for status in sorted(glob.glob(os.path.join(sysfs, "card*-*", "status"))):
+            try:
+                with open(status) as f:
+                    if f.read().strip() == gesucht:
+                        karte = os.path.basename(os.path.dirname(status)).split("-")[0]
+                        return f"/dev/dri/{karte}"
+            except OSError:
+                pass
+    return ""
+
+
+def bildschirm_da():
+    """Gibt es überhaupt eine Ausgabe für Qt? (DRM-Karte mit Bildschirm oder Framebuffer /dev/fb0)"""
+    return bool(drm_karte()) or os.path.exists("/dev/fb0")
 
 
 def einrichten(tc, env=None, plattform=None, karte=None, kms=None):

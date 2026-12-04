@@ -10,6 +10,7 @@ Start:  python3 -m terminal.terminal         (aus dem Projektordner)
 Test ohne Hardware:  [terminal] leser = tastatur  -> UID tippen + Enter
 Beenden im Vollbild: 5× schnell oben links tippen, oder Strg+Q
 """
+import os
 import sys
 import time
 from datetime import datetime
@@ -219,7 +220,16 @@ class Terminal(QWidget):
 
 def main():
     from terminal import anzeige
-    plattform = anzeige.einrichten(config.load()["terminal"])   # ohne Desktop: Qt direkt aufs Display
+    tc = config.load()["terminal"]
+    ohne_desktop = sys.platform.startswith("linux") and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY") or os.environ.get("QT_QPA_PLATFORM"))
+    if ohne_desktop and not anzeige.bildschirm_da():
+        hinweis = ("Kein Bildschirm angeschlossen (kein DSI/HDMI erkannt, kein /dev/fb0).\n"
+                   "LCD 1602 ohne Touch-Display:  python3 -m terminal.headless")
+        if tc.get("anzeige") == "lcd1602":
+            hinweis = "In der config.ini steht anzeige = lcd1602 – dafür:  python3 -m terminal.headless"
+        sys.exit(hinweis)
+    plattform = anzeige.einrichten(tc)   # ohne Desktop: Qt direkt aufs Display
     if plattform:
         print(f"Anzeige ohne Desktop: {plattform}", file=sys.stderr)
     app = QApplication(sys.argv)

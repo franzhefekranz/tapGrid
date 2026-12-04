@@ -293,6 +293,10 @@ def test_anzeige_ohne_desktop():
         (d / name).mkdir(parents=True)
         (d / name / "status").write_text(st + "\n")
     assert anzeige.drm_karte(str(d)) == "/dev/dri/card1"
+    leer = Path(TMP, "drm_leer")                   # nur GPU ohne Ausgang (Server ohne Display)
+    (leer / "card0-HDMI-A-1").mkdir(parents=True)
+    (leer / "card0-HDMI-A-1" / "status").write_text("disconnected\n")
+    assert anzeige.drm_karte(str(leer)) == ""
 
 
 def test_lcd_kodierung():
