@@ -64,7 +64,10 @@ def zeilen(aw):
 
 def als_csv(auswertungen) -> bytes:
     buf = io.StringIO()
-    w = csv.writer(buf, delimiter=t("format.csv_trenner") or ";", lineterminator="\r\n")
+    # In texte.csv als Wort, damit die Datei ohne Anführungszeichen auskommt (GitHub-Vorschau, Excel)
+    trenner = {"semikolon": ";", "komma": ",", "tab": "\t"}.get(t("format.csv_trenner").strip().lower(),
+                                                                 t("format.csv_trenner") or ";")
+    w = csv.writer(buf, delimiter=trenner, lineterminator="\r\n")
     w.writerow(kopf() + [t("export.spalte.netto_dez")])
     for aw in auswertungen:
         for z in zeilen(aw):

@@ -6,7 +6,7 @@ format.datum_kurz;format;;strftime-Muster ohne Jahr;%d.%m.;%d/%m
 format.datum_zeit;format;;strftime-Muster mit Uhrzeit;%d.%m.%Y %H:%M;%d/%m/%Y %H:%M
 format.datum_zeit_sek;format;;strftime-Muster mit Sekunden;%d.%m.%Y %H:%M:%S;%d/%m/%Y %H:%M:%S
 format.dezimalzeichen;format;;Dezimaltrennzeichen für Stunden (Excel/CSV): , oder .;,;.
-format.csv_trenner;format;;"Spaltentrenner der CSV-Exporte: ; (deutsches Excel) oder , ";";";,
+format.csv_trenner;format;;Spaltentrenner der CSV-Exporte: semikolon (deutsches Excel), komma oder tab;semikolon;komma
 nav.uebersicht;web;;Menüpunkt;Übersicht;Overview
 nav.zeiten;web;;Menüpunkt;Meine Zeiten;My times
 nav.erfassen;web;;Menüpunkt (Rolle Selbsterfassung);Erfassen;Record time
@@ -53,7 +53,7 @@ dash.saldo_info;web;;;inkl. Übertrag, Stand heute;incl. carry-over, as of today
 dash.urlaub;web;;{jahr};Urlaub {jahr};Leave {jahr}
 dash.tage;web;;{n} = Anzahl;{n} Tage;{n} days
 dash.urlaub_info;web;;{anspruch} {genommen} {geplant};Anspruch {anspruch} · genommen {genommen} · geplant {geplant};Entitlement {anspruch} · taken {genommen} · planned {geplant}
-dash.unvollstaendig;web;;"{n} = Anzahl; danach folgt ein Link „Anträge“";Es gibt {n} unvollständige Buchung(en) in diesem Monat. Bitte eine Korrektur beantragen:;There are {n} incomplete entries this month. Please request a correction:
+dash.unvollstaendig;web;;{n} = Anzahl, danach folgt ein Link „Anträge“;Es gibt {n} unvollständige Buchung(en) in diesem Monat. Bitte eine Korrektur beantragen:;There are {n} incomplete entries this month. Please request a correction:
 dash.eigene_unvalidiert;web;;{n};{n} selbst erfasste Buchung(en) warten auf Validierung.;{n} self-recorded entries are awaiting validation.
 dash.antraege_offen;web;;{n};Sie haben {n} offene(n) Antrag/Anträge.;You have {n} open request(s).
 dash.verwaltung;web;;Überschrift HR-Bereich;Verwaltung;Administration
@@ -290,7 +290,7 @@ meld.validiert;web;;{n};{n} Buchung(en) validiert.;{n} entries validated.
 meld.abgelehnt;web;;{n};{n} Buchung(en) abgelehnt.;{n} entries rejected.
 meld.name_fehlt;web;;;Bitte einen Namen angeben.;Please enter a name.
 meld.name_vergeben;web;;;Name bereits vergeben.;Name already taken.
-notiz.antrag;allg;;"wird zur Buchung gespeichert; {nr} = Antragsnummer";Antrag #{nr};Request #{nr}
+notiz.antrag;allg;;wird zur Buchung gespeichert, {nr} = Antragsnummer;Antrag #{nr};Request #{nr}
 notiz.abgelehnt;allg;;wird zur Buchung gespeichert;abgelehnt;rejected
 notiz.offline;allg;;wird zur Buchung gespeichert;offline nachgereicht;submitted after being offline
 notiz.offline_unsicher;allg;;wird zur Buchung gespeichert, wenn das Terminal beim Puffern keine sichere Uhrzeit hatte;offline nachgereicht – Uhrzeit des Terminals unsicher, bitte prüfen;submitted after being offline – terminal time uncertain, please check
@@ -346,7 +346,7 @@ export.datei_alle;export;;Dateiname, ohne Leerzeichen;alle;all
 export.nachweis;export;;Überschrift PDF/Excel;Arbeitszeitnachweis;Working time record
 export.nachweis_name;export;;{name} {nr};Arbeitszeitnachweis {name} (Pers.-Nr. {nr});Working time record {name} (empl. no. {nr})
 export.zeitraum_dezimal;export;;{von} {bis};Zeitraum {von} – {bis}   (Zeiten in Stunden, dezimal);Period {von} – {bis}   (times in hours, decimal)
-export.urlaub_krank;export;;{urlaub} {krank};"Urlaubstage: {urlaub} &nbsp;·&nbsp; Krankheitstage: {krank}";"Leave days: {urlaub} &nbsp;·&nbsp; Sick days: {krank}"
+export.urlaub_krank;export;;{urlaub} {krank};Urlaubstage: {urlaub}  ·  Krankheitstage: {krank};Leave days: {urlaub}  ·  Sick days: {krank}
 export.saldo_zum;export;;{datum};Gleitzeitsaldo zum {datum};Flexitime balance as of {datum}
 export.unterschrift_ma;export;;;Datum, Unterschrift Mitarbeiter/in;Date, signature of employee
 export.unterschrift_vg;export;;;Datum, Unterschrift Vorgesetzte/r;Date, signature of supervisor
@@ -374,7 +374,7 @@ export.ortszeit;export;;{ort} z. B. Shanghai (UTC+8);Ortszeit {ort};local time {
 terminal.karte_vorhalten;terminal;;Standard-Hinweis im Ruhebildschirm (Touch-Terminal);Bitte Karte vorhalten;Please hold your card here
 terminal.info;terminal;;{heute} {saldo};Heute: {heute} h   ·   Saldo: {saldo} h;Today: {heute} h   ·   Balance: {saldo} h
 terminal.karte_unbekannt;terminal;;Überschrift Meldung;Karte unbekannt;Unknown card
-terminal.uid_freischalten;terminal;;"{uid}; \n = Zeilenumbruch";UID {uid}\nBitte bei der Verwaltung freischalten lassen.;UID {uid}\nPlease ask the administration to activate it.
+terminal.uid_freischalten;terminal;;{uid}, \n = Zeilenumbruch;UID {uid}\nBitte bei der Verwaltung freischalten lassen.;UID {uid}\nPlease ask the administration to activate it.
 terminal.karte_gesperrt;terminal;;Überschrift Meldung;Karte gesperrt;Card blocked
 terminal.an_verwaltung;terminal;;;Bitte an die Verwaltung wenden.;Please contact the administration.
 terminal.schon_gebucht;terminal;;große Zeile der Meldung;Schon gebucht;Already recorded
@@ -382,7 +382,7 @@ terminal.schon_gebucht_text;terminal;;{was} = Kommen/Gehen, {zeit};{was} um {zei
 terminal.bereits_gespeichert;terminal;;;Bereits gespeichert;Already saved
 terminal.server_offline;terminal;;Überschrift Meldung;Server nicht erreichbar;Server not reachable
 terminal.gespeichert;terminal;;große Zeile der Meldung;GESPEICHERT;SAVED
-terminal.offline_text;terminal;;"{zeit}; \n = Zeilenumbruch";Buchung um {zeit} wird nachgereicht.\nKommen/Gehen wird beim Server entschieden.;Entry at {zeit} will be submitted later.\nThe server decides clock in/out.
+terminal.offline_text;terminal;;{zeit}, \n = Zeilenumbruch;Buchung um {zeit} wird nachgereicht.\nKommen/Gehen wird beim Server entschieden.;Entry at {zeit} will be submitted later.\nThe server decides clock in/out.
 terminal.guten_morgen;terminal;;{name};Guten Morgen, {name};Good morning, {name}
 terminal.hallo;terminal;;{name};Hallo, {name};Hello, {name}
 terminal.auf_wiedersehen;terminal;;{name};Auf Wiedersehen, {name};Goodbye, {name}
@@ -484,7 +484,7 @@ anleitung.projekt_von;anleitung;;Titelseite der Anleitungen;Ein Projekt von Taxi
 anleitung.quelle;anleitung;;Titelseite der Anleitungen;Quellcode und Dateien;Source code and files
 anleitung.lizenz;anleitung;;Titelseite der Anleitungen;Lizenz: GNU GPL v3 oder später;Licence: GNU GPL v3 or later
 anleitung.inhalt;anleitung;;Überschrift Inhaltsverzeichnis;Inhalt;Contents
-anleitung.seite;anleitung;;"Fußzeile; {seite} und {von} werden vom Drucker ersetzt";Seite {seite} von {von};Page {seite} of {von}
+anleitung.seite;anleitung;;Fußzeile, {seite} und {von} werden vom Drucker ersetzt;Seite {seite} von {von};Page {seite} of {von}
 anleitung.stand;anleitung;;{datum} {version};Stand {datum};Version of {datum}
 anleitung.datei.bedienung;anleitung;;Dateiname der PDF, ohne Leerzeichen;Bedienungsanleitung;User_Guide
 anleitung.datei.einrichtung;anleitung;;Dateiname der PDF, ohne Leerzeichen;Einrichtungsanleitung;Setup_Guide
@@ -520,28 +520,28 @@ site.funktionen;website;;Website: Abschnitt;Was tapGrid kann;What tapGrid does
 site.f1_t;website;;Website: Funktion;Stempeln in unter einer Sekunde;Clocking in under a second
 site.f1_x;website;;Website;RFID-Karte oder Schlüsselanhänger vorhalten. Das Terminal entscheidet selbst zwischen Kommen und Gehen und meldet sich mit Farbe, Ton und LED.;Hold an RFID card or key fob. The terminal decides between clock in and clock out by itself and answers with colour, sound and LED.
 site.f2_t;website;;Website: Funktion;Weboberfläche mit Rollen;Web interface with roles
-site.f2_x;website;;Website;"Mitarbeiter sehen Zeiten, Saldo und Urlaub; HR korrigiert, genehmigt und verwaltet Karten; Administratoren richten alles ein.";"Employees see times, balance and leave; HR corrects, approves and manages cards; administrators set everything up."
+site.f2_x;website;;Website;Mitarbeiter sehen Zeiten, Saldo und Urlaub – HR korrigiert, genehmigt und verwaltet Karten – Administratoren richten alles ein.;Employees see times, balance and leave – HR corrects, approves and manages cards – administrators set everything up.
 site.f3_t;website;;Website: Funktion;Selbsterfassung mit Vier-Augen-Prinzip;Self-recording with four-eyes principle
-site.f3_x;website;;Website;"Außendienst und Homeoffice erfassen ihre Zeiten selbst; HR validiert sie. Jede Korrektur bleibt nachvollziehbar.";"Field staff and home workers record their own times; HR validates them. Every correction stays traceable."
+site.f3_x;website;;Website;Außendienst und Homeoffice erfassen ihre Zeiten selbst – HR validiert sie. Jede Korrektur bleibt nachvollziehbar.;Field staff and home workers record their own times – HR validates them. Every correction stays traceable.
 site.f4_t;website;;Website: Funktion;Mehrere Terminals, ein Server;Several terminals, one server
 site.f4_x;website;;Website;Raspberry Pis mit Touch-Display oder LCD und günstige ESP32-Terminals im WLAN buchen per HTTPS beim Server und puffern bei Netzausfall.;Raspberry Pis with touch display or LCD and low-cost ESP32 terminals on WiFi record entries on the server via HTTPS and buffer them during network outages.
 site.f5_t;website;;Website: Funktion;Gleitzeit, Pausen, Feiertage;Flexitime, breaks, holidays
 site.f5_x;website;;Website;Saldo, Urlaub, Pausenabzug nach Arbeitszeitgesetz und Feiertage aller Bundesländer werden automatisch berechnet.;Balance, leave, break deduction under the German Working Hours Act and holidays of all federal states are calculated automatically.
 site.f6_t;website;;Website: Funktion;Export und Spiegelung;Export and mirroring
-site.f6_x;website;;Website;"Monatsnachweise als PDF, Excel und CSV; auf Wunsch Echtzeit-Spiegelung nach PostgreSQL, MariaDB oder SQLite.";"Monthly records as PDF, Excel and CSV; optionally real-time mirroring to PostgreSQL, MariaDB or SQLite."
+site.f6_x;website;;Website;Monatsnachweise als PDF, Excel und CSV – auf Wunsch Echtzeit-Spiegelung nach PostgreSQL, MariaDB oder SQLite.;Monthly records as PDF, Excel and CSV – optionally real-time mirroring to PostgreSQL, MariaDB or SQLite.
 site.f7_t;website;;Website: Funktion;Sicher im eigenen Netz;Secure in your own network
 site.f7_x;website;;Website;HTTPS mit eigener Zertifizierungsstelle, Token je Terminal, Echtzeituhr DS3231 als Zeitquelle für alle Geräte.;HTTPS with your own certificate authority, a token per terminal, DS3231 real-time clock as time source for all devices.
 site.f8_t;website;;Website: Funktion;Mehrsprachig;Multilingual
-site.f8_x;website;;Website;"Deutsch und Englisch eingebaut; weitere Sprachen sind eine neue Spalte in einer Excel-Tabelle.";"German and English built in; further languages are a new column in an Excel table."
+site.f8_x;website;;Website;Deutsch und Englisch eingebaut – weitere Sprachen sind eine neue Spalte in einer Excel-Tabelle.;German and English built in – further languages are a new column in an Excel table.
 site.bilder;website;;Website: Abschnitt;So sieht es aus;What it looks like
-site.bild_terminal;website;;Website: Bildunterschrift;"Terminal mit 4,3""-Touch-Display";"Terminal with 4.3"" touch display"
+site.bild_terminal;website;;Website: Bildunterschrift;Terminal mit 4,3″-Touch-Display;Terminal with 4.3″ touch display
 site.bild_web;website;;Website: Bildunterschrift;Monatsansicht in der Weboberfläche;Monthly view in the web interface
 site.bild_meldungen;website;;Website: Bildunterschrift;Meldungen am Terminal;Messages on the terminal
 site.bild_lcd;website;;Website: Bildunterschrift;Variante mit LCD 1602;Variant with LCD 1602
 site.aufbau;website;;Website: Abschnitt;Aufbau;Architecture
 site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Windows- bzw. Linux-PC. Terminals sind Raspberry Pis mit RC522-Leser, ESP32, PCs mit USB-Leser oder Handys; alle buchen verschlüsselt beim Server.;A server holds the database and the web interface – as a Raspberry Pi with SSD or as a Windows or Linux PC. Terminals are Raspberry Pis with an RC522 reader, ESP32 boards, PCs with a USB reader or phones; all record entries encrypted on the server.
 site.hardware;website;;Website: Abschnitt;Hardware zum Nachbauen;Hardware to build yourself
-site.hardware_x;website;;Website;"Raspberry Pi, Waveshare 4,3""-DSI-Display oder LCD 1602, RC522, zwei LEDs und ein Summer. Gehäuse aus 2 mm Sperrholz zum Lasern, Schaltplan als Fritzing-Datei – alles im Repository.";"Raspberry Pi, Waveshare 4.3"" DSI display or LCD 1602, RC522, two LEDs and a buzzer. Enclosure from 2 mm plywood for laser cutting, circuit diagram as Fritzing file – all in the repository."
+site.hardware_x;website;;Website;Raspberry Pi, Waveshare 4,3″-DSI-Display oder LCD 1602, RC522, zwei LEDs und ein Summer. Gehäuse aus 2 mm Sperrholz zum Lasern, Schaltplan als Fritzing-Datei – alles im Repository.;Raspberry Pi, Waveshare 4.3″ DSI display or LCD 1602, RC522, two LEDs and a buzzer. Enclosure from 2 mm plywood for laser cutting, circuit diagram as Fritzing file – all in the repository.
 site.bild_gehaeuse;website;;Website: Bildunterschrift;Gehäuse zum Lasern (Fingerzinken, Presspassung);Laser-cut enclosure (finger joints, press fit)
 site.bild_schaltplan;website;;Website: Bildunterschrift;Schaltplan;Circuit diagram
 site.doku;website;;Website: Abschnitt;Dokumentation;Documentation
@@ -558,18 +558,18 @@ site.loslegen_x;website;;Website;Projekt holen, Datenbank anlegen, Weboberfläch
 site.fuss;website;;Website: Fußzeile;Ein Projekt von Taxis Instruments · Freie Software unter der GNU GPL v3;A project by Taxis Instruments · Free software under the GNU GPL v3
 site.zurueck;website;;Website: Link in den Online-Anleitungen;Zur Startseite;Back to home page
 plan.titel;bild;;Beschriftung Schaltplan/Aufbau-Bild;tapGrid-Terminal – Schaltplan;tapGrid terminal – circuit diagram
-plan.untertitel;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3"" DSI oder LCD 1602 (I²C) · DS3231-RTC am Server";"Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3"" DSI or LCD 1602 (I²C) · DS3231 RTC on the server"
+plan.untertitel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3″ DSI oder LCD 1602 (I²C) · DS3231-RTC am Server;Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3″ DSI or LCD 1602 (I²C) · DS3231 RTC on the server
 plan.leiste;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 – J8 (40-polig);Raspberry Pi 4 – J8 (40 pins)
 plan.verdrahtung;bild;;Beschriftung Schaltplan/Aufbau-Bild;Verdrahtung;Wiring
 plan.irq;bild;;Beschriftung Schaltplan/Aufbau-Bild;nicht angeschlossen;not connected
 plan.display;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 2 / Pin 6 – nur falls das Display eigene Stromanschlüsse hat;pin 2 / pin 6 – only if the display has its own power pins
 plan.led_gruen;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED grün;LED green
 plan.led_rot;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED rot;LED red
-plan.led_gruen_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Pin 16 (GPIO23) → R1 330 Ω → Anode; Kathode → Pin 25 GND";"pin 16 (GPIO23) → R1 330 Ω → anode; cathode → pin 25 GND"
-plan.led_rot_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Pin 18 (GPIO24) → R2 330 Ω → Anode; Kathode → Pin 30 GND";"pin 18 (GPIO24) → R2 330 Ω → anode; cathode → pin 30 GND"
+plan.led_gruen_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 16 (GPIO23) → R1 330 Ω → Anode · Kathode → Pin 25 GND;pin 16 (GPIO23) → R1 330 Ω → anode · cathode → pin 25 GND
+plan.led_rot_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 18 (GPIO24) → R2 330 Ω → Anode · Kathode → Pin 30 GND;pin 18 (GPIO24) → R2 330 Ω → anode · cathode → pin 30 GND
 plan.summer;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer;Buzzer
 plan.summer_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin 12 (GPIO18) → R3 1 kΩ → Basis BC547;pin 12 (GPIO18) → R3 1 kΩ → base BC547
-plan.summer_x2;bild;;Beschriftung Schaltplan/Aufbau-Bild;"Emitter → Pin 14 GND; Kollektor → Summer −; Summer + → Pin 4 (5 V)";"emitter → pin 14 GND; collector → buzzer −; buzzer + → pin 4 (5 V)"
+plan.summer_x2;bild;;Beschriftung Schaltplan/Aufbau-Bild;Emitter → Pin 14 GND · Kollektor → Summer − · Summer + → Pin 4 (5 V);emitter → pin 14 GND · collector → buzzer − · buzzer + → pin 4 (5 V)
 plan.lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 (opt.);LCD 1602 (opt.)
 plan.lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;VCC → Pin 4 (5 V), GND → Pin 39, SDA → Pin 3, SCL → Pin 5;VCC → pin 4 (5 V), GND → pin 39, SDA → pin 3, SCL → pin 5
 plan.rtc;bild;;Beschriftung Schaltplan/Aufbau-Bild;DS3231 (Server);DS3231 (server)
@@ -580,12 +580,12 @@ plan.summer_treiber;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer-Treiber;Buz
 plan.summer_aktiv;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer (aktiv, 5 V);Buzzer (active, 5 V)
 plan.h1;bild;;Beschriftung Schaltplan/Aufbau-Bild;RC522 nur an 3,3 V (nicht 5 V). SPI und I²C aktivieren: sudo raspi-config → Interface Options.;RC522 only on 3.3 V (not 5 V). Enable SPI and I²C: sudo raspi-config → Interface Options.
 plan.h2;bild;;Beschriftung Schaltplan/Aufbau-Bild;Magnetischer Summer (Spule): zusätzlich 1N4148 antiparallel. Piezo-Summer: keine Diode nötig.;Magnetic buzzer (coil): add a 1N4148 antiparallel. Piezo buzzer: no diode needed.
-plan.h3;bild;;Beschriftung Schaltplan/Aufbau-Bild;"LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch; sicherer: Pull-ups entfernen oder Pegelwandler.";"The PCF8574 LCD adapter has pull-ups to 5 V: usually not critical; safer: remove the pull-ups or use a level shifter."
+plan.h3;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch – sicherer: Pull-ups entfernen oder Pegelwandler.;The PCF8574 LCD adapter has pull-ups to 5 V: usually not critical – safer: remove the pull-ups or use a level shifter.
 plan.h4;bild;;Beschriftung Schaltplan/Aufbau-Bild;DS3231-Modul ZS-042 lädt die Knopfzelle: bei CR2032 (nicht aufladbar) Diode/Widerstand der Ladeschaltung entfernen.;The ZS-042 DS3231 module charges the coin cell: with a CR2032 (not rechargeable) remove the diode/resistor of the charging circuit.
 plan.h5;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD (Client) und DS3231 (Server) teilen sich den I²C-Bus (Adressen 0x27/0x3F und 0x68) – beide gleichzeitig möglich.;LCD (client) and DS3231 (server) share the I²C bus (addresses 0x27/0x3F and 0x68) – both are possible at the same time.
 aufbau.titel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Aufbau der Zeiterfassung;Structure of the time tracking
 aufbau.client;bild;;Beschriftung Schaltplan/Aufbau-Bild;Client-Terminal;Client terminal
-aufbau.client_touch;bild;;Beschriftung Schaltplan/Aufbau-Bild;"4,3""-Touch + RC522";"4.3"" touch + RC522"
+aufbau.client_touch;bild;;Beschriftung Schaltplan/Aufbau-Bild;4,3″-Touch + RC522;4.3″ touch + RC522
 aufbau.client_touch_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;SD schreibgeschützt;SD write-protected
 aufbau.client_lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 + RC522;LCD 1602 + RC522
 aufbau.client_lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pi OS Lite, SD schreibgeschützt;Pi OS Lite, SD write-protected
@@ -618,11 +618,11 @@ esp.rc522_33;bild;;Beschriftung Schaltplan ESP32;3V3 (nie 5 V);3V3 (never 5 V)
 esp.irq;bild;;Beschriftung Schaltplan ESP32;nicht angeschlossen;not connected
 esp.lcd_vcc;bild;;Beschriftung Schaltplan ESP32;VIN / 5V (USB);VIN / 5V (USB)
 esp.lcd_i2c;bild;;Beschriftung Schaltplan ESP32;GPIO21 (SDA), GPIO22 (SCL) – über Pegelwandler oder Pull-ups des Adapters entfernen;GPIO21 (SDA), GPIO22 (SCL) – via level shifter or remove the adapter's pull-ups
-esp.led_gruen;bild;;Beschriftung Schaltplan ESP32;"GPIO25 → 330 Ω → Anode; Kathode → GND";"GPIO25 → 330 Ω → anode; cathode → GND"
-esp.led_rot;bild;;Beschriftung Schaltplan ESP32;"GPIO26 → 330 Ω → Anode; Kathode → GND";"GPIO26 → 330 Ω → anode; cathode → GND"
-esp.summer;bild;;Beschriftung Schaltplan ESP32;"GPIO33 → 1 kΩ → Basis BC547; Emitter → GND; Kollektor → Summer −; Summer + → VIN (5 V)";"GPIO33 → 1 kΩ → base BC547; emitter → GND; collector → buzzer −; buzzer + → VIN (5 V)"
-esp.h1;bild;;Beschriftung Schaltplan ESP32;"Der ESP32 arbeitet mit 3,3 V: RC522 an 3V3; das LCD braucht 5 V, seine I²C-Leitungen aber nur 3,3 V (Pegelwandler BSS138 oder Pull-ups am Adapter entfernen).";"The ESP32 works with 3.3 V: RC522 on 3V3; the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter)."
-esp.h2;bild;;Beschriftung Schaltplan ESP32;"Pinbezeichnungen stehen auf der Platine (GPIO-Nummer); die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.";"Pin names are printed on the board (GPIO number); the position of the pins differs between 30-pin and 38-pin boards."
+esp.led_gruen;bild;;Beschriftung Schaltplan ESP32;GPIO25 → 330 Ω → Anode · Kathode → GND;GPIO25 → 330 Ω → anode · cathode → GND
+esp.led_rot;bild;;Beschriftung Schaltplan ESP32;GPIO26 → 330 Ω → Anode · Kathode → GND;GPIO26 → 330 Ω → anode · cathode → GND
+esp.summer;bild;;Beschriftung Schaltplan ESP32;GPIO33 → 1 kΩ → Basis BC547 · Emitter → GND · Kollektor → Summer − · Summer + → VIN (5 V);GPIO33 → 1 kΩ → base BC547 · emitter → GND · collector → buzzer − · buzzer + → VIN (5 V)
+esp.h1;bild;;Beschriftung Schaltplan ESP32;Der ESP32 arbeitet mit 3,3 V: RC522 an 3V3 – das LCD braucht 5 V, seine I²C-Leitungen aber nur 3,3 V (Pegelwandler BSS138 oder Pull-ups am Adapter entfernen).;The ESP32 works with 3.3 V: RC522 on 3V3 – the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter).
+esp.h2;bild;;Beschriftung Schaltplan ESP32;Pinbezeichnungen stehen auf der Platine (GPIO-Nummer) – die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.;Pin names are printed on the board (GPIO number) – the position of the pins differs between 30-pin and 38-pin boards.
 esp.h3;bild;;Beschriftung Schaltplan ESP32;GPIO 6–11 (Flash) und 34–39 (nur Eingang) nicht verwenden. Versorgung: USB-Netzteil 5 V / 1 A am USB-Anschluss des Boards.;Do not use GPIO 6–11 (flash) and 34–39 (input only). Power: 5 V / 1 A USB power supply at the board's USB port.
 nav.mobil;web;;Menüpunkt HR;Mobil stempeln;Mobile clocking
 quelle.mobil;allg;;Herkunft einer Buchung;mobil (Handy);mobile (phone)

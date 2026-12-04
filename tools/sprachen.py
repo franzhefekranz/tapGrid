@@ -366,6 +366,12 @@ def cmd_pruefen(a):
     sprachen = list(i18n.sprachen())
     for name, pfad, schl in tabellen():
         spalten, zeilen = lesen(pfad)
+        if name == "texte":                      # ohne Anführungszeichen: GitHub-Vorschau, einfache Editoren
+            for r in zeilen:
+                for k, v in r.items():
+                    if v and (";" in v or '"' in v):
+                        fehler += 1
+                        print(f"Zeichen ; oder \" in texte.csv/{r[schl]} ({k}) – bitte · oder ″ verwenden")
         for r in zeilen:
             quelle = r.get(QUELLE, "")
             for code in sprachen:
