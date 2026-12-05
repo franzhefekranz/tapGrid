@@ -606,6 +606,14 @@ aufbau.fuss;bild;;Beschriftung Schaltplan/Aufbau-Bild;Die Clients holen ihre Uhr
 gehaeuse.karte;gehaeuse;24;Gravur auf der Gehäusefront (Großbuchstaben);KARTE HIER VORHALTEN;HOLD CARD HERE
 gehaeuse.ok;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);OK;OK
 gehaeuse.fehler;gehaeuse;8;Gravur auf der Gehäusefront (Großbuchstaben);FEHLER;ERROR
+gehaeuse.masse_dsi;bild;;Maßzeichnung RC522;Touch-Terminal (DSI-Display);Touch terminal (DSI display)
+gehaeuse.masse_lcd;bild;;Maßzeichnung RC522;LCD-Terminal · ESP32 · ESP32-C3;LCD terminal · ESP32 · ESP32-C3
+gehaeuse.masse_aussen;bild;;{w} {h} = mm;Front {w} × {h} mm · Blick von vorne;Front {w} × {h} mm · front view
+gehaeuse.masse_antenne;bild;;Maßzeichnung RC522;Antenne;Antenna
+gehaeuse.masse_stiftleiste;bild;;Maßzeichnung RC522;Stiftleiste;Pin header
+gehaeuse.masse_mitte;bild;;{x} {y} = mm;Mitte RC522: {x} mm von links · {y} mm von oben;RC522 centre: {x} mm from left · {y} mm from top
+gehaeuse.masse_hinweis1;bild;;Maßzeichnung RC522;Maße in mm ab Außenkante, 2 mm Sperrholz und 3D-Druck. 3 mm Sperrholz: alle Maße ab oben und links +1 mm.;Dimensions in mm from the outer edge, 2 mm plywood and 3D print. 3 mm plywood: all dimensions from top and left +1 mm.
+gehaeuse.masse_hinweis2;bild;;Maßzeichnung RC522;RC522 mit der glatten Seite direkt an die Innenseite der Front, Bauteile und Stiftleiste nach hinten. Gestrichelt: RFID-Rahmen.;RC522 with the smooth side directly against the inside of the front, components and pin header facing back. Dashed: RFID frame.
 lcd.wlan;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;WLAN verbinden;Connecting WiFi
 lcd.wlan_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;! WLAN fehlt;! No WiFi
 lcd.zeit_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;Uhrzeit fehlt;No time yet

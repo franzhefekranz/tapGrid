@@ -492,8 +492,15 @@ def diagramme(sprache, ziel: Path):
         subprocess.run(["rsvg-convert", "-w", str(breite), "-b", "white", "-o", str(ziel / f"{name}.png"), str(svg)],
                        check=True)
         svg.unlink()
+    # Lage des RC522 in den Gehäusen (Maßzeichnung)
+    sys.path.insert(0, str(WURZEL / "gehaeuse"))
+    import rc522_masse
+    svg = ziel / "e_rc522_masse.svg"
+    svg.write_text(rc522_masse.zeichnung(sprache), encoding="utf-8")
+    subprocess.run(["rsvg-convert", "-o", str(ziel / "e_rc522_masse.png"), str(svg)], check=True)
+    svg.unlink()
     kicad_bilder(sprache, ziel)
-    print("  ", ziel, "e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
+    print("  ", ziel, "e_rc522_masse, e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
 
 
 def kicad_bilder(sprache, ziel: Path):

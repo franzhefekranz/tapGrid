@@ -700,7 +700,7 @@ SSH-Zugang schützen: sicheres Passwort für den eigenen Benutzer, und wenn mög
 ![Bild 3: Zuschnitt des Gehäuses (rot schneiden, blau gravieren, Logo in seinen Grautönen)](../bilder/de/e_gehaeuse_zuschnitt.png)
 
 1. Displayrahmen hinter die Front leimen, sodass die sichtbare Fläche des Displays mittig im Fenster sitzt; Display einlegen.
-2. RFID-Rahmen hinter das gravierte Kartensymbol leimen. RC522 mit der glatten Rückseite (ohne Bauteile) nach vorne an die Front legen, die Stiftleiste nach rechts zu den Funkwellen; so liegt die Antenne hinter dem Kartensymbol. Abgewinkelte Stiftleiste auf der Bauteilseite einlöten, damit keine Pins nach vorne stehen. Mit Heißkleber oder Klebepad fixieren.
+2. RFID-Rahmen hinter das gravierte Kartensymbol leimen. RC522 mit der glatten Rückseite (ohne Bauteile) nach vorne an die Front legen, die Stiftleiste nach rechts zu den Funkwellen; so liegt die Antenne hinter dem Kartensymbol. Abgewinkelte Stiftleiste auf der Bauteilseite einlöten, damit keine Pins nach vorne stehen. Mit Heißkleber oder Klebepad fixieren. Lage und Maße: Bild 3b und Tabelle unten.
 3. LEDs von innen in die Löcher der Front drücken (grün links bei „OK“, rot rechts bei „FEHLER“).
 4. Seiten, Deckel und Boden einstecken; Deckel und Boden haben die Lüftungslöcher.
 5. Netzteil- und ggf. Netzwerkkabel von unten durch die Öffnung im Boden führen (die Stecker passen durch) und anschließen. Die Kabelblende von außen darüberschieben: USB-Kabel in den schmalen, Netzwerkkabel in den breiten Schlitz. Blende mit zwei M3-Schrauben (10 mm) und Muttern innen festschrauben; danach bleibt nur Platz für die Kabel.
@@ -708,6 +708,19 @@ SSH-Zugang schützen: sicheres Passwort für den eigenen Benutzer, und wenn mög
 7. Zwei Schrauben im Abstand von 80 mm waagerecht in die Wand setzen (Kopf ca. 3 mm vorstehen lassen), Gehäuse mit den Schlüssellöchern einhängen und nach unten ziehen.
 
 Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter Sonne und nicht über einem Heizkörper.
+
+**Lage des RC522** (Maße in mm ab Außenkante der Front, Blick von vorne; gilt für Lasergehäuse und 3D-Druck):
+
+![Bild 3b: Lage des RC522 in der Front](../bilder/de/e_rc522_masse.png)
+
+| Gehäuse | Front außen | Platine ab oben | ab unten | ab links/rechts | Mitte (von links / von oben) | RFID-Rahmen 70,5 × 50: ab oben / links |
+| --- | --- | --- | --- | --- | --- | --- |
+| Touch (DSI), 2 mm und 3D-Druck | 128 × 150 | 89,2 | 21,2 | 34 | 64 / 109 | 84 / 28,8 |
+| LCD, ESP32, ESP32-C3, 2 mm und 3D-Druck | 110 × 135 | 60,2 | 35,2 | 25 | 55 / 80 | 55 / 19,8 |
+| Touch (DSI), 3 mm | 130 × 152 | 90,2 | 22,2 | 35 | 65 / 110 | 85 / 29,8 |
+| LCD, ESP32, ESP32-C3, 3 mm | 112 × 137 | 61,2 | 36,2 | 26 | 56 / 81 | 56 / 20,8 |
+
+Die Platine (60 × 39,5 mm) sitzt waagerecht und mittig, die Stiftleiste rechts (von vorne gesehen). Die Antennenspule liegt dann links hinter dem gravierten Kartensymbol. Die Rückseite der Front hat eine leichte Gravur als Anschlag für den RFID-Rahmen. Bei einem eigenen Gehäuse: Abstand zwischen Antenne und Außenseite höchstens etwa 5 mm Holz oder Kunststoff, kein Metall davor oder direkt dahinter; mindestens 10 mm Abstand zu Display, Pi und Kabeln. Maße für alle Varianten ausgeben: `python3 gehaeuse/rc522_masse.py --tabelle`.
 
 **LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt quer mit Abstandsbolzen auf der Rückwand (Langlöcher): Bauteilseite nach vorne, GPIO-Leiste oben, USB-C-Buchse unten zur Kabelöffnung, USB- und Netzwerkbuchsen von vorne gesehen rechts. Die Langlöcher sind so versetzt, dass die Platine dann mittig im Gehäuse sitzt. RFID-Rahmen und LEDs wie oben.
 

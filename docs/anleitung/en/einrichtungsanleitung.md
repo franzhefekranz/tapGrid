@@ -703,7 +703,7 @@ Protect SSH access: a secure password for your own user, and if possible key-bas
 ![Figure 3: Cutting layout of the enclosure (red = cut, blue = engrave, logo in its original grey tones)](../bilder/en/e_gehaeuse_zuschnitt.png)
 
 1. Glue the display frame behind the front so that the visible area of the display sits centred in the window; insert the display.
-2. Glue the RFID frame behind the engraved card symbol. Place the RC522 with its smooth back side (without components) facing forward against the front, with the pin header to the right towards the radio waves; this puts the antenna behind the card symbol. Solder an angled pin header on the component side so that no pins stick out to the front. Fix it with hot glue or an adhesive pad.
+2. Glue the RFID frame behind the engraved card symbol. Place the RC522 with the smooth back (without components) facing forward against the front, pin header to the right towards the radio waves; this way the antenna lies behind the card symbol. Solder the angled pin header on the component side so that no pins stick out to the front. Fix with hot glue or an adhesive pad. Position and dimensions: figure 3b and the table below.
 3. Press the LEDs into the holes in the front from the inside (green on the left at “OK”, red on the right at “FEHLER”).
 4. Insert sides, lid and bottom; lid and bottom have the ventilation holes.
 5. Feed the power cable and, if used, the network cable from below through the opening in the bottom panel (the plugs fit through) and connect them. Slide the cable cover over it from the outside: USB cable into the narrow slot, network cable into the wide slot. Fasten the cover with two M3 screws (10 mm) and nuts on the inside; afterwards there is only room for the cables.
@@ -711,6 +711,19 @@ Protect SSH access: a secure password for your own user, and if possible key-bas
 7. Put two screws horizontally into the wall 80 mm apart (let the heads stick out about 3 mm), hang the enclosure on the keyholes and pull it down.
 
 Mounting height: card symbol about 110–130 cm above the floor, not in direct sunlight and not above a radiator.
+
+**Position of the RC522** (dimensions in mm from the outer edge of the front, front view; applies to the laser-cut enclosure and the 3D print):
+
+![Figure 3b: Position of the RC522 in the front](../bilder/en/e_rc522_masse.png)
+
+| Enclosure | Front outside | Board from top | from bottom | from left/right | Centre (from left / from top) | RFID frame 70.5 × 50: from top / left |
+| --- | --- | --- | --- | --- | --- | --- |
+| Touch (DSI), 2 mm and 3D print | 128 × 150 | 89.2 | 21.2 | 34 | 64 / 109 | 84 / 28.8 |
+| LCD, ESP32, ESP32-C3, 2 mm and 3D print | 110 × 135 | 60.2 | 35.2 | 25 | 55 / 80 | 55 / 19.8 |
+| Touch (DSI), 3 mm | 130 × 152 | 90.2 | 22.2 | 35 | 65 / 110 | 85 / 29.8 |
+| LCD, ESP32, ESP32-C3, 3 mm | 112 × 137 | 61.2 | 36.2 | 26 | 56 / 81 | 56 / 20.8 |
+
+The board (60 × 39.5 mm) sits horizontally and centred, with the pin header on the right (seen from the front). The antenna coil then lies on the left behind the engraved card symbol. The back of the front has a light engraving as a stop for the RFID frame. For your own enclosure: at most about 5 mm of wood or plastic between the antenna and the outside, no metal in front of it or directly behind it; at least 10 mm distance to display, Pi and cables. Print the dimensions for all variants: `python3 gehaeuse/rc522_masse.py --tabelle`.
 
 **LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi is mounted horizontally on the back panel with standoffs (slots): component side facing forward, GPIO header at the top, USB-C socket at the bottom towards the cable opening, USB and network sockets on the right as seen from the front. The slots are offset so that the board then sits centred in the enclosure. RFID frame and LEDs as above.
 
