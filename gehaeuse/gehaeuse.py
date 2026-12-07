@@ -12,6 +12,9 @@ Wandgehäuse aus 2 mm Sperrholz mit Fingerzinken (Presspassung, ohne Schrauben):
 Varianten:
   dsi  (Standard) – 4,3"-Touch-Display, außen 128 × 150 × 50 mm
   lcd             – LCD 1602 (I²C) für Client-Terminals, außen 110 × 135 × 44 mm; Pi auf der Rückwand
+  esp32, c3       – wie lcd mit ESP32 DevKit bzw. ESP32-C3 Super Mini statt Pi (flacher)
+  tft, esp32_tft, c3_tft – dieselben mit Farbdisplay ST7789 1,69" (Platine 31,38 × 48,56 mm) statt LCD,
+                    15 mm höher; das Glas sitzt in einem Rahmen direkt hinter der Front
 
 Aufruf:
   python3 gehaeuse.py                       # ohne Kerf-Kompensation (Kompensation in der Lasersoftware)
@@ -77,11 +80,23 @@ LCD_RAHMEN_W, LCD_RAHMEN_H = 71.6, 24.6
 LCD_LOCH_X, LCD_LOCH_Y, LCD_LOCH_D = 75.0, 31.0, 3.2
 LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 
+# Farbdisplay ST7789 1,69" (240 × 280): Platine 31,38 × 48,56 × 4,8 mm, Anschlussleiste an einer Schmalseite.
+# Glas und sichtbare Fläche nach Datenblatt üblicher 1,69"-Panels – bitte am eigenen Display nachmessen!
+TFT_PLATINE_W, TFT_PLATINE_H = 31.38, 48.56
+TFT_GLAS_W, TFT_GLAS_H = 30.07, 37.43    # Glas (Außenmaß), sitzt im Rahmen hinter der Front
+TFT_AKTIV_W, TFT_AKTIV_H = 27.97, 32.63  # sichtbare Fläche (Ecken gerundet)
+TFT_GLAS_DY = 0.0                         # Versatz Glasmitte zur Platinenmitte (+ = zur Anschlussleiste hin)
+TFT_FENSTER_RAND = 0.5                    # Fenster je Seite größer als die sichtbare Fläche
+TFT_OBEN = 9.0                            # Oberkante Platine ab Außenkante oben
+TFT_SPIEL = 0.3                           # Luft des Glases im Rahmen
+
 # ESP32-Variante: DevKit (30 Pins 51,5 × 28,3 mm, 38 Pins 54,4 × 27,9 mm) zwischen drei Leisten auf der Rückwand
 ESP_B, ESP_L = 28.8, 55.0          # Innenmaß zwischen den Leisten (passt für beide Boards)
 C3_B, C3_L = 18.4, 23.0            # Variante c3: ESP32-C3 Super Mini (22,5 × 18 mm), USB-C nach unten
 ESP_LEISTE = 4.0                   # Breite der Halteleisten
 ESP_TIEFE = 34.0                   # Innentiefe: ESP32 mit Dupont-Steckern (~24 mm) hinter der RC522-Platine (~5 mm)
+
+VARIANTEN = ["dsi", "lcd", "esp32", "c3", "tft", "esp32_tft", "c3_tft"]
 
 ROT, BLAU = "#ff0000", "#0000ff"
 LOGO_SCHWARZ, LOGO_GRAU = "#373737", "#c5c5c5"   # Originalfarben des Taxis-Logos = eigene Gravurebenen
@@ -351,15 +366,18 @@ def bauen(variante="dsi"):
     ``c3`` (ESP32-C3 Super Mini). info enthält die Außenmaße ``W``, ``H``, ``D`` und die Lage von
     Display und RC522 (für 3D-Druck und Maßzeichnung).
     """
-    esp = variante in ("esp32", "c3")
-    lcd = variante in ("lcd", "esp32", "c3")
-    eb, el = (C3_B, C3_L) if variante == "c3" else (ESP_B, ESP_L)
+    tft = variante.endswith("_tft") or variante == "tft"
+    basis = variante.replace("_tft", "") if variante != "tft" else "lcd"
+    esp = basis in ("esp32", "c3")
+    lcd = basis in ("lcd", "esp32", "c3")          # kleines Display, Pi bzw. ESP32 auf der Rückwand
+    eb, el = (C3_B, C3_L) if basis == "c3" else (ESP_B, ESP_L)
+    mehr_h = 15.0 if tft else 0.0                  # Farbdisplay ist höher als das LCD 1602
     if esp:
-        W, H, D = 110.0, 135.0, ESP_TIEFE + 2 * T
-        rfid_oben = 60.0
+        W, H, D = 110.0, 135.0 + mehr_h, ESP_TIEFE + 2 * T
+        rfid_oben = 60.0 + mehr_h
     elif lcd:
-        W, H, D = 110.0, 135.0, 40.0 + 2 * T
-        rfid_oben = 60.0
+        W, H, D = 110.0, 135.0 + mehr_h, 40.0 + 2 * T
+        rfid_oben = 60.0 + mehr_h
     else:
         W, H, D = B_AUSSEN, H_AUSSEN, INNEN_TIEFE + 2 * T
         rfid_oben = RFID_OBEN
@@ -384,7 +402,12 @@ def bauen(variante="dsi"):
 
     # --- Front (Koordinaten von oben links, Blick von vorne)
     disp_cx, disp_cy = W / 2, DISP_OBEN + DISP_H / 2
-    if lcd:
+    tft_cy = TFT_OBEN + TFT_PLATINE_H / 2            # Platinenmitte
+    glas_cy = tft_cy + TFT_GLAS_DY                   # Anschlussleiste unten: + Versatz rückt das Glas nach unten
+    if tft:
+        # Fenster für die sichtbare Fläche; das Glas liegt innen im Displayrahmen an der Front an
+        front.rechteck(W / 2, glas_cy, TFT_AKTIV_W + 2 * TFT_FENSTER_RAND, TFT_AKTIV_H + 2 * TFT_FENSTER_RAND, 3.0)
+    elif lcd:
         lcd_cy = LCD_OBEN + 18.0
         front.rechteck(W / 2, lcd_cy, LCD_RAHMEN_W, LCD_RAHMEN_H, 0.8)
         for sx in (-1, 1):
@@ -455,17 +478,26 @@ def bauen(variante="dsi"):
 
     # --- Innenrahmen
     dr_rand = 4.0
-    drahmen = Teil("Displayrahmen", DISP_W + 2 * dr_rand, DISP_H + 2 * dr_rand)
-    drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, DISP_W + DISP_SPIEL, DISP_H + DISP_SPIEL, 0.5)
+    if tft:
+        # Rahmen um das Glas (2 mm wie das Glas mit Folie): zentriert es auf dem Fenster, die Platine liegt
+        # hinten auf dem Rahmen auf und wird mit zwei Tropfen Heißkleber oder Klebeband an den Ecken gehalten
+        drahmen = Teil("Displayrahmen", TFT_PLATINE_W + 2 * dr_rand, TFT_GLAS_H + 2 * dr_rand + 6)
+        drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, TFT_GLAS_W + TFT_SPIEL, TFT_GLAS_H + TFT_SPIEL, 0.5)
+        disp_rahmen_cy = glas_cy
+    else:
+        drahmen = Teil("Displayrahmen", DISP_W + 2 * dr_rand, DISP_H + 2 * dr_rand)
+        drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, DISP_W + DISP_SPIEL, DISP_H + DISP_SPIEL, 0.5)
+        disp_rahmen_cy = disp_cy
     rrahmen = Teil("RFID-Rahmen", RC522_W + 2 * RFID_RAHMEN_RAND, RC522_H + 2 * RFID_RAHMEN_RAND)
     rrahmen.rechteck(rrahmen.w / 2, rrahmen.h / 2, RC522_W, RC522_H, 0.5)
     # Anschlagmarken für die Rahmen auf der Front-Rückseite: leichte Gravur
     front.gravur_hinten = [
-        (W / 2, disp_cy, drahmen.w, drahmen.h),
+        (W / 2, disp_rahmen_cy, drahmen.w, drahmen.h),
         (rf_cx, rf_cy, rrahmen.w, rrahmen.h),
     ]
 
-    teile += [front, rueck, deckel, boden, seite_l, seite_r, kabelblende()] + ([] if lcd else [drahmen]) + [rrahmen]
+    teile += [front, rueck, deckel, boden, seite_l, seite_r, kabelblende()] + \
+        ([drahmen] if tft or not lcd else []) + [rrahmen]
     if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
         teile += [Teil("ESP32-Leiste links", ESP_LEISTE, el), Teil("ESP32-Leiste rechts", ESP_LEISTE, el),
                   Teil("ESP32-Leiste oben", eb + 2 * ESP_LEISTE, ESP_LEISTE)]
@@ -476,7 +508,8 @@ def bauen(variante="dsi"):
                 t.gravur = [f'<g transform="translate({d:.3f},{d:.3f})">' + "".join(t.gravur) + "</g>"]
             if getattr(t, "gravur_hinten", None):
                 t.gravur_hinten = [(cx + d, cy + d, w, h) for (cx, cy, w, h) in t.gravur_hinten]
-    info = {"W": WA, "H": HA, "D": D, "nW": nW, "nH": nH, "nD": nD}
+    info = {"W": WA, "H": HA, "D": D, "nW": nW, "nH": nH, "nD": nD, "tft": tft,
+            "tft_glas_cy": glas_cy + d, "tft_platine_cy": tft_cy + d}
     return teile, info
 
 
@@ -547,7 +580,7 @@ def vorschau(teile, info):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--offset", type=float, default=0.0, help="Konturversatz je Seite in mm (z. B. 0.075)")
-    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32", "c3"], default="dsi")
+    ap.add_argument("--variante", choices=VARIANTEN, default="dsi")
     ap.add_argument("--sprache", default="de", help="Sprache der Gravurtexte (de, en, …)")
     ap.add_argument("--material", type=float, default=2.0, help="Materialstärke in mm (2 oder 3)")
     ap.add_argument("--out", default=None)

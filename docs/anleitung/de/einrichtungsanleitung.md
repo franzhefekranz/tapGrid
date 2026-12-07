@@ -219,7 +219,7 @@ Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertrag
 | RES | 15 | GPIO22 |
 | BLK | 33 | GPIO13 (Hintergrundlicht; oder fest an 3,3 V) |
 
-In der `config.ini` `anzeige = st7789` setzen, am einfachsten mit `sudo tapgrid-rolle server-tft` bzw. `client-tft` (5.2). Andere Pins, Größe oder Lage des Panels stehen unter `[hardware]` (`tft_dc_gpio`, `tft_rst_gpio`, `tft_bl_gpio`, `tft_breite`, `tft_hoehe`, `tft_x_versatz`, `tft_y_versatz`); `drehung = 90` legt das Display quer. Ist das Bild um einige Pixel verschoben oder am Rand verrauscht, stimmt der Versatz nicht: 1,69" mit 240 × 280 braucht `tft_y_versatz = 20`, 1,3"/1,54" mit 240 × 240 meist `0`. Ein Gehäuse mit passendem Ausschnitt folgt.
+In der `config.ini` `anzeige = st7789` setzen, am einfachsten mit `sudo tapgrid-rolle server-tft` bzw. `client-tft` (5.2). Andere Pins, Größe oder Lage des Panels stehen unter `[hardware]` (`tft_dc_gpio`, `tft_rst_gpio`, `tft_bl_gpio`, `tft_breite`, `tft_hoehe`, `tft_x_versatz`, `tft_y_versatz`); `drehung = 90` legt das Display quer. Ist das Bild um einige Pixel verschoben oder am Rand verrauscht, stimmt der Versatz nicht: 1,69" mit 240 × 280 braucht `tft_y_versatz = 20`, 1,3"/1,54" mit 240 × 240 meist `0`. Passende Gehäuse (Pi, ESP32, ESP32-C3) beschreibt 8.4.
 
 ### 3.5 Server: Echtzeituhr DS3231
 
@@ -804,10 +804,21 @@ Montagehöhe: Kartensymbol etwa 110–130 cm über dem Boden, nicht in direkter 
 | LCD, ESP32, ESP32-C3, 2 mm und 3D-Druck | 110 × 135 | 60,2 | 35,2 | 25 | 55 / 80 | 55 / 19,8 |
 | Touch (DSI), 3 mm | 130 × 152 | 90,2 | 22,2 | 35 | 65 / 110 | 85 / 29,8 |
 | LCD, ESP32, ESP32-C3, 3 mm | 112 × 137 | 61,2 | 36,2 | 26 | 56 / 81 | 56 / 20,8 |
+| Farbdisplay (Pi, ESP32, C3), 2 mm und 3D-Druck | 110 × 150 | 75,2 | 35,2 | 25 | 55 / 95 | 70 / 19,8 |
+| Farbdisplay (Pi, ESP32, C3), 3 mm | 112 × 152 | 76,2 | 36,2 | 26 | 56 / 96 | 71 / 20,8 |
 
 Die Platine (60 × 39,5 mm) sitzt waagerecht und mittig, die Stiftleiste rechts (von vorne gesehen). Die Antennenspule liegt dann links hinter dem gravierten Kartensymbol. Die Rückseite der Front hat eine leichte Gravur als Anschlag für den RFID-Rahmen. Bei einem eigenen Gehäuse: Abstand zwischen Antenne und Außenseite höchstens etwa 5 mm Holz oder Kunststoff, kein Metall davor oder direkt dahinter; mindestens 10 mm Abstand zu Display, Pi und Kabeln. Maße für alle Varianten ausgeben: `python3 gehaeuse/rc522_masse.py --tabelle`.
 
 **LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt quer mit Abstandsbolzen auf der Rückwand (Langlöcher): Bauteilseite nach vorne, GPIO-Leiste oben, USB-C-Buchse unten zur Kabelöffnung, USB- und Netzwerkbuchsen von vorne gesehen rechts. Die Langlöcher sind so versetzt, dass die Platine dann mittig im Gehäuse sitzt. RFID-Rahmen und LEDs wie oben.
+
+**Farbdisplay ST7789** (`gehaeuse_tapgrid_tft.svg` mit Pi, `gehaeuse_tapgrid_esp32_tft.svg`, `gehaeuse_tapgrid_c3_tft.svg`): wie die LCD- bzw. ESP32-Gehäuse, aber 15 mm höher (110 × 150 mm). Die Front hat ein Fenster für die sichtbare Fläche (29 × 33,6 mm, Ecken gerundet).
+
+![Bild 3c: Zuschnitt mit Farbdisplay ST7789 (110 × 150 × 44 mm)](../bilder/de/e_gehaeuse_tft.png)
+
+1. Den Displayrahmen innen so hinter die Front leimen, dass seine Öffnung mittig um das Fenster liegt (die leichte Gravur auf der Innenseite zeigt die Lage). Die Displayplatine (31,4 × 48,6 mm) sitzt senkrecht, die Anschlussleiste unten; die Platine beginnt 9 mm unter der Oberkante (Bild 3b).
+2. Das Display mit dem Glas nach vorne in den Rahmen legen: Das Glas (ca. 30 × 37,4 mm) liegt im Rahmen an der Front an, die Platine liegt hinten auf dem Rahmen auf. Mit zwei Tropfen Heißkleber an den Platinenecken oder Gewebeband fixieren, nicht auf das Glas kleben.
+3. Die Schutzfolie vorher abziehen. Zeigt das Bild auf dem Kopf, in der `config.ini` `drehung = 180` setzen (ESP32: `TFT_DREHUNG 2` in `config.h`).
+4. Vor dem Lasern die Glasmaße am eigenen Display nachmessen: Sie stehen als `TFT_GLAS_W`, `TFT_GLAS_H` und `TFT_AKTIV_W/H` in `gehaeuse/gehaeuse.py`. Sitzt das Glas nicht mittig auf der Platine, den Versatz in `TFT_GLAS_DY` eintragen und die Dateien neu erzeugen (`python3 gehaeuse.py --variante tft`).
 
 **3 mm Sperrholz statt 2 mm:** die Dateien mit der Endung `_3mm` nehmen (z. B. `gehaeuse_tapgrid_lcd_3mm.svg`, erzeugt mit `python3 gehaeuse.py --variante lcd --material 3`). Die Innenmaße bleiben gleich, das Gehäuse wird außen in jeder Richtung 2 mm größer; Zinken, Ausschnitte und Gravur passen sich an. Der RC522 liest durch 3 mm Holz genauso zuverlässig; er muss nur direkt an der Innenseite der Front anliegen. Die Schrauben des LCD-Moduls brauchen 1 mm mehr Länge.
 
@@ -815,7 +826,7 @@ Die Platine (60 × 39,5 mm) sitzt waagerecht und mittig, die Stiftleiste rechts 
 
 ![Bild 3a: 3D-Druck-Gehäuse (LCD-Variante), Deckel mit Rastzungen](../bilder/de/e_gehaeuse_3d.png)
 
-- **Dateien:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (englische Gravur: `_en`) und `stl/tapgrid3d_<variante>_deckel.stl`, Varianten `dsi`, `lcd` und `esp32`. Zum Anpassen die OpenSCAD-Dateien `tapgrid3d_<variante>_<sprache>.scad`.
+- **Dateien:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (englische Gravur: `_en`) und `stl/tapgrid3d_<variante>_deckel.stl`, Varianten `dsi`, `lcd`, `esp32`, `c3` sowie `tft`, `esp32_tft` und `c3_tft` mit Farbdisplay. Zum Anpassen die OpenSCAD-Dateien `tapgrid3d_<variante>_<sprache>.scad`.
 - **Drucken:** Gehäuse mit der Front nach unten, Deckel mit der Außenseite nach unten, beides ohne Stützen. PETG ist am besten, weil die Rastzungen darin dauerhaft federn; PLA geht auch. 0,2 mm Schichthöhe, 3 Wandlinien.
 - **Farbige Schrift:** Die Gravur ist 0,6 mm tief. Mit der Farbe der Front beginnen, nach 0,6 mm (bei 0,2 mm Schichthöhe nach der 3. Schicht) auf die Schriftfarbe wechseln und zwei Schichten später zurück.
 - **Zusammenbau:** Display bzw. LCD, RC522 und LEDs wie oben einsetzen; den RC522 im angedruckten Rahmen mit Heißkleber fixieren. Pi bzw. ESP32 sitzen auf dem Deckel. Kabel von unten durch die Öffnung im Boden führen und die Kabelblende (`stl/tapgrid3d_kabelblende.stl`) mit zwei M3-Schrauben und Muttern festschrauben, dann den Deckel aufsetzen und eindrücken, bis alle vier Nasen hörbar in den Fenstern der Seitenwände einrasten.

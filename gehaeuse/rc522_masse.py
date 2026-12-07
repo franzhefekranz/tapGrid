@@ -19,7 +19,7 @@ import gehaeuse as g  # noqa: E402
 from zeit import i18n  # noqa: E402
 
 PLATINE_W, PLATINE_H = 60.0, 39.5        # RC522-Platine
-VARIANTEN = (("dsi", "gehaeuse.masse_dsi"), ("lcd", "gehaeuse.masse_lcd"))
+VARIANTEN = (("dsi", "gehaeuse.masse_dsi"), ("lcd", "gehaeuse.masse_lcd"), ("tft", "gehaeuse.masse_tft"))
 
 
 def masse(variante: str, material: float = 2.0) -> dict:
@@ -56,7 +56,7 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
     t = lambda k, **kw: i18n.t(k, sprache, **kw)   # noqa: E731
     z = lambda x: _zahl(x, sprache)                # noqa: E731
     S = 3.2                                        # px pro mm
-    rand_l, rand_o, luecke = 40, 70, 150
+    rand_l, rand_o, luecke = 90, 70, 190
     teile_svg, x0 = [], rand_l
     hoehe = 0
     for variante, titel in VARIANTEN:
@@ -74,6 +74,24 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
         if variante == "dsi":
             fw, fh = g.AKTIV_W + 2 * g.FENSTER_RAND, g.AKTIV_H + 2 * g.FENSTER_RAND
             fcx, fcy = W / 2, g.DISP_OBEN + g.DISP_H / 2 + dd
+        elif variante == "tft":
+            # Platine des Farbdisplays (gestrichelt, hinter dem Rahmen) mit Maßen ab Oberkante
+            tw, th = g.TFT_PLATINE_W, g.TFT_PLATINE_H
+            tx, ty = W / 2 - tw / 2, g.TFT_OBEN + dd
+            o.append(f'<rect x="{X(tx)}" y="{Y(ty)}" width="{tw * S}" height="{th * S}" rx="2" class="tft"/>')
+            for i in range(8):     # Anschlussleiste unten
+                o.append(f'<circle cx="{X(W / 2 + (i - 3.5) * 2.54)}" cy="{Y(ty + th - 2.2)}" r="2.6" class="pin"/>')
+            o.append(f'<path d="M{X(tx)},{Y(ty)} H{X(-6)} M{X(tx)},{Y(ty + th)} H{X(-6)}" class="hilfe"/>')
+            for y1, y2, txt in ((0, ty, z(ty)), (ty, ty + th, z(th))):
+                o.append(f'<path d="M{X(-4)},{Y(y1)} V{Y(y2)}" class="masslinie"/>')
+                for yy in (y1, y2):
+                    o.append(f'<path d="M{X(-4) - 5},{Y(yy)} h10" class="masslinie"/>')
+                o.append(f'<text x="{X(-4) - 8}" y="{(Y(y1) + Y(y2)) / 2 + 5}" class="mass" '
+                         f'text-anchor="end">{txt}</text>')
+            for i, zeile in enumerate(t("gehaeuse.masse_tft_platine", w=z(tw), h=z(th)).split(", ")):
+                o.append(f'<text x="{X(tx + tw) + 8}" y="{Y(ty + th / 2) + i * 17}" class="klein">{zeile}</text>')
+            fw, fh = g.TFT_AKTIV_W + 2 * g.TFT_FENSTER_RAND, g.TFT_AKTIV_H + 2 * g.TFT_FENSTER_RAND
+            fcx, fcy = W / 2, ty + th / 2 + g.TFT_GLAS_DY
         else:
             fw, fh = g.LCD_RAHMEN_W, g.LCD_RAHMEN_H
             fcx, fcy = W / 2, g.LCD_OBEN + 18.0 + dd
@@ -141,6 +159,7 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
       .pin { fill: #fbbf24; stroke: #92400e }
       .mitte { stroke: #fff; stroke-width: 2 }
       .led { fill: #d1d5db; stroke: #6b7280 }
+      .tft { fill: #0f766e; fill-opacity: .25; stroke: #0f766e; stroke-width: 1.5; stroke-dasharray: 6 3 }
       .fenster { fill: #374151; fill-opacity: .18; stroke: #6b7280; stroke-width: 1 }
       .masslinie { stroke: #b91c1c; stroke-width: 1.3; fill: none }
       .hilfe { stroke: #b91c1c; stroke-width: .8; stroke-dasharray: 3 3; fill: none }
@@ -161,9 +180,9 @@ def main():
     a = ap.parse_args()
     if a.tabelle:
         for mat in (2.0, 3.0):
-            for v in ("dsi", "lcd", "esp32", "c3"):
+            for v in g.VARIANTEN:
                 m = masse(v, mat)
-                print(f"{v:5} {mat:.0f} mm: außen {m['W']:.0f}×{m['H']:.0f}  Platine oben {m['oben']:.1f}  "
+                print(f"{v:9} {mat:.0f} mm: außen {m['W']:.0f}×{m['H']:.0f}  Platine oben {m['oben']:.1f}  "
                       f"unten {m['unten']:.1f}  links {m['links']:.1f}  rechts {m['rechts']:.1f}  "
                       f"Mitte {m['cx']:.1f}/{m['cy']:.1f}  Rahmen {m['rahmen'][2]:.1f}×{m['rahmen'][3]:.1f} "
                       f"ab oben {m['rahmen'][1]:.1f} links {m['rahmen'][0]:.1f}")

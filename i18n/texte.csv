@@ -779,3 +779,5 @@ aktion.auftrag_abschliessen;web;;Protokoll;Auftrag abgeschlossen;Order closed
 aktion.auftrag_oeffnen;web;;Protokoll;Auftrag wieder geöffnet;Order reopened
 aktion.auftrag_import;web;;Protokoll;Aufträge importiert;Orders imported
 aktion.export_auftraege;web;;Protokoll;Auftragsauswertung exportiert;Order report exported
+gehaeuse.masse_tft;gehaeuse;;;Farbdisplay ST7789 (Pi, ESP32, C3);ST7789 colour display (Pi, ESP32, C3)
+gehaeuse.masse_tft_platine;gehaeuse;;;Display-Platine, {w} × {h} mm, Anschlüsse unten;Display board, {w} × {h} mm, pins at the bottom

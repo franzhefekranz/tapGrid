@@ -143,13 +143,18 @@ def erzeugen(variante, sprache):
     # Rahmen innen an der Front (Lage aus dem Lasergehäuse, y nach oben umgerechnet)
     rahmen = []
     for (cx, cy, w, h) in getattr(front, "gravur_hinten", []):
-        name = "display" if abs(w - (g.DISP_W + 8)) < 0.01 else "rfid"
-        if name == "display" and variante != "dsi":
+        name = "rfid" if abs(w - (g.RC522_W + 2 * g.RFID_RAHMEN_RAND)) < 0.01 else "display"
+        if name == "display" and not (variante == "dsi" or info.get("tft")):
             continue
-        iw, ih = (g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL) if name == "display" else (g.RC522_W, g.RC522_H)
+        if name == "rfid":
+            iw, ih = g.RC522_W, g.RC522_H
+        elif info.get("tft"):       # Farbdisplay: Rahmen um das Glas
+            iw, ih = g.TFT_GLAS_W + g.TFT_SPIEL, g.TFT_GLAS_H + g.TFT_SPIEL
+        else:
+            iw, ih = g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL
         rahmen.append((cx, H - cy, iw, ih))
     leisten = []
-    if variante in ("esp32", "c3"):
+    if variante.replace("_tft", "") in ("esp32", "c3"):
         for (cx, cy, w, h) in rueck.gravur_hinten:          # U aus drei Leisten, unten offen
             x, y = W - cx, H - cy
             L = g.ESP_LEISTE
@@ -285,12 +290,12 @@ def erzeugen(variante, sprache):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variante", choices=["dsi", "lcd", "esp32", "c3"], action="append")
+    ap.add_argument("--variante", choices=g.VARIANTEN, action="append")
     ap.add_argument("--sprache", action="append")
     a = ap.parse_args()
     ziel = HIER / "3d"
     ziel.mkdir(exist_ok=True)
-    for v in a.variante or ["dsi", "lcd", "esp32", "c3"]:
+    for v in a.variante or g.VARIANTEN:
         for s in a.sprache or ["de", "en"]:
             datei = ziel / f"tapgrid3d_{v}_{s}.scad"
             datei.write_text(erzeugen(v, s), encoding="utf-8")

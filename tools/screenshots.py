@@ -639,7 +639,7 @@ def diagramme(sprache, ziel: Path):
     (ziel / "e_esp32_schaltplan.svg").unlink()
     # Gehäusezuschnitte mit Gravurtexten in dieser Sprache
     for variante, name, breite in (("dsi", "e_gehaeuse_zuschnitt", 1176), ("lcd", "e_gehaeuse_lcd", 1079),
-                                   ("esp32", "e_gehaeuse_esp32", 1079)):
+                                   ("esp32", "e_gehaeuse_esp32", 1079), ("tft", "e_gehaeuse_tft", 1079)):
         svg = ziel / f"{name}.svg"
         subprocess.run([sys.executable, str(WURZEL / "gehaeuse" / "gehaeuse.py"), "--variante", variante,
                         "--sprache", sprache, "--out", str(svg)], check=True, stdout=subprocess.DEVNULL)

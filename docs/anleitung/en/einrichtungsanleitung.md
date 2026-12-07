@@ -222,7 +222,7 @@ The adapter pulls SDA and SCL up to 5 V with resistors; the Pi's pins are actual
 | RES | 15 | GPIO22 |
 | BLK | 33 | GPIO13 (backlight; or tied to 3.3 V) |
 
-Set `anzeige = st7789` in `config.ini`, most easily with `sudo tapgrid-rolle server-tft` or `client-tft` (5.2). Other pins, panel size or position are under `[hardware]` (`tft_dc_gpio`, `tft_rst_gpio`, `tft_bl_gpio`, `tft_breite`, `tft_hoehe`, `tft_x_versatz`, `tft_y_versatz`); `drehung = 90` turns the display to landscape. If the picture is shifted by a few pixels or noisy at the edge, the offset is wrong: 1.69" with 240 × 280 needs `tft_y_versatz = 20`, 1.3"/1.54" with 240 × 240 usually `0`. An enclosure with a matching cutout will follow.
+Set `anzeige = st7789` in `config.ini`, most easily with `sudo tapgrid-rolle server-tft` or `client-tft` (5.2). Other pins, panel size or position are under `[hardware]` (`tft_dc_gpio`, `tft_rst_gpio`, `tft_bl_gpio`, `tft_breite`, `tft_hoehe`, `tft_x_versatz`, `tft_y_versatz`); `drehung = 90` turns the display to landscape. If the picture is shifted by a few pixels or noisy at the edge, the offset is wrong: 1.69" with 240 × 280 needs `tft_y_versatz = 20`, 1.3"/1.54" with 240 × 240 usually `0`. Matching enclosures (Pi, ESP32, ESP32-C3) are described in 8.4.
 
 ### 3.5 Server: real-time clock DS3231
 
@@ -807,10 +807,21 @@ Mounting height: card symbol about 110–130 cm above the floor, not in direct s
 | LCD, ESP32, ESP32-C3, 2 mm and 3D print | 110 × 135 | 60.2 | 35.2 | 25 | 55 / 80 | 55 / 19.8 |
 | Touch (DSI), 3 mm | 130 × 152 | 90.2 | 22.2 | 35 | 65 / 110 | 85 / 29.8 |
 | LCD, ESP32, ESP32-C3, 3 mm | 112 × 137 | 61.2 | 36.2 | 26 | 56 / 81 | 56 / 20.8 |
+| Colour display (Pi, ESP32, C3), 2 mm and 3D print | 110 × 150 | 75.2 | 35.2 | 25 | 55 / 95 | 70 / 19.8 |
+| Colour display (Pi, ESP32, C3), 3 mm | 112 × 152 | 76.2 | 36.2 | 26 | 56 / 96 | 71 / 20.8 |
 
 The board (60 × 39.5 mm) sits horizontally and centred, with the pin header on the right (seen from the front). The antenna coil then lies on the left behind the engraved card symbol. The back of the front has a light engraving as a stop for the RFID frame. For your own enclosure: at most about 5 mm of wood or plastic between the antenna and the outside, no metal in front of it or directly behind it; at least 10 mm distance to display, Pi and cables. Print the dimensions for all variants: `python3 gehaeuse/rc522_masse.py --tabelle`.
 
 **LCD variant** (`gehaeuse_tapgrid_lcd.svg`): screw the LCD module to the front from the inside with four M3 screws so that the black frame sits in the cut-out. The Pi is mounted horizontally on the back panel with standoffs (slots): component side facing forward, GPIO header at the top, USB-C socket at the bottom towards the cable opening, USB and network sockets on the right as seen from the front. The slots are offset so that the board then sits centred in the enclosure. RFID frame and LEDs as above.
+
+**ST7789 colour display** (`gehaeuse_tapgrid_tft.svg` with Pi, `gehaeuse_tapgrid_esp32_tft.svg`, `gehaeuse_tapgrid_c3_tft.svg`): like the LCD or ESP32 enclosures, but 15 mm taller (110 × 150 mm). The front has a window for the visible area (29 × 33.6 mm, rounded corners).
+
+![Figure 3c: Cutting layout with ST7789 colour display (110 × 150 × 44 mm)](../bilder/en/e_gehaeuse_tft.png)
+
+1. Glue the display frame inside behind the front so that its opening is centred around the window (the light engraving on the inside shows the position). The display board (31.4 × 48.6 mm) is upright with the pin header at the bottom; the board starts 9 mm below the top edge (Figure 3b).
+2. Place the display with the glass facing forward into the frame: the glass (approx. 30 × 37.4 mm) rests against the front inside the frame, the board rests on the back of the frame. Fix it with two drops of hot glue at the board corners or with fabric tape; do not glue onto the glass.
+3. Remove the protective film first. If the picture is upside down, set `drehung = 180` in `config.ini` (ESP32: `TFT_DREHUNG 2` in `config.h`).
+4. Before laser cutting, measure the glass of your own display: the values are `TFT_GLAS_W`, `TFT_GLAS_H` and `TFT_AKTIV_W/H` in `gehaeuse/gehaeuse.py`. If the glass is not centred on the board, enter the offset in `TFT_GLAS_DY` and regenerate the files (`python3 gehaeuse.py --variante tft`).
 
 **3 mm plywood instead of 2 mm:** use the files ending in `_3mm` (e.g. `gehaeuse_tapgrid_lcd_3mm.svg`, generated with `python3 gehaeuse.py --variante lcd --material 3`). The inner dimensions stay the same, the enclosure becomes 2 mm larger on the outside in every direction; finger joints, cut-outs and engraving adapt. The RC522 reads through 3 mm of wood just as reliably; it only has to sit directly against the inside of the front. The screws of the LCD module need to be 1 mm longer.
 
@@ -818,7 +829,7 @@ The board (60 × 39.5 mm) sits horizontally and centred, with the pin header on 
 
 ![Figure 3a: 3D-printed enclosure (LCD variant), lid with snap latches](../bilder/en/e_gehaeuse_3d.png)
 
-- **Files:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (English engraving: `_en`) and `stl/tapgrid3d_<variante>_deckel.stl` (lid), variants `dsi`, `lcd` and `esp32`. To make changes, use the OpenSCAD files `tapgrid3d_<variante>_<sprache>.scad`.
+- **Files:** `stl/tapgrid3d_<variante>_gehaeuse_de.stl` (English engraving: `_en`) and `stl/tapgrid3d_<variante>_deckel.stl`, variants `dsi`, `lcd`, `esp32`, `c3` plus `tft`, `esp32_tft` and `c3_tft` with colour display. To customise, use the OpenSCAD files `tapgrid3d_<variante>_<sprache>.scad`.
 - **Printing:** enclosure with the front face down, lid with the outside down, both without supports. PETG works best because the latches stay springy in it; PLA works too. 0.2 mm layer height, 3 walls.
 - **Coloured lettering:** the engraving is 0.6 mm deep. Start with the colour of the front, switch to the lettering colour after 0.6 mm (after the 3rd layer at 0.2 mm layer height) and back two layers later.
 - **Assembly:** fit the display or LCD, RC522 and LEDs as above; fix the RC522 in the printed frame with hot glue. The Pi or ESP32 sits on the lid. Feed the cables from below through the opening in the bottom and fasten the cable cover (`stl/tapgrid3d_kabelblende.stl`) with two M3 screws and nuts, then put the lid on and press it in until all four latches click audibly into the windows in the side walls.
