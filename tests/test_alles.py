@@ -21,6 +21,10 @@ from zeit import calc, db  # noqa: E402
 
 
 def setup_db():
+    """Testdatenbank mit fünf Benutzern (admin, hr, max, eva, sam – Passwort ``geheim123``) und einem Client-Terminal
+    anlegen.
+
+    """
     con = db.connect()
     db.init(con)
     pw = generate_password_hash("geheim123")
@@ -69,6 +73,7 @@ def test_stempeln_und_auswertung(con):
 
 
 def login(c, name):
+    """Mit dem Flask-Testclient als ``name`` anmelden (CSRF-Token von der Anmeldeseite holen)."""
     c.get("/logout")
     r = c.get("/login")
     tok = re.search(r'name="csrf" value="([0-9a-f]+)"', r.get_data(as_text=True)).group(1)

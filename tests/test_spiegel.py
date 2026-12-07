@@ -68,6 +68,7 @@ class PsqlZiel(spiegel.PostgresZiel):
 
 
 def daten(con):
+    """Beispieldaten mit Sonderzeichen (Apostroph im Namen) und geheimen Spalten."""
     con.execute("INSERT INTO users(vorname,nachname,username,pw_hash,role,rfid_uid) VALUES "
                 "('Max','O''Brien','max','GEHEIM','mitarbeiter','04A1')")
     con.execute("INSERT INTO bookings(user_id,ts,typ) VALUES (1,'2026-12-01 07:30:00','in')")
@@ -75,6 +76,10 @@ def daten(con):
 
 
 def pruefe(s, zaehle, wert):
+    """Gemeinsamer Ablauf für jedes Ziel: Erstübertragung, Einfügen, Ändern, Löschen, neue Spalte, geheime Spalten
+    bleiben draußen.
+
+    """
     cfgs = config.load()
     # 1. Erstübertragung
     n = s.voll()
@@ -111,6 +116,7 @@ def pruefe(s, zaehle, wert):
 
 def main():
     # --- SQLite-Ziel
+    """SQLite-Ziel immer testen, PostgreSQL nur mit ``PG_TEST``."""
     cfg = config.load()
     lokal = db.connect()
     db.init(lokal)

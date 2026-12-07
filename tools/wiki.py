@@ -31,11 +31,13 @@ TEILE = (("bedienungsanleitung", "bedienung"), ("einrichtungsanleitung", "einric
 
 
 def slug(text):
+    """Seitenname für das Wiki: Umlaute/Akzente entfernen, alles außer Buchstaben und Ziffern zu ``-``."""
     text = unicodedata.normalize("NFKD", text.replace("ß", "ss")).encode("ascii", "ignore").decode()
     return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-")
 
 
 def start(code):
+    """Name der Startseite einer Sprache (``Home`` für Deutsch, sonst ``Home-<code>``)."""
     return "Home" if code == i18n.QUELLE else f"Home-{code}"
 
 
@@ -48,11 +50,16 @@ def kapitel(md: str):
 
 
 def titel(md: str):
+    """Titel aus dem YAML-Kopf einer Anleitung."""
     m = re.search(r'^title:\s*"(.*)"', md, flags=re.M)
     return m.group(1) if m else ""
 
 
 def bilder(text):
+    """Bildverweise für GitHub umschreiben: pandoc-Breitenangaben als ``<img width>``, relative Pfade auf
+    raw.githubusercontent.com.
+
+    """
     text = re.sub(r"(!\[[^\]]*\]\([^)]*\))\{width=(\d+%)\}",          # pandoc-Breite -> HTML für GitHub
                   lambda m: re.sub(r"!\[([^\]]*)\]\(([^)]*)\)", r'<img src="\2" alt="\1" width="' + m.group(2) + '">',
                                    m.group(1)), text)
@@ -60,6 +67,7 @@ def bilder(text):
 
 
 def main():
+    """Übersetzungen aktualisieren und alle Wiki-Seiten nach ``dist/wiki`` schreiben."""
     for teil in sprachen.ANLEITUNGEN:                     # Übersetzungen aktualisieren
         sprachen.anleitung_abgleichen(teil)
         for code in i18n.sprachen():

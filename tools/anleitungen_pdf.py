@@ -38,6 +38,7 @@ TEILE = {"bedienungsanleitung": "bedienung", "einrichtungsanleitung": "einrichtu
 
 
 def finde_chrome() -> str:
+    """Pfad von Chrome/Chromium (Umgebungsvariable ``CHROME`` hat Vorrang); bricht ab, wenn keiner gefunden wird."""
     for k in (os.environ.get("CHROME"), "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
               "chrome"):
         if k and shutil.which(k):
@@ -58,10 +59,17 @@ def version() -> str:
 
 
 def _css_text(s):
+    """Text für einen CSS-String (``content: "…"``) maskieren – für Kopf- und Fußzeilen der PDF-Seiten."""
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
 def baue(md: Path, sprache: str, chrome: str, html_behalten: bool, v: str) -> Path:
+    """Eine Anleitung in einer Sprache bauen: pandoc → HTML mit Druck-CSS, Titelseite, Stand und Inhaltsverzeichnis →
+    Chrome ``--print-to-pdf``.
+
+    md: Markdown der Anleitung; v: Versionsangabe für die Fußzeile; html_behalten: HTML zusätzlich
+    nach ``dist/anleitungen`` legen (zur Fehlersuche). Gibt den Pfad des PDFs zurück.
+    """
     t = lambda k, **w: i18n.t(k, sprache, **w)   # noqa: E731
     name = f"tapGrid_{t('anleitung.datei.' + TEILE.get(md.stem, md.stem))}_{sprache}"
     ZIEL.mkdir(parents=True, exist_ok=True)
@@ -104,12 +112,14 @@ def baue(md: Path, sprache: str, chrome: str, html_behalten: bool, v: str) -> Pa
 
 
 def _vorlage(tmp: Path) -> Path:
+    """Minimale pandoc-Vorlage, die nur den Titel ausgibt (für den Dateinamen und die Kopfzeile)."""
     v = tmp / "titel.tpl"
     v.write_text("$title$\n", encoding="utf-8")
     return v
 
 
 def main():
+    """Kommandozeile: alle oder die angegebenen Sprachen bauen."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("sprachen", nargs="*", help="Sprachcodes (Standard: alle)")
     ap.add_argument("--html", action="store_true", help="HTML-Zwischenstufe behalten")

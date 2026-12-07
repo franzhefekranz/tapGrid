@@ -33,6 +33,11 @@ FELDER = [  # (C-Name, Schlüssel)
 
 
 def c_text(s: str) -> str:
+    """Text als Inhalt eines C-Strings.
+
+    Platzhalter → ``%s``, Umlaute als HD44780-Codes (``\\xE1``), Akzente entfernt,
+    ``"`` und ``\\`` maskiert.
+    """
     s = re.sub(r"\{[a-z_]+\}", "%s", s)
     out = []
     for ch in s:
@@ -47,6 +52,10 @@ def c_text(s: str) -> str:
 
 
 def main():
+    """``texte.h`` neu schreiben: ``struct Texte`` mit einem Feld je Text, eine Konstante je Sprache und
+    ``texte_fuer(code)``.
+
+    """
     zeilen = ["// Automatisch erzeugt von tools/esp32_texte.py aus i18n/texte.csv – nicht von Hand bearbeiten.",
               "#pragma once", "", "struct Texte {"]
     zeilen += [f"  const char *{n};" for n, _ in FELDER]

@@ -58,14 +58,16 @@ def drm_karte(sysfs="/sys/class/drm"):
 
 
 def bildschirm_da():
-    """Gibt es eine Ausgabe für Qt (DRM-Karte mit Bildschirm oder Framebuffer ``/dev/fb0``)? Sonst meldet das Terminal „kein Bildschirm angeschlossen“.
+    """Gibt es eine Ausgabe für Qt (DRM-Karte mit Bildschirm oder Framebuffer ``/dev/fb0``)? Sonst meldet das Terminal
+    „kein Bildschirm angeschlossen“.
 
     """
     return bool(drm_karte()) or os.path.exists("/dev/fb0")
 
 
 def einrichten(tc, env=None, plattform=None, karte=None, kms=None):
-    """Umgebungsvariablen für Qt setzen, bevor ``QApplication`` entsteht; gibt die gewählte Plattform zurück (``""`` = Desktop, nichts geändert).
+    """Umgebungsvariablen für Qt setzen, bevor ``QApplication`` entsteht; gibt die gewählte Plattform zurück (``""`` =
+    Desktop, nichts geändert).
 
     * ``eglfs`` mit KMS (schnell, GPU): Gerät, kein Hardware-Mauszeiger und Drehung über eine kleine
       JSON-Datei bzw. ``QT_QPA_EGLFS_ROTATION``.

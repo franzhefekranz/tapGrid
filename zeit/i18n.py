@@ -32,7 +32,8 @@ _cache = {"mtime": None, "texte": {}, "sprachen": [QUELLE], "meta": {}}
 
 # --------------------------------------------------------------------------- CSV lesen/schreiben
 def csv_lesen(pfad: Path):
-    """Übersetzungstabelle lesen; erkennt Trennzeichen (``;`` ``,`` Tab) und Kodierung (UTF-8 mit/ohne BOM, Windows-1252).
+    """Übersetzungstabelle lesen; erkennt Trennzeichen (``;`` ``,`` Tab) und Kodierung (UTF-8 mit/ohne BOM,
+    Windows-1252).
 
     So funktioniert die Datei auch, nachdem jemand sie in Excel als „CSV (Trennzeichen-getrennt)“
     gespeichert hat. Leere Zeilen werden übersprungen, zu kurze Zeilen mit leeren Zellen aufgefüllt.

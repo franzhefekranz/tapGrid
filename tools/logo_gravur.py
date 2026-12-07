@@ -18,6 +18,10 @@ SKALA = 4                # hochrechnen für glattere Konturen
 
 
 def main():
+    """Logo freistellen (dunkle oder farbige Pixel), glätten, Konturen mit Löchern finden und als eine SVG-Fläche in
+    Millimetern schreiben.
+
+    """
     bild = cv2.imread(str(QUELLE))
     bild = bild[:UNTERZEILE_AB]
     bild = cv2.resize(bild, None, fx=SKALA, fy=SKALA, interpolation=cv2.INTER_CUBIC)

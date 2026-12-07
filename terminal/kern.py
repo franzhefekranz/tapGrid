@@ -62,14 +62,16 @@ class Meldung:
 
 
 def lcd_text(text, ersatz=None):
-    """Text für eine LCD-Zeile (16 Zeichen): zu lange Texte werden durch eine kurze Ersatzfassung ersetzt statt abgeschnitten.
+    """Text für eine LCD-Zeile (16 Zeichen): zu lange Texte werden durch eine kurze Ersatzfassung ersetzt statt
+    abgeschnitten.
 
     """
     return text if text and len(text) <= 16 else (ersatz or t("lcd.karte_vorhalten"))
 
 
 def sprache_anwenden(cfg, server_sprache=None):
-    """Sprache des Terminals festlegen: ``[terminal] sprache`` aus der ``config.ini``, sonst die Standardsprache des Servers (aus dem Ping), sonst Deutsch.
+    """Sprache des Terminals festlegen: ``[terminal] sprache`` aus der ``config.ini``, sonst die Standardsprache des
+    Servers (aus dem Ping), sonst Deutsch.
 
     """
     return i18n.setze_standard(cfg["terminal"].get("sprache", "").strip() or server_sprache or i18n.QUELLE)
@@ -417,7 +419,8 @@ def uid_aufbereiten(cfg, roh):
 def backend_erzeugen(cfg):
     # ueber_api = ja: Terminal am Server-PC bucht wie ein Client über HTTPS statt direkt in die Datenbank
     # (Linux-PC: der angemeldete Benutzer darf die Datenbank des Dienstes nicht beschreiben)
-    """Passendes Backend zur Konfiguration: ``RemoteBackend`` bei ``modus = client`` oder ``ueber_api = ja``, sonst ``LokalBackend``.
+    """Passendes Backend zur Konfiguration: ``RemoteBackend`` bei ``modus = client`` oder ``ueber_api = ja``, sonst
+    ``LokalBackend``.
 
     ``ueber_api = ja`` braucht man am Linux-Server-PC: Dort darf der angemeldete Benutzer die
     Datenbank des Dienstes nicht beschreiben, das Terminal-Fenster bucht deshalb über HTTPS.
@@ -595,7 +598,8 @@ FLUECHTIG = {"tmpfs", "ramfs", "devtmpfs", "overlay"}
 
 
 def dateisystem(pfad):
-    """Typ des Dateisystems, auf dem ``pfad`` liegt (längster passender Einhängepunkt aus ``/proc/mounts``), z. B. ``ext4`` oder ``tmpfs``.
+    """Typ des Dateisystems, auf dem ``pfad`` liegt (längster passender Einhängepunkt aus ``/proc/mounts``), z. B.
+    ``ext4`` oder ``tmpfs``.
 
     """
     pfad, typ, laenge = os.path.realpath(pfad), "", -1

@@ -93,16 +93,25 @@ LOGO_BREITE = 6.0      # mm (quadratisch)
 
 # ------------------------------------------------------------------ Fingerzinken
 def anzahl(L):
+    """Ungerade Zahl von Zinken für eine Kante der Länge ``L`` (mindestens 3), damit beide Enden gleich aussehen."""
     n = max(3, int(round(L / ZINKE)))
     return n if n % 2 else n + 1
 
 
 def kante_voll(L, n, zinke_zuerst):
+    """Zinkenkante über die volle Länge: ``n`` Abschnitte ``(von, bis, tiefe)``, abwechselnd 0 (Zinke steht vor) und
+    ``T`` (Aussparung).
+
+    zinke_zuerst: ob der erste Abschnitt eine Zinke ist – Gegenstücke bekommen das Gegenteil.
+    """
     s = L / n
     return [(i * s, (i + 1) * s, 0.0 if (i % 2 == 0) == zinke_zuerst else T) for i in range(n)]
 
 
 def kante_innen(L, n, zinke_zuerst):
+    """Zinkenkante für ein Teil, das zwischen zwei Wänden sitzt: an beiden Enden je eine Materialstärke zurückgesetzt.
+
+    """
     seg = [(0.0, T, T)]
     s = (L - 2 * T) / n
     seg += [(T + i * s, T + (i + 1) * s, 0.0 if (i % 2 == 0) == zinke_zuerst else T) for i in range(n)]
@@ -110,6 +119,7 @@ def kante_innen(L, n, zinke_zuerst):
 
 
 def kante_glatt(L):
+    """Gerade Kante ohne Zinken."""
     return [(0.0, L, 0.0)]
 
 
@@ -118,6 +128,10 @@ def umriss(w, h, kanten):
     laengen = [w, h, w, h]
 
     def glob(k, s, d):
+        """Punkt auf Kante ``k`` (0 unten … 3 links) an Position ``s`` mit Einrücktiefe ``d`` in Teilkoordinaten
+        umrechnen.
+
+        """
         return [(s, d), (w - d, s), (w - s, h - d), (d, h - s)][k]
 
     pts = []
@@ -174,6 +188,11 @@ def versatz(pts, d):
 
 # ------------------------------------------------------------------ Bauteil-Klasse
 class Teil:
+    """Ein flaches Teil des Gehäuses: Außenkontur (mit Zinken), Löcher (Schnitt) und Gravuren.
+
+    Koordinaten in Millimetern, Ursprung links unten im Teil. Die Löcher werden als Tupel gesammelt
+    und erst beim SVG-Export gezeichnet; dadurch kann ``gehaeuse3d.py`` dieselben Löcher übernehmen.
+    """
     def __init__(self, name, w, h, kanten=None):
         self.name, self.w, self.h = name, w, h
         self.kontur = umriss(w, h, kanten) if kanten else [(0, 0), (w, 0), (w, h), (0, h)]
@@ -181,19 +200,26 @@ class Teil:
         self.gravur = []      # SVG-Elemente (Koordinaten im Teil, y nach unten = SVG)
 
     def kreis(self, x, y, d):
+        """Rundes Loch mit Durchmesser ``d``."""
         self.loecher.append(("kreis", x, y, d / 2))
 
     def rechteck(self, cx, cy, w, h, r=0.0):
+        """Rechteckiges Loch (Mittelpunkt, Breite, Höhe), optional mit Eckradius ``r``."""
         self.loecher.append(("rechteck", cx, cy, w, h, r))
 
     def langloch(self, cx, cy, laenge, d):
+        """Waagerechtes Langloch (Länge zwischen den Mittelpunkten, Breite ``d``) – z. B. für Abstandsbolzen mit Spiel.
+
+        """
         self.loecher.append(("rechteck", cx, cy, laenge + d, d, d / 2))
 
     def schluesselloch(self, cx, cy):
+        """Schlüsselloch zur Wandmontage (großes Loch für den Schraubenkopf, darüber Schlitz für den Schaft)."""
         self.loecher.append(("schluessel", cx, cy))
 
 
 def rrect_path(cx, cy, w, h, r):
+    """SVG-Pfad eines Rechtecks mit abgerundeten Ecken um den Mittelpunkt ``(cx, cy)``."""
     x0, y0 = cx - w / 2, cy - h / 2
     r = max(0.0, min(r, w / 2, h / 2))
     if r < 1e-6:
@@ -292,6 +318,7 @@ SPRACHE = {"code": "de"}
 
 
 def T_(schluessel):
+    """Text in der Sprache der Gravur (``SPRACHE['code']``)."""
     return i18n.t(schluessel, SPRACHE["code"])
 
 
@@ -308,6 +335,7 @@ def blende_kontur(n=12):
 
 
 def kabelblende():
+    """Kabelblende: verschraubte Abdeckung der Kabelöffnung im Boden mit Schlitz für Netzteil- und Netzwerkkabel."""
     t = Teil("Kabelblende", BLENDE_W, BLENDE_H)
     t.kontur = blende_kontur()
     for sx in (-1, 1):
@@ -317,6 +345,12 @@ def kabelblende():
 
 # ------------------------------------------------------------------ Gehäuse aufbauen
 def bauen(variante="dsi"):
+    """Alle Teile einer Variante erzeugen: ``(teile, info)``.
+
+    variante: ``dsi`` (4,3"-Touch), ``lcd`` (Pi mit LCD 1602), ``esp32`` (ESP32 DevKit mit LCD) oder
+    ``c3`` (ESP32-C3 Super Mini). info enthält die Außenmaße ``W``, ``H``, ``D`` und die Lage von
+    Display und RC522 (für 3D-Druck und Maßzeichnung).
+    """
     esp = variante in ("esp32", "c3")
     lcd = variante in ("lcd", "esp32", "c3")
     eb, el = (C3_B, C3_L) if variante == "c3" else (ESP_B, ESP_L)
@@ -448,6 +482,11 @@ def bauen(variante="dsi"):
 
 # ------------------------------------------------------------------ SVG
 def svg(teile, offset=0.0, gravur=True, hinten_markieren=False):
+    """Teile nebeneinander (Zeilenumbruch bei 300 mm) als SVG für den Laser anordnen.
+
+    offset: Schnittfugen-Ausgleich in mm; gravur: Gravuren mit ausgeben; hinten_markieren: Innenseiten
+    kennzeichnen. Schnitt und Gravur liegen in verschiedenen Farben (Laserebenen).
+    """
     abstand = 4.0
     # einfache Reihenanordnung (Zeilenumbruch bei 300 mm)
     x = y = 0.0

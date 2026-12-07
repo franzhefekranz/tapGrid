@@ -34,6 +34,7 @@ BREITE, HOEHE = 1600, 888
 
 
 def chrome_pfad():
+    """Pfad von Chrome/Chromium oder ``None`` (dann werden nur die Diagramme erzeugt)."""
     for k in (os.environ.get("CHROME"), "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
         if k and shutil.which(k):
             return shutil.which(k)
@@ -42,10 +43,15 @@ def chrome_pfad():
 
 # --------------------------------------------------------------------------- Testdaten
 def krank_tag(heute: date) -> date:
+    """Montag der Vorwoche – an diesem Tag ist in den Testdaten ein Mitarbeiter krank."""
     return heute - timedelta(days=heute.weekday() + 7)
 
 
 def testdaten(dbdatei: Path, sprache: str):
+    """Testdatenbank mit erfundenen Mitarbeitern, Buchungen, Anträgen, Abwesenheiten und einem Handy in der
+    gewünschten Sprache anlegen; gibt die IDs der Beispielpersonen zurück.
+
+    """
     os.environ["ZEIT_CONFIG"] = str(dbdatei.with_suffix(".ini"))
     from werkzeug.security import generate_password_hash
     from zeit import db, i18n
@@ -193,6 +199,7 @@ def testdaten(dbdatei: Path, sprache: str):
 
 # --------------------------------------------------------------------------- Server
 def freier_port():
+    """Freien TCP-Port auf 127.0.0.1 ermitteln."""
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     p = s.getsockname()[1]
@@ -201,6 +208,9 @@ def freier_port():
 
 
 def server_starten(dbdatei: Path, port: int):
+    """Weboberfläche mit der Testdatenbank in einem eigenen Prozess starten (ohne HTTPS) und warten, bis sie antwortet.
+
+    """
     ini = dbdatei.with_suffix(".ini")
     ini.write_text(f"[allgemein]\ndatenbank = {dbdatei}\n[web]\nhttps = nein\nsecret_key = screenshots\n",
                    encoding="utf-8")
@@ -240,10 +250,15 @@ body{margin:0;font-family:'DejaVu Sans',sans-serif;background:#fff}
 
 
 def _e(s):
+    """HTML-Sonderzeichen maskieren."""
     return html.escape(str(s))
 
 
 def terminal_seiten(sprache):
+    """HTML-Nachbildungen des Touch-Terminals (Ruhe, Kommen, Gehen, Fehler) und des LCD 1602 in der Sprache erzeugen –
+    im Design von ``terminal/terminal.py``.
+
+    """
     from terminal import kern
     from zeit import i18n
     i18n.zuruecksetzen()
@@ -253,12 +268,14 @@ def terminal_seiten(sprache):
     firma, name = t("demo.firma"), t("demo.terminal_eingang")
 
     def ruhe(status):
+        """Ruheseite mit Statuszeile."""
         return (f'<div class="t"><div class="kopf"><span>{_e(firma)}</span><span>{_e(name)}  ·  tapGrid</span></div>'
                 f'<div class="uhr">{n:%H:%M:%S}</div><div class="datum">{_e(i18n.wochentag(n.weekday(), True))}, '
                 f'{_e(i18n.datum(n))}</div><div class="hinweis">▼  {_e(t("terminal.karte_vorhalten"))}  ▼</div>'
                 f'<div class="status">{_e(status)}</div></div>')
 
     def meldung(m, cls=""):
+        """Meldungsseite in der Farbe der Art."""
         return (f'<div class="t m {m.art} {cls}"><div class="mt">{_e(m.titel)}</div><div class="mg">{_e(m.gross)}</div>'
                 f'<div class="mx">{_e(m.text)}</div></div>')
 
@@ -288,6 +305,10 @@ def terminal_seiten(sprache):
 
 # --------------------------------------------------------------------------- Fotografieren
 def fotografieren(sprache: str, ziel: Path):
+    """Alle Seiten der Weboberfläche und die Terminal-Nachbildungen mit Playwright/Chrome fotografieren und als
+    ``bild*.png`` speichern.
+
+    """
     from playwright.sync_api import sync_playwright
     from zeit import i18n
     tmp = Path(tempfile.mkdtemp())
@@ -419,6 +440,7 @@ def aufbau_svg(sprache) -> str:
     halo = 'paint-order="stroke" stroke="#fff" stroke-width="6" stroke-linejoin="round"'
 
     def box(x, y, w, h, rand, fuell, zeilen):
+        """Kasten mit Rahmenfarbe und mehreren Textzeilen (Titel, normal, klein)."""
         o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fuell}" stroke="{rand}" stroke-width="3"/>']
         y0 = y + h / 2 - (len(zeilen) - 1) * 16
         for i, (txt, art) in enumerate(zeilen):
@@ -428,6 +450,7 @@ def aufbau_svg(sprache) -> str:
         return "".join(o)
 
     def zeile(x, y, w, txt):
+        """Grauer Balken mit Text im Serverkasten."""
         return (f'<rect x="{x}" y="{y}" width="{w}" height="50" rx="6" fill="#fff" stroke="#9fb3d6" stroke-width="1.5"/>'
                 f'<text x="{x + w / 2}" y="{y + 32}" text-anchor="middle" font-size="20">{txt}</text>')
 
@@ -502,6 +525,7 @@ def varianten_svg(sprache) -> str:
     t = VARIANTEN_TEXTE.get(sprache, VARIANTEN_TEXTE["en"]).get
 
     def kasten(x, y, w, h, rand, fuell, titel, unter, gestrichelt=False, extra=""):
+        """Gerätekasten mit Titel und Unterzeile; gestrichelt für optionale Geräte."""
         d = ' stroke-dasharray="10 7"' if gestrichelt else ""
         o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fuell}" stroke="{rand}" '
              f'stroke-width="3"{d}/>',
@@ -511,11 +535,15 @@ def varianten_svg(sprache) -> str:
         return "".join(o)
 
     def pfeil(x1, y1, x2, y2, gestrichelt=False):
+        """Pfeil zum Server; gestrichelt für optionale Verbindungen."""
         d = ' stroke-dasharray="9 7"' if gestrichelt else ""
         return (f'<path d="M{x1},{y1} L{x2},{y2}" fill="none" stroke="#555" stroke-width="3"{d} '
                 f'marker-end="url(#p)"/>')
 
     def feld(x0, k, srv, srv_x, terminals, handy_optional):
+        """Feld einer Variante: Titel, Server in der Mitte, Terminals oben (falls vorhanden), Handys und Browser unten.
+
+        """
         o = [f'<rect x="{x0}" y="80" width="560" height="560" rx="18" fill="#fafafa" stroke="#ccc" stroke-width="2"/>',
              f'<text x="{x0 + 25}" y="122" font-size="26" font-weight="bold">{t(k)}</text>',
              f'<text x="{x0 + 25}" y="150" font-size="18" fill="#555">{t(k + "_x")}</text>']
@@ -615,6 +643,7 @@ def kicad_bilder(sprache, ziel: Path):
 
 
 def main():
+    """Kommandozeile: Sprachen (Standard: alle), ``--nur-diagramme`` ohne Chrome."""
     from zeit import i18n
     sprachen = [a for a in sys.argv[1:] if not a.startswith("--")] or list(i18n.sprachen())
     for s in sprachen:

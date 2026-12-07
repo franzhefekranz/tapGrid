@@ -81,14 +81,20 @@ T = TEXTE["de"]
 
 
 def uid(*teile):
+    """Stabile UUID aus den Bestandteilen (UUIDv5): gleiche Eingabe → gleiche UUID, damit erneutes Erzeugen keine
+    unnötigen Änderungen in Git verursacht.
+
+    """
     return str(uuid.uuid5(NS, "/".join(map(str, teile))))
 
 
 def q(s):
+    """Text als KiCad-S-Ausdruck-String (in Anführungszeichen, maskiert)."""
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
 def f(x):
+    """Zahl knapp formatiert (höchstens 2 Nachkommastellen, ohne überflüssige Nullen)."""
     return f"{x:.2f}".rstrip("0").rstrip(".") if abs(x) > 1e-9 else "0"
 
 
@@ -101,6 +107,10 @@ class Symbol:
         self.namen_zeigen, self.nummern_zeigen, self.beschreibung = namen_zeigen, nummern_zeigen, beschreibung
 
     def sexpr(self, mit_lib=True):
+        """Symbol als S-Ausdruck; ``mit_lib`` stellt den Bibliotheksnamen voran (Kopie im Schaltplan) oder nicht
+        (Bibliotheksdatei).
+
+        """
         n = f"{LIB}:{self.name}" if mit_lib else self.name
         o = [f"(symbol {q(n)}"]
         if not self.nummern_zeigen:
@@ -123,16 +133,19 @@ class Symbol:
 
 
 def rechteck(x1, y1, x2, y2, fuellung="background"):
+    """Rechteck (Symbolkörper) als S-Ausdruck."""
     return (f"(rectangle (start {f(x1)} {f(y1)}) (end {f(x2)} {f(y2)}) "
             f"(stroke (width 0.254) (type default)) (fill (type {fuellung})))")
 
 
 def linie(*pts, breite=0.254, fuellung="none"):
+    """Linienzug als S-Ausdruck."""
     p = " ".join(f"(xy {f(x)} {f(y)})" for x, y in pts)
     return f"(polyline (pts {p}) (stroke (width {breite}) (type default)) (fill (type {fuellung})))"
 
 
 def kreis(x, y, r):
+    """Kreis als S-Ausdruck."""
     return f"(circle (center {f(x)} {f(y)}) (radius {f(r)}) (stroke (width 0.254) (type default)) (fill (type none)))"
 
 
@@ -157,6 +170,10 @@ PI_PINS = ["3V3", "5V", "GPIO2/SDA", "5V", "GPIO3/SCL", "GND", "GPIO4", "GPIO14/
 
 
 def symbole():
+    """Alle Symbole der Bibliothek ``tapgrid``: Pi-Stiftleiste, ESP32-Boards, RC522, LCD, DS3231, Pegelwandler, LED,
+    Widerstand, Transistor, Summer, Versorgungssymbole.
+
+    """
     s = {}
     s["RaspberryPi_GPIO"] = modul("RaspberryPi_GPIO", "J",
                                   [(str(i), PI_PINS[i - 1]) for i in range(1, 41, 2)],
@@ -210,18 +227,24 @@ def symbole():
 
 # ------------------------------------------------------------------ Schaltplan
 class Plan:
+    """Ein KiCad-Schaltplan im Aufbau: Bauteile setzen, Drähte, Netzlabels, Texte, dann speichern.
+
+    Koordinaten in mm im A4-Blatt (y nach unten). Bauteilreferenzen werden je Präfix fortlaufend vergeben.
+    """
     def __init__(self, name, titel, symbole_):
         self.name, self.titel, self.sym = name, titel, symbole_
         self.root = uid(name, "root")
         self.teile, self.benutzt, self.zaehler = [], set(), {}
 
     def _pin_pos(self, sym, x, y, nr):
+        """Lage und Richtung eines Pins eines gesetzten Symbols."""
         for p in sym.pins:
             if p[0] == nr:
                 return x + p[2], y - p[3], p[4]
         raise KeyError(f"{sym.name}: Pin {nr}")
 
     def setzen(self, symname, x, y, wert=None, ref=None):
+        """Symbol an ``(x, y)`` setzen; gibt das Teil-Tupel ``(symbol, x, y, ref)`` zurück."""
         sym = self.sym[symname]
         self.benutzt.add(symname)
         if ref is None:
@@ -246,10 +269,12 @@ class Plan:
         return (sym, x, y, ref)
 
     def draht(self, a, b):
+        """Draht von a nach b."""
         self.teile.append(f'(wire (pts (xy {f(a[0])} {f(a[1])}) (xy {f(b[0])} {f(b[1])})) '
                           f'(stroke (width 0) (type default)) (uuid {uid(self.name, "w", a, b)}))')
 
     def pin(self, teil, nr):
+        """Lage eines Pins eines gesetzten Teils."""
         sym, x, y, _ = teil
         return self._pin_pos(sym, x, y, nr)
 
@@ -264,26 +289,32 @@ class Plan:
                           f'(effects (font (size 1.27 1.27)) (justify {just})) (uuid {uid(self.name, "l", teil[3], nr)}))')
 
     def punkt(self, x, y):
+        """Verbindungspunkt (Junction)."""
         self.teile.append(f'(junction (at {f(x)} {f(y)}) (diameter 0) (color 0 0 0 0) (uuid {uid(self.name, "j", x, y)}))')
 
     def netzlabel(self, x, y, netz, winkel=90):
+        """Netzlabel – gleicher Name heißt verbunden."""
         just = "left bottom" if winkel in (0, 90) else "right bottom"
         self.teile.append(f'(label {q(netz)} (at {f(x)} {f(y)} {winkel}) (fields_autoplaced yes) '
                           f'(effects (font (size 1.27 1.27)) (justify {just})) (uuid {uid(self.name, "l", x, y, netz)}))')
 
     def frei(self, teil, nr):
+        """Pin als absichtlich unbeschaltet markieren (kein ERC-Fehler)."""
         px, py, _ = self.pin(teil, nr)
         self.teile.append(f'(no_connect (at {f(px)} {f(py)}) (uuid {uid(self.name, "nc", teil[3], nr)}))')
 
     def verbinden(self, a, na, b, nb):
+        """Zwei Pins direkt mit einem Draht verbinden."""
         pa, pb = self.pin(a, na), self.pin(b, nb)
         self.draht(pa[:2], pb[:2])
 
     def text(self, t, x, y, groesse=1.5):
+        """Freier Text im Plan."""
         self.teile.append(f'(text {q(t)} (exclude_from_sim no) (at {f(x)} {f(y)} 0) '
                           f'(effects (font (size {groesse} {groesse})) (justify left top)) (uuid {uid(self.name, "t", t[:40], x, y)}))')
 
     def speichern(self, kommentare=()):
+        """``.kicad_sch`` mit Schriftfeld, eingebetteten Symbolen und allen Elementen schreiben."""
         lib = " ".join(self.sym[n].sexpr() for n in sorted(self.benutzt))
         kom = " ".join(f"(comment {i + 1} {q(c)})" for i, c in enumerate(kommentare))
         inhalt = (f'(kicad_sch (version 20231120) (generator "tapgrid") (generator_version "8.0") '
@@ -383,6 +414,7 @@ def rc522(p, x, y, netze, ref=None):
 
 # ------------------------------------------------------------------ Pläne
 def plan_pi(sym, sprache):
+    """Schaltplan des Pi-Terminals (RC522, LEDs, Summer, LCD 1602, DS3231) in einer Sprache."""
     p = Plan("tapgrid_pi" + ("" if sprache == "de" else "_" + sprache), T["t_pi"], sym)
     j = p.setzen("RaspberryPi_GPIO", 66.04, 96.52, "Raspberry Pi GPIO", "J1")
     belegt = {"1": "+3V3", "17": "+3V3", "2": "+5V", "4": "+5V", "3": "I2C_SDA", "5": "I2C_SCL",
@@ -409,6 +441,7 @@ def plan_pi(sym, sprache):
 
 
 def plan_esp(sym, sprache, c3=False):
+    """Schaltplan des ESP32-Terminals (DevKit oder mit ``c3`` der C3 Super Mini) in einer Sprache."""
     name = ("tapgrid_esp32c3" if c3 else "tapgrid_esp32") + ("" if sprache == "de" else "_" + sprache)
     p = Plan(name, T["t_c3" if c3 else "t_esp"], sym)
     if c3:
@@ -442,6 +475,7 @@ def plan_esp(sym, sprache, c3=False):
 
 
 def bibliothek(sym):
+    """Symbolbibliothek ``tapgrid.kicad_sym`` und ``sym-lib-table`` schreiben."""
     inhalt = ('(kicad_symbol_lib (version 20231120) (generator "tapgrid") (generator_version "8.0") '
               + " ".join(s.sexpr(mit_lib=False) for s in sym.values()) + ")\n")
     (HIER / f"{LIB}.kicad_sym").write_text(_formatieren(inhalt), encoding="utf-8")

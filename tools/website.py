@@ -34,11 +34,15 @@ TEILE = {"bedienungsanleitung": "bedienung", "einrichtungsanleitung": "einrichtu
 
 
 def _pdf(teil, sprache):
+    """Dateiname des PDFs einer Anleitung in einer Sprache, wenn es gebaut wurde, sonst ``""``."""
     name = f"tapGrid_{i18n.t('anleitung.datei.' + teil, sprache)}_{sprache}.pdf"
     return name if (PDFS / name).exists() else ""
 
 
 def startseiten(env, sp):
+    """Startseite je Sprache aus der Jinja2-Vorlage rendern (Standardsprache im Wurzelordner, andere in Unterordnern).
+
+    """
     vorlage = env.get_template("index.html")
     for code in sp:
         ordner = ZIEL if code == STANDARD else ZIEL / code
@@ -53,6 +57,7 @@ def startseiten(env, sp):
 
 
 def anleitungen(sp):
+    """Online-Anleitungen je Sprache mit pandoc als HTML erzeugen, mit Sprachumschalter und Verweis auf das PDF."""
     for code in sp:
         start = "../" if code == STANDARD else "./"
         for md in sorted((DOKU / code).glob("*.md")):
@@ -73,6 +78,7 @@ def anleitungen(sp):
 
 
 def main():
+    """Übersetzungen aktualisieren, ``dist/website`` neu aufbauen (Startseiten, Anleitungen, Bilder, PDFs)."""
     sp = i18n.sprachen()
     for teil in sprachen.ANLEITUNGEN:                     # Übersetzungen der Anleitungen aktualisieren
         sprachen.anleitung_abgleichen(teil)

@@ -161,7 +161,8 @@ def load() -> configparser.ConfigParser:
 
 
 def ja(value: str) -> bool:
-    """Wahrheitswert aus einem Konfigurationstext: ``ja``, ``yes``, ``true``, ``on`` und ``1`` gelten als ja, alles andere als nein.
+    """Wahrheitswert aus einem Konfigurationstext: ``ja``, ``yes``, ``true``, ``on`` und ``1`` gelten als ja, alles
+    andere als nein.
 
     """
     return str(value).strip().lower() in ("1", "ja", "yes", "true", "on")

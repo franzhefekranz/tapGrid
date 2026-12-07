@@ -123,7 +123,8 @@ def _close(_exc):
 
 
 def aktueller_user():
-    """Angemeldeter, aktiver Benutzer als Datenbankzeile oder ``None`` (je Anfrage zwischengespeichert). Ein deaktivierter Benutzer gilt sofort als abgemeldet.
+    """Angemeldeter, aktiver Benutzer als Datenbankzeile oder ``None`` (je Anfrage zwischengespeichert). Ein
+    deaktivierter Benutzer gilt sofort als abgemeldet.
 
     """
     if "uid" not in session:
@@ -168,7 +169,8 @@ def darf_sehen(ziel_id: int) -> bool:
 
 
 def darf_bearbeiten(ziel) -> bool:
-    """Darf der angemeldete Benutzer diesen Mitarbeiter bearbeiten? HR darf Mitarbeiter und HR bearbeiten, aber keine Administratoren; Admins alles.
+    """Darf der angemeldete Benutzer diesen Mitarbeiter bearbeiten? HR darf Mitarbeiter und HR bearbeiten, aber keine
+    Administratoren; Admins alles.
 
     """
     u = aktueller_user()
@@ -210,7 +212,8 @@ def csrf_token():
 
 
 def sprache_ermitteln():
-    """Sprache der Anfrage: Benutzereinstellung > Auswahl in der Sitzung > Browser (``Accept-Language``) > Standardsprache des Servers.
+    """Sprache der Anfrage: Benutzereinstellung > Auswahl in der Sitzung > Browser (``Accept-Language``) >
+    Standardsprache des Servers.
 
     """
     u = aktueller_user()
@@ -253,7 +256,8 @@ def _sicherheitsheader(resp):
 
 @app.context_processor
 def _ctx():
-    """Variablen und Hilfsfunktionen, die in allen Vorlagen zur Verfügung stehen (``me``, ``_``, ``fmt``, ``rolle_mind``, Sprachen, Namen von Rollen und Abwesenheiten …).
+    """Variablen und Hilfsfunktionen, die in allen Vorlagen zur Verfügung stehen (``me``, ``_``, ``fmt``,
+    ``rolle_mind``, Sprachen, Namen von Rollen und Abwesenheiten …).
 
     """
     return {"me": aktueller_user(), "csrf_token": csrf_token, "fmt": calc.fmt_min, "rolle_mind": rolle_mind,
@@ -317,7 +321,8 @@ def mitarbeiter_liste(nur_aktiv=True):
 # --------------------------------------------------------------------------- Anmeldung
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    """Anmeldeseite. Benutzername ohne Groß-/Kleinschreibung, Passwort gegen den gespeicherten Hash (werkzeug, pbkdf2/scrypt).
+    """Anmeldeseite. Benutzername ohne Groß-/Kleinschreibung, Passwort gegen den gespeicherten Hash (werkzeug,
+    pbkdf2/scrypt).
 
     Erfolg: Sitzung neu beginnen (verhindert Session Fixation), Protokolleintrag, Rücksprung auf
     ``next`` – nur innerhalb der eigenen Seite, nie auf fremde Adressen. Misserfolg: Zähler je
@@ -440,7 +445,8 @@ def index():
 @app.route("/zeiten")
 @login_noetig()
 def zeiten():
-    """Monatsansicht der Zeiten (eigene oder – ab HR – eines gewählten Mitarbeiters) mit Saldo zum Monatsende und Urlaub.
+    """Monatsansicht der Zeiten (eigene oder – ab HR – eines gewählten Mitarbeiters) mit Saldo zum Monatsende und
+    Urlaub.
 
     """
     con = get_db()
@@ -499,7 +505,8 @@ def export_route():
 @app.route("/antraege", methods=["GET", "POST"])
 @login_noetig()
 def antraege():
-    """Eigene Anträge: neuen Antrag stellen (fehlende Buchung oder Abwesenheit) und die bisherigen mit Status und Antwort sehen.
+    """Eigene Anträge: neuen Antrag stellen (fehlende Buchung oder Abwesenheit) und die bisherigen mit Status und
+    Antwort sehen.
 
     """
     con = get_db()
@@ -660,7 +667,8 @@ def mitarbeiter_form(mid=None):
 @app.route("/v/tag/<int:mid>/<datum>", methods=["GET", "POST"])
 @login_noetig("hr")
 def tag_bearbeiten(mid, datum):
-    """Einen Tag eines Mitarbeiters korrigieren (HR): Buchung hinzufügen, ändern, löschen; Abwesenheit setzen oder entfernen.
+    """Einen Tag eines Mitarbeiters korrigieren (HR): Buchung hinzufügen, ändern, löschen; Abwesenheit setzen oder
+    entfernen.
 
     Jede Korrektur braucht einen Grund. Ändern und Löschen markieren die alte Buchung als gelöscht;
     eine Änderung ist eine neue Buchung mit Quelle „korrektur“ – so bleibt nachvollziehbar, was
@@ -742,7 +750,8 @@ def tag_bearbeiten(mid, datum):
 @app.post("/v/abwesenheit")
 @login_noetig("hr")
 def abwesenheit_zeitraum():
-    """Abwesenheit für einen Zeitraum (höchstens ein Jahr) eintragen; nur Soll-Arbeitstage ohne Feiertage erhalten einen Eintrag.
+    """Abwesenheit für einen Zeitraum (höchstens ein Jahr) eintragen; nur Soll-Arbeitstage ohne Feiertage erhalten
+    einen Eintrag.
 
     """
     con = get_db()
@@ -763,7 +772,8 @@ def abwesenheit_zeitraum():
 
 
 def _abwesenheit_eintragen(con, ziel, von, bis, art, notiz, halbtag=0):
-    """Abwesenheit für alle Soll-Arbeitstage im Zeitraum eintragen bzw. überschreiben und protokollieren; gibt die Zahl der Tage zurück.
+    """Abwesenheit für alle Soll-Arbeitstage im Zeitraum eintragen bzw. überschreiben und protokollieren; gibt die
+    Zahl der Tage zurück.
 
     """
     tage = calc.arbeitstage_zwischen(con, ziel, von, bis)
@@ -819,7 +829,8 @@ def antraege_bearbeiten():
 @app.route("/v/karten", methods=["GET", "POST"])
 @login_noetig("hr")
 def karten():
-    """Kartenübersicht: unbekannte (zuletzt gelesene) Karten, zugeordnete Karten und Mitarbeiter ohne Karte. POST entfernt eine unbekannte Karte aus der Liste.
+    """Kartenübersicht: unbekannte (zuletzt gelesene) Karten, zugeordnete Karten und Mitarbeiter ohne Karte. POST
+    entfernt eine unbekannte Karte aus der Liste.
 
     """
     con = get_db()
@@ -857,7 +868,8 @@ def karte_zuordnen():
 @app.route("/v/feiertage", methods=["GET", "POST"])
 @login_noetig("hr")
 def feiertage_seite():
-    """Feiertage eines Jahres anzeigen (gesetzlich + manuell) und manuelle Einträge anlegen oder löschen, auch als halber Tag.
+    """Feiertage eines Jahres anzeigen (gesetzlich + manuell) und manuelle Einträge anlegen oder löschen, auch als
+    halber Tag.
 
     """
     con = get_db()
@@ -884,7 +896,8 @@ def feiertage_seite():
 @app.route("/a/einstellungen", methods=["GET", "POST"])
 @login_noetig("admin")
 def einstellungen():
-    """Einstellungen (Admin): Firma, Bundesland, Standardsprache, Pausenabzug, offene Buchungen, Begrüßung, Sperrzeit, Mobil stempeln und dessen Prüfgrenzen.
+    """Einstellungen (Admin): Firma, Bundesland, Standardsprache, Pausenabzug, offene Buchungen, Begrüßung, Sperrzeit,
+    Mobil stempeln und dessen Prüfgrenzen.
 
     Zahlen werden geprüft (ungültig → Vorgabe); dazu der Zustand der Spiegelung.
     """
@@ -1093,7 +1106,8 @@ def validierung():
 @app.route("/v/mobil", methods=["GET", "POST"])
 @login_noetig("hr")
 def mobil_verwaltung():
-    """Handys verwalten (HR): Kopplungscode erzeugen, Geräte sperren/freigeben und übernommene mobile Buchungen stichprobenartig ansehen.
+    """Handys verwalten (HR): Kopplungscode erzeugen, Geräte sperren/freigeben und übernommene mobile Buchungen
+    stichprobenartig ansehen.
 
     Die Liste zeigt standardmäßig nur noch nicht angesehene mobile Buchungen (``stichprobe = 0``),
     mit ``alle=1`` alle. Ortszeit und Serverzeit stehen nebeneinander.
@@ -1162,7 +1176,8 @@ def ca_zertifikat():
 
 @app.get("/mobil/sw.js")
 def mobil_sw():
-    """Service Worker der Handy-App (offline-fähig); darf den Bereich ``/mobil/`` steuern und wird nicht zwischengespeichert, damit Updates sofort ankommen.
+    """Service Worker der Handy-App (offline-fähig); darf den Bereich ``/mobil/`` steuern und wird nicht
+    zwischengespeichert, damit Updates sofort ankommen.
 
     """
     resp = send_file(Path(app.static_folder) / "mobil_sw.js", mimetype="text/javascript", max_age=0)
@@ -1188,7 +1203,8 @@ def _mobil_freigegeben():
 
 @app.get("/api/mobil/ping")
 def api_mobil_ping():
-    """Erreichbarkeitsprüfung der Handy-App: Antwortet nur im Firmen-WLAN; liefert Serverzeit (ms) und ob Mobil stempeln an ist.
+    """Erreichbarkeitsprüfung der Handy-App: Antwortet nur im Firmen-WLAN; liefert Serverzeit (ms) und ob Mobil
+    stempeln an ist.
 
     """
     return {"ok": True, "ms": mobil.server_ms(), "aktiv": db.get_setting(get_db(), "mobil_aktiv") == "1"}
@@ -1263,7 +1279,8 @@ def api_mobil_sync():
 @app.route("/a/terminals", methods=["GET", "POST"])
 @login_noetig("admin")
 def terminals():
-    """Client-Terminals verwalten (Admin): anlegen (Token wird einmal angezeigt), sperren/freigeben, neues Token ausstellen.
+    """Client-Terminals verwalten (Admin): anlegen (Token wird einmal angezeigt), sperren/freigeben, neues Token
+    ausstellen.
 
     Online gilt ein Terminal, wenn es sich in den letzten 3 Minuten gemeldet hat (Ping alle 30 s).
     """

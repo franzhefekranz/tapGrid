@@ -186,7 +186,8 @@ class PostgresZiel(Ziel):
 
 
 class MariaDBZiel(Ziel):
-    """Ziel MariaDB/MySQL über PyMySQL; Bezeichner in Backticks, Text-Primärschlüssel als ``VARCHAR(191)`` (Indexgrenze bei utf8mb4).
+    """Ziel MariaDB/MySQL über PyMySQL; Bezeichner in Backticks, Text-Primärschlüssel als ``VARCHAR(191)``
+    (Indexgrenze bei utf8mb4).
 
     """
     q = "`"
@@ -348,7 +349,8 @@ class Spiegel:
         return self.lokal.execute("SELECT count(*) FROM sync_outbox").fetchone()[0]
 
     def _status(self, text):
-        """Zustand für die Weboberfläche in ``settings.spiegel_status`` ablegen (``ok|zeit|rückstand`` oder ``fehler|seit|rückstand|meldung``).
+        """Zustand für die Weboberfläche in ``settings.spiegel_status`` ablegen (``ok|zeit|rückstand`` oder
+        ``fehler|seit|rückstand|meldung``).
 
         """
         db.set_setting(self.lokal, "spiegel_status", text)

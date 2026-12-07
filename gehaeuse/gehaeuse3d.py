@@ -83,11 +83,13 @@ def _polygone(bild, w, h, spiegeln=False):
 
 
 def _svg_kopf(w, h):
+    """SVG-Kopf in Millimetern mit weißem Hintergrund (für das Rendern in ein Graustufenbild)."""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}mm" height="{h}mm" viewBox="0 0 {w} {h}">'
             f'<rect x="0" y="0" width="{w}" height="{h}" fill="white"/>')
 
 
 def loecher_svg(teil):
+    """Löcher eines Teils schwarz auf weiß – wird gerendert und in Polygone für OpenSCAD umgewandelt."""
     o = [_svg_kopf(teil.w, teil.h), '<g fill="black" stroke="none">']
     for l in teil.loecher:
         if l[0] == "kreis":
@@ -101,6 +103,7 @@ def loecher_svg(teil):
 
 
 def gravur_svg(teil):
+    """Gravuren eines Teils als schwarze Linien (alle Laserebenen gleich tief)."""
     o = [_svg_kopf(teil.w, teil.h), f'<g stroke="black" stroke-width="{GRAVUR_LINIE}" fill="none">']
     for e in teil.gravur:   # Farben der Laserebenen spielen keine Rolle: alles wird gleich tief graviert
         o.append(re.sub(r'(fill|stroke)="#[0-9a-fA-F]{6}"', r'\1="black"', e))
@@ -109,6 +112,7 @@ def gravur_svg(teil):
 
 
 def scad_polygone(name, konturen):
+    """OpenSCAD-Modul ``name()`` mit einem ``polygon`` aus allen Konturen (Löcher als eigene Pfade)."""
     zeilen = [f"module {name}() {{"]
     if konturen:
         punkte, pfade, n = [], [], 0
@@ -123,6 +127,10 @@ def scad_polygone(name, konturen):
 
 
 def erzeugen(variante, sprache):
+    """``.scad``-Datei einer Variante in einer Sprache schreiben: Gehäuse, Deckel mit Rasthaken, Löcher und Gravuren
+    aus dem Lasergehäuse.
+
+    """
     g.SPRACHE["code"] = sprache
     teile, info = g.bauen(variante)
     t = {x.name: x for x in teile}

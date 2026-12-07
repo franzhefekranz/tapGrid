@@ -63,6 +63,7 @@ def tabellen(teil="alle"):
 
 
 def _rel(p):
+    """Pfad relativ zum Projektordner (für kurze Ausgaben); außerhalb unverändert."""
     try:
         return Path(p).relative_to(WURZEL)
     except ValueError:
@@ -70,6 +71,7 @@ def _rel(p):
 
 
 def lesen(pfad):
+    """Tabelle lesen wie ``i18n.csv_lesen``; fehlt die Datei, leere Tabelle."""
     if not Path(pfad).exists():
         return [], []
     return i18n.csv_lesen(pfad)
@@ -82,6 +84,11 @@ def platzhalter(text):
 
 # --------------------------------------------------------------------------- Anleitungen <-> Segmente
 def _seg_id(text):
+    """Kennung eines Anleitungs-Bausteins: ``a`` + die ersten 10 Hex-Zeichen von SHA-1 des deutschen Textes.
+
+    Ändert sich der deutsche Text, ändert sich die Kennung – der Baustein gilt dann als neu und
+    seine alte Übersetzung wird nicht mehr verwendet (sie wäre ja veraltet).
+    """
     return "a" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
 
 
@@ -197,6 +204,7 @@ def anleitung_erzeugen(teil, sprache):
 
 
 def _bild_sprache(suffix, sprache):
+    """Bildverweis ``](../bilder/de/x.png)`` auf die Sprache umbiegen, wenn es das Bild in dieser Sprache gibt."""
     m = re.match(r"^(\]\()(\.\./bilder/)" + QUELLE + r"/([^)]+)(\).*)$", suffix)
     if m and (DOKU / "bilder" / sprache / m.group(3)).exists():
         return f"{m.group(1)}{m.group(2)}{sprache}/{m.group(3)}{m.group(4)}"
@@ -205,6 +213,7 @@ def _bild_sprache(suffix, sprache):
 
 # --------------------------------------------------------------------------- Befehle
 def cmd_liste(_a):
+    """Befehl ``liste``: je Sprache und Tabelle „übersetzt/gesamt“."""
     print(f"{'Sprache':<10}" + "".join(f"{n:>14}" for n, _p, _k in tabellen()))
     for code, name in i18n.sprachen().items():
         werte = []
@@ -217,6 +226,7 @@ def cmd_liste(_a):
 
 
 def cmd_neu(a):
+    """Befehl ``neu``: neue Sprachspalte in allen Tabellen anlegen; der Sprachname kommt in ``sprache.name``."""
     code = a.code.strip()
     if not re.fullmatch(r"[a-z]{2,3}(-[A-Z]{2})?", code):
         sys.exit("Sprachcode wie 'fr', 'es', 'pt-BR' angeben.")
@@ -262,6 +272,11 @@ def _zu_uebersetzen(a):
 
 
 def cmd_export(a):
+    """Befehl ``export``: zu übersetzende Texte als xlsx, csv oder txt schreiben (eine Zeile je Text) und dazu eine
+    ``.zuordnung.json``, die festhält, welche Zeile zu welchem Schlüssel gehört.
+
+    Zeilenumbrüche werden als ``⏎`` geschrieben, damit Online-Übersetzer jeden Text als eine Zeile behandeln.
+    """
     eintraege = _zu_uebersetzen(a)
     if not eintraege:
         print("Nichts zu übersetzen – alles vorhanden (mit --alle-zeilen trotzdem exportieren).")
@@ -298,6 +313,7 @@ def cmd_export(a):
 
 
 def _datei_lesen(pfad: Path):
+    """Übersetzte Datei lesen (xlsx: Spalte A, csv: erste Spalte, sonst Textzeilen)."""
     if pfad.suffix.lower() == ".xlsx":
         from openpyxl import load_workbook
         ws = load_workbook(pfad, read_only=True).worksheets[0]
@@ -309,6 +325,11 @@ def _datei_lesen(pfad: Path):
 
 
 def cmd_import(a):
+    """Befehl ``import``: übersetzte Datei mit Hilfe der Zuordnung zurück in die Tabellen schreiben.
+
+    Die Zeilenzahl muss genau stimmen. Je Text wird geprüft, ob alle Platzhalter ``{name}`` erhalten
+    blieben; fehlerhafte Zeilen werden gemeldet und nicht übernommen.
+    """
     datei = Path(a.datei)
     zuordnung = Path(a.zuordnung) if a.zuordnung else None
     if zuordnung is None:
@@ -350,6 +371,10 @@ def cmd_import(a):
 
 
 def cmd_anleitungen(_a):
+    """Befehl ``anleitungen``: Bausteintabellen mit den deutschen Anleitungen abgleichen und die Anleitungen aller
+    anderen Sprachen erzeugen.
+
+    """
     for teil in ANLEITUNGEN:
         n, fehlend, weg = anleitung_abgleichen(teil)
         print(f"{_rel(ANLEITUNGEN[teil][0])}: {n} Bausteine"
@@ -362,6 +387,11 @@ def cmd_anleitungen(_a):
 
 
 def cmd_pruefen(a):
+    """Befehl ``pruefen``: fehlende Übersetzungen, kaputte Platzhalter, zu lange LCD-Texte (Spalte ``max``) und
+    verbotene Zeichen (``;`` und ``"`` in ``texte.csv``) melden.
+
+    Exit-Code 1 bei Fehlern – so bricht die CI ab, bevor eine kaputte Übersetzung ausgeliefert wird.
+    """
     fehler = warn = 0
     sprachen = list(i18n.sprachen())
     for name, pfad, schl in tabellen():
@@ -399,6 +429,7 @@ def cmd_pruefen(a):
 
 
 def main():
+    """Kommandozeile mit Unterbefehlen (siehe Moduldokumentation)."""
     ap = argparse.ArgumentParser(description="Übersetzungen von tapGrid verwalten",
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     sub = ap.add_subparsers(dest="befehl", required=True)

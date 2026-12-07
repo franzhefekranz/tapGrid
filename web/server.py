@@ -34,7 +34,8 @@ from zeit.version import VERSION  # noqa: E402
 
 
 def erster_admin(con, passwortdatei: Path):
-    """Legt „admin“ mit Zufallspasswort an, wenn es noch keinen Administrator gibt; gibt das Passwort zurück oder ``None``.
+    """Legt „admin“ mit Zufallspasswort an, wenn es noch keinen Administrator gibt; gibt das Passwort zurück oder
+    ``None``.
 
     Das Passwort (z. B. ``3f9a-07c2-b1e4``) wird zusätzlich zweisprachig in ``passwortdatei``
     geschrieben (Rechte 0600), weil der Installer es dem Benutzer nur kurz zeigt.
@@ -59,7 +60,8 @@ def erster_admin(con, passwortdatei: Path):
 
 
 def einrichten(cfg, passwortdatei=None, mit_tls=True):
-    """Alles für den ersten Start: Datenordner, Datenbank (anlegen/migrieren), erster Administrator und – mit ``mit_tls`` – CA und Server-Zertifikat.
+    """Alles für den ersten Start: Datenordner, Datenbank (anlegen/migrieren), erster Administrator und – mit
+    ``mit_tls`` – CA und Server-Zertifikat.
 
     Idempotent: Bei jedem Start aufgerufen, ändert es nur, was fehlt (das Zertifikat wird bei neuer
     IP-Adresse neu ausgestellt). Rückgabe: ``{"passwort", "passwortdatei", "tls"}``.
@@ -76,7 +78,8 @@ def einrichten(cfg, passwortdatei=None, mit_tls=True):
 
 
 def sichern(cfg, ordner="", behalten=30) -> Path:
-    """Konsistente Kopie der laufenden Datenbank über die SQLite-Backup-API anlegen und Sicherungen löschen, die älter als ``behalten`` Tage sind.
+    """Konsistente Kopie der laufenden Datenbank über die SQLite-Backup-API anlegen und Sicherungen löschen, die älter
+    als ``behalten`` Tage sind.
 
     Die Quelle wird nur lesend geöffnet; die Kopie ist auch während laufender Buchungen vollständig.
     Dateiname ``tapgrid_JJJJ-MM-TT_HHMM.db``. Gibt den Pfad der neuen Sicherung zurück.
@@ -119,7 +122,8 @@ class OhneWeiterleitungsKoepfe:
 
 
 def http_app(ca_datei: Path, https_port: int):
-    """Kleine WSGI-App für Port 80: liefert das Stammzertifikat unter ``/ca.crt`` und leitet alles andere dauerhaft (301) auf HTTPS um.
+    """Kleine WSGI-App für Port 80: liefert das Stammzertifikat unter ``/ca.crt`` und leitet alles andere dauerhaft
+    (301) auf HTTPS um.
 
     """
     def app(environ, start_response):

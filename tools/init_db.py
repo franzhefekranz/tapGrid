@@ -20,6 +20,10 @@ from zeit import db  # noqa: E402
 
 
 def main():
+    """Datenbank anlegen/migrieren und einen Administrator anlegen (Benutzername und Passwort werden abgefragt, wenn
+    sie nicht übergeben wurden).
+
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--admin", default=None, help="Benutzername des Admins")
     ap.add_argument("--passwort", default=None)
@@ -46,6 +50,10 @@ def main():
 
 
 def demo(con):
+    """Demo-Daten: drei Mitarbeiter (Passwort ``demo1234``) mit Karten und Buchungen der letzten Wochen – nur zum
+    Ausprobieren.
+
+    """
     pw = generate_password_hash("demo1234")
     leute = [("1001", "Max", "Mustermann", "max", "mitarbeiter", "04A1B2C3"),
              ("1002", "Erika", "Musterfrau", "erika", "mitarbeiter", "04D5E6F7"),

@@ -115,7 +115,8 @@ class ST7789:
             self.spi.writebytes2(bytes(daten))
 
     def _init(self):
-        """Reset und Initialisierung: Hardware-Reset (falls RST angeschlossen), Software-Reset, Schlafmodus aus, RGB565, Drehung, Inversion, Normalmodus, Display an, Licht an.
+        """Reset und Initialisierung: Hardware-Reset (falls RST angeschlossen), Software-Reset, Schlafmodus aus,
+        RGB565, Drehung, Inversion, Normalmodus, Display an, Licht an.
 
         Die Wartezeiten stammen aus dem Datenblatt (120 ms nach SLPOUT, 150 ms nach SWRESET).
         """

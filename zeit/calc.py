@@ -314,7 +314,8 @@ def saldo(con, user, bis: date | None = None, jetzt=None) -> float:
 
 
 def urlaub(con, user, jahr: int) -> dict:
-    """Urlaubsübersicht eines Jahres: ``anspruch``, ``genommen`` (bis heute), ``geplant`` (in der Zukunft) und ``rest`` in Tagen.
+    """Urlaubsübersicht eines Jahres: ``anspruch``, ``genommen`` (bis heute), ``geplant`` (in der Zukunft) und
+    ``rest`` in Tagen.
 
     Urlaubseinträge auf Feiertagen oder freien Tagen zählen nicht; halbe Tage zählen 0,5.
     """

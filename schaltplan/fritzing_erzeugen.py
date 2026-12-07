@@ -159,6 +159,7 @@ def sch_svg(key):
 
 
 def pcb_svg(key):
+    """Leiterplatten-Grafik eines Bauteils (Lötpads in 0,1-Zoll-Raster) für die eingebettete Fritzing-Teiledatei."""
     mid, titel, label, pins, farbe = TEILE[key]
     n = len(pins)
     if key == "pi":
@@ -177,6 +178,10 @@ def pcb_svg(key):
 
 
 def fzp(key):
+    """Fritzing-Teilebeschreibung (``.fzp``, XML) eines Bauteils mit allen Anschlüssen und Verweisen auf die drei
+    Ansichten.
+
+    """
     mid, titel, label, pins, farbe = TEILE[key]
     fn = mid.lower()
     con = []
@@ -214,6 +219,9 @@ def fzp(key):
 
 # ------------------------------------------------------------------ .fz (Sketch)
 def bauen():
+    """Alle Bauteile, Instanzen und Leitungen erzeugen und ``tapgrid.fzz`` (ZIP mit Sketch und Teiledateien) schreiben.
+
+    """
     bb, sch = {}, {}
     dateien = {}
     for key, (mid, *_r) in TEILE.items():
@@ -234,6 +242,7 @@ def bauen():
     widx = 5000
 
     def pin_xy(name, pin, ansicht):
+        """Lage eines Anschlusses in der Breadboard- (``bb``) oder Schaltplanansicht in Fritzing-Koordinaten."""
         key, _t, _p, bbp, schp, _pcb = INSTANZEN[name]
         if ansicht == "bb":
             px, py = bb[key][pin]

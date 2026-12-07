@@ -27,7 +27,8 @@ UMLAUTE = {"ä": 0xE1, "ö": 0xEF, "ü": 0xF5, "ß": 0xE2, "Ä": 0xE1, "Ö": 0xE
 
 
 class LCD1602:
-    """LCD 1602 an einem I²C-Bus. Alle Schreibzugriffe sind über eine Sperre geschützt, weil Meldung und Uhrzeit aus verschiedenen Threads kommen können.
+    """LCD 1602 an einem I²C-Bus. Alle Schreibzugriffe sind über eine Sperre geschützt, weil Meldung und Uhrzeit aus
+    verschiedenen Threads kommen können.
 
     """
     def __init__(self, bus=1, adresse=0x27, spalten=16):
@@ -63,7 +64,8 @@ class LCD1602:
         self._nibble(wert << 4, rs)
 
     def _init(self):
-        """Initialisierung nach HD44780-Datenblatt: dreimal 8-Bit-Modus, dann 4-Bit-Modus, danach 2 Zeilen, Display an/Cursor aus, Schreibrichtung rechts, löschen.
+        """Initialisierung nach HD44780-Datenblatt: dreimal 8-Bit-Modus, dann 4-Bit-Modus, danach 2 Zeilen, Display
+        an/Cursor aus, Schreibrichtung rechts, löschen.
 
         Die dreifache Wiederholung bringt das Display aus jedem Zustand (auch halb initialisiert nach
         einem Neustart des Programms) sicher in einen definierten Modus.

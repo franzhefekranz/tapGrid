@@ -149,7 +149,8 @@ class Terminal(QWidget):
         v.addStretch()
 
     def _zeige(self, m: kern.Meldung):
-        """Meldung anzeigen: Farbe über den Objektnamen ``meldung_<art>`` (Stylesheet neu anwenden), Texte setzen, Rückkehr-Timer starten und ggf. die LCD-Seiten einplanen.
+        """Meldung anzeigen: Farbe über den Objektnamen ``meldung_<art>`` (Stylesheet neu anwenden), Texte setzen,
+        Rückkehr-Timer starten und ggf. die LCD-Seiten einplanen.
 
         """
         self.meldung.setObjectName("meldung_" + m.art)
@@ -169,7 +170,8 @@ class Terminal(QWidget):
         self.leser_status = text
 
     def _tick(self):
-        """Alle 250 ms die Uhr aktualisieren; einmal pro Sekunde zusätzlich Firma, Begrüßung, Sprache und Statuszeile vom Backend holen.
+        """Alle 250 ms die Uhr aktualisieren; einmal pro Sekunde zusätzlich Firma, Begrüßung, Sprache und Statuszeile
+        vom Backend holen.
 
         """
         n = datetime.now()
@@ -183,7 +185,8 @@ class Terminal(QWidget):
             self.status.setText(" · ".join(x for x in (self.leser_status, self.backend.status()) if x))
 
     def _lcd_tick(self):
-        """Alle 500 ms das optionale LCD 1602 bedienen: offene Meldungsseiten weiterschalten, sonst Datum, Uhrzeit und „Karte vorhalten“/„Server offline“.
+        """Alle 500 ms das optionale LCD 1602 bedienen: offene Meldungsseiten weiterschalten, sonst Datum, Uhrzeit und
+        „Karte vorhalten“/„Server offline“.
 
         """
         if not self.lcd:
@@ -201,7 +204,8 @@ class Terminal(QWidget):
 
     # ------------------------------------------------------------------ Buchung
     def karte_gelesen(self, uid):
-        """Karte buchen (läuft im Qt-Hauptthread), Rückmeldung über Summer/LEDs und Meldung anzeigen. Fehler werden als Fehlermeldung angezeigt.
+        """Karte buchen (läuft im Qt-Hauptthread), Rückmeldung über Summer/LEDs und Meldung anzeigen. Fehler werden
+        als Fehlermeldung angezeigt.
 
         """
         try:
@@ -230,7 +234,8 @@ class Terminal(QWidget):
             self.tastatur_puffer += ev.text()
 
     def mousePressEvent(self, ev):
-        """Fünfmal in 3 s oben links tippen beendet das Programm (Wartung im Vollbild); sonst schließt ein Tippen die Meldung.
+        """Fünfmal in 3 s oben links tippen beendet das Programm (Wartung im Vollbild); sonst schließt ein Tippen die
+        Meldung.
 
         """
         p = ev.position()
@@ -253,7 +258,8 @@ class Terminal(QWidget):
 
 
 def main():
-    """Programmstart: prüfen, ob es überhaupt einen Bildschirm gibt, Qt ohne Desktop einrichten (``terminal.anzeige``), Fenster im Vollbild zeigen.
+    """Programmstart: prüfen, ob es überhaupt einen Bildschirm gibt, Qt ohne Desktop einrichten
+    (``terminal.anzeige``), Fenster im Vollbild zeigen.
 
     Ohne Bildschirm wird mit einem Hinweis beendet statt mit einer unverständlichen Qt-Fehlermeldung
     – steht in der ``config.ini`` ein LCD oder Farbdisplay, wird auf ``terminal.headless`` verwiesen.

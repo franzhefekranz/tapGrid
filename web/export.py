@@ -63,7 +63,8 @@ def _lokal_offset(b):
 
 
 def zeilen(aw):
-    """Tageszeilen einer Auswertung als dicts mit den Schlüsseln aus ``SPALTEN`` (Zeiten in Minuten, Hinweise zusammengefasst).
+    """Tageszeilen einer Auswertung als dicts mit den Schlüsseln aus ``SPALTEN`` (Zeiten in Minuten, Hinweise
+    zusammengefasst).
 
     """
     u = aw["user"]
@@ -148,7 +149,8 @@ def als_xlsx(auswertungen, firma="") -> bytes:
 
 
 def _schriften():
-    """Schriften für das PDF registrieren: DejaVu Sans (deckt auch Griechisch und Kyrillisch ab), unter Windows Arial, sonst Helvetica (nur westeuropäische Zeichen).
+    """Schriften für das PDF registrieren: DejaVu Sans (deckt auch Griechisch und Kyrillisch ab), unter Windows Arial,
+    sonst Helvetica (nur westeuropäische Zeichen).
 
     Gibt ``(normal, fett)`` als reportlab-Schriftnamen zurück.
     """

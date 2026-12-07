@@ -31,6 +31,7 @@ PINS = [("3V3", "#ff7f00"), ("GND", "#000"), ("VIN 5V", "#e00000"), ("GPIO5", "#
 
 
 def uebersicht(sprache="de", datei="esp32_uebersicht.svg"):
+    """Übersichtsbild des ESP32-Terminals (Module, Leitungen, Pinbelegung) in einer Sprache als SVG schreiben."""
     T = lambda k: i18n.t(k, sprache)   # noqa: E731
     W, H = 1160, 640
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '

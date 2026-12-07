@@ -42,11 +42,17 @@ def masse(variante: str, material: float = 2.0) -> dict:
 
 
 def _zahl(x, sprache):
+    """Zahl mit höchstens einer Nachkommastelle, im Deutschen mit Komma."""
     s = f"{x:.1f}".rstrip("0").rstrip(".")
     return s.replace(".", ",") if sprache == "de" else s
 
 
 def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
+    """SVG-Maßzeichnung aller Varianten nebeneinander: Front von vorne, RC522-Umriss, Antennenmitte und Abstände zu
+    den Außenkanten.
+
+    material: Materialstärke in mm (2 mm Sperrholz, für 3D-Druck die Wandstärke).
+    """
     t = lambda k, **kw: i18n.t(k, sprache, **kw)   # noqa: E731
     z = lambda x: _zahl(x, sprache)                # noqa: E731
     S = 3.2                                        # px pro mm
@@ -146,6 +152,7 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
 
 
 def main():
+    """Kommandozeile: Zeichnung als SVG schreiben oder mit ``--tabelle`` die Maße als Text ausgeben."""
     ap = argparse.ArgumentParser(description="Maßzeichnung RC522 im Gehäuse")
     ap.add_argument("--sprache", default="de")
     ap.add_argument("--material", type=float, default=2.0)

@@ -8,8 +8,26 @@
 
 tapgrid             Server (Weboberfläche hinter nginx/HTTPS, Datenbank) + Terminal-Programm
                     + Werkzeuge; startet nach der Installation als Server.
-tapgrid-raspberry   zusätzlich für den Pi: RC522, LEDs/Summer, LCD 1602, Touch-Terminal ohne Desktop,
-                    RTC, Offline-Puffer TGPUFFER (Dienste werden mit tapgrid-rolle eingeschaltet).
+tapgrid-raspberry   zusätzlich für den Pi: RC522, LEDs/Summer, LCD 1602, Farbdisplay ST7789,
+                    Touch-Terminal ohne Desktop, RTC, Offline-Puffer TGPUFFER (Dienste werden mit
+                    ``tapgrid-rolle`` eingeschaltet).
+
+Ablage nach der Installation:
+
+=========================  ===================================================
+``/usr/lib/tapgrid``       Programm (zeit, web, terminal, i18n, Werkzeuge), nur lesbar
+``/etc/tapgrid``           ``config.ini`` (640 root:tapgrid), ``tls/``, ``ca.crt``
+``/var/lib/tapgrid``       Datenbank, Sicherungen, erstes Passwort (Benutzer ``tapgrid``)
+``/usr/bin/tapgrid-*``     Starter: server, terminal, rolle, zertifikat, spiegel, lesertest
+``/lib/systemd/system``    Dienste und der nächtliche Sicherungs-Timer
+=========================  ===================================================
+
+Die Dienste laufen als Systembenutzer ``tapgrid`` (kein Login), unabhängig davon, wie der eigene
+Benutzer auf dem Pi heißt. Das Shell-Skript ``ROLLE`` wird zu ``/usr/bin/tapgrid-rolle``; es
+schaltet je Rolle die passenden Dienste ein und setzt Modus und Anzeige in der ``config.ini``.
+Die Maintainer-Skripte (postinst, prerm, postrm) legen Benutzer, Ordner, Zertifikat und
+nginx-Konfiguration an bzw. räumen beim Entfernen auf; Daten bleiben bei ``remove`` erhalten und
+werden nur bei ``purge`` gelöscht.
 """
 import os
 import shutil
@@ -63,7 +81,7 @@ puffer_pc() {      # Offline-Puffer des Terminal-Programms am PC: beschreibbar f
     echo "server_url und token eintragen; bei einem anderen Server dessen Stammzertifikat nach"
     echo "/etc/tapgrid/ca.crt kopieren. Start: tapgrid-terminal (Startmenü: tapGrid Terminal)"
 }
-anzeige() {        # [terminal] anzeige = dsi | lcd1602 setzen (Zeile ergänzen, falls sie fehlt)
+anzeige() {        # [terminal] anzeige = dsi | lcd1602 | st7789 setzen (Zeile ergänzen, falls sie fehlt)
     if grep -q '^anzeige *=' $KONF; then sed -i "s/^anzeige *=.*/anzeige = $1/" $KONF
     else sed -i "s/^\\[terminal\\]\$/[terminal]\\nanzeige = $1/" $KONF; fi
 }
@@ -114,6 +132,10 @@ zustand
 
 
 def befehl(name, modul, ziel):
+    """Starter ``/usr/bin/<name>`` anlegen: setzt ``ZEIT_CONFIG`` (falls nicht gesetzt) und startet ``python3 -m
+    <modul>`` im Programmordner.
+
+    """
     p = ziel / "usr" / "bin" / name
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("#!/bin/sh\n# tapGrid – Starter\n"
@@ -123,6 +145,12 @@ def befehl(name, modul, ziel):
 
 
 def unit(quelle: Path, ziel: Path):
+    """systemd-Unit aus ``systemd/`` für das Paket umschreiben: Benutzer ``tapgrid`` statt ``pi``, Programmordner und
+    ``ZEIT_CONFIG``.
+
+    Die Units im Repository sind für die Installation aus dem Quellcode geschrieben (``/home/pi/tapgrid``).
+    Terminal-Dienste bekommen einen beschreibbaren Arbeitsordner, weil lgpio dort Hilfsdateien anlegt.
+    """
     s = quelle.read_text(encoding="utf-8")
     s = "\n".join(z for z in s.splitlines() if not z.startswith("#   sudo"))      # Kopieranleitung aus dem Repo
     s = s.replace("User=pi", "User=tapgrid").replace("WorkingDirectory=/home/pi/tapgrid",
@@ -138,6 +166,7 @@ def unit(quelle: Path, ziel: Path):
 
 
 def steuerdatei(ziel: Path, felder: dict):
+    """``DEBIAN/control`` schreiben; Version, Maintainer, Homepage und Installationsgröße werden ergänzt."""
     d = ziel / "DEBIAN"
     d.mkdir(parents=True, exist_ok=True)
     groesse = sum(f.stat().st_size for f in ziel.rglob("*") if f.is_file()) // 1024
@@ -147,12 +176,16 @@ def steuerdatei(ziel: Path, felder: dict):
 
 
 def skript(ziel: Path, name: str, inhalt: str):
+    """Maintainer-Skript (``postinst`` usw.) mit ``set -e`` und ausführbar anlegen."""
     p = ziel / "DEBIAN" / name
     p.write_text("#!/bin/sh\nset -e\n" + inhalt.strip() + "\nexit 0\n")
     p.chmod(0o755)
 
 
 def bauen(ziel: Path, name: str) -> Path:
+    """Einheitliche Dateirechte setzen und mit ``dpkg-deb`` (xz, Besitzer root) das Paket bauen; gibt den Pfad zurück.
+
+    """
     for f in ziel.rglob("*"):                         # einheitliche Rechte, egal wie ausgecheckt
         if f.is_dir():
             f.chmod(0o755)
@@ -165,6 +198,10 @@ def bauen(ziel: Path, name: str) -> Path:
 
 
 def paket_tapgrid(bau: Path) -> Path:
+    """Paket ``tapgrid`` zusammenstellen: Programm, Starter, Units, nginx-Konfiguration, Vorlage der ``config.ini``
+    und Maintainer-Skripte.
+
+    """
     z = bau / "tapgrid"
     prog = z / PROG.lstrip("/")
     for ordner in CODE:
@@ -301,6 +338,10 @@ fi
 
 
 def paket_raspberry(bau: Path) -> Path:
+    """Paket ``tapgrid-raspberry`` zusammenstellen: Terminal-, Puffer- und RTC-Dienste, Puffer-Einrichtung,
+    chrony-Vorlage und die Abhängigkeiten für die Pi-Hardware.
+
+    """
     z = bau / "tapgrid-raspberry"
     for u in ("tapgrid-terminal", "tapgrid-terminal-lcd", "tapgrid-puffer", "tapgrid-rtc"):
         unit(WURZEL / "systemd" / f"{u}.service", z / "lib" / "systemd" / "system" / f"{u}.service")
@@ -351,6 +392,7 @@ fi
 
 
 def main():
+    """Beide Pakete neu bauen (alte ``.deb`` in ``dist/pakete`` werden vorher gelöscht)."""
     bau = AUS / "bau"
     shutil.rmtree(bau, ignore_errors=True)
     AUS.mkdir(parents=True, exist_ok=True)

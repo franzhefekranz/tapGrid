@@ -76,7 +76,8 @@ def server_ms() -> int:
 
 
 def kanonisch(e: dict) -> str:
-    """Text eines Eintrags, über den die Signatur gebildet wird – muss Zeichen für Zeichen mit ``mobil.js`` übereinstimmen.
+    """Text eines Eintrags, über den die Signatur gebildet wird – muss Zeichen für Zeichen mit ``mobil.js``
+    übereinstimmen.
 
     Felder in fester Reihenfolge, mit ``|`` getrennt: laufende Nummer, Art, Handyzeit (ms UTC),
     Zeitzone, UTC-Abstand (min), Fingerabdruck des Vorgängers, Quelle (Knopf, NFC, Link) und Tag-Inhalt.
