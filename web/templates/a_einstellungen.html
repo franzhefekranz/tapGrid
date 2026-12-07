@@ -9,6 +9,9 @@
     <div><label>{{ _('einst.begruessung') }}</label><input name="begruessung" value="{{ w.begruessung }}" placeholder="{{ _('terminal.karte_vorhalten') }}"></div>
     <div><label>{{ _('einst.sperrzeit') }}</label><input name="sperrzeit_sekunden" value="{{ w.sperrzeit_sekunden }}"></div>
     <div><label>{{ _('einst.offen_max') }}</label><input name="offen_max_stunden" value="{{ w.offen_max_stunden }}"></div>
+    <div><label>{{ _('einst.stundenformat') }}</label><select name="stundenformat">
+      <option value="dezimal" {{ 'selected' if w.stundenformat != 'hhmm' }}>{{ _('einst.stunden_dezimal') }}</option>
+      <option value="hhmm" {{ 'selected' if w.stundenformat == 'hhmm' }}>{{ _('einst.stunden_hhmm') }}</option></select></div>
   </div>
   <p class="muted">{{ _('einst.begruessung_info') }}</p>
   <p><label style="color:inherit"><input type="checkbox" name="pausenabzug" value="1" {{ 'checked' if w.pausenabzug=='1' }}> {{ _('einst.pausenabzug') }}</label></p>

@@ -119,7 +119,7 @@ This page shows one month day by day. Use ◀ and ▶ to page through the months
 | Net | gross minus deduction = working time counted |
 | Target | daily target (weekly hours ÷ working days); 0 on holidays and days off |
 | Diff. | net + credit − target; green = plus, red = minus |
-| Remark | Holiday, absence (vacation, sick …), 🔧 installation, warnings such as ⚠ “Clock-out missing after 07:52” and – if orders are switched on – “Orders 8:00 of 8:30” (red as long as time is still unassigned) |
+| Remark | Holiday, absence (vacation, sick …), 🔧 installation, warnings such as ⚠ “Clock-out missing after 07:52” and – if orders are switched on – “Orders 8.00 of 8.50” (red as long as time is still unassigned) |
 | Day | opens the day page: mark an installation job and distribute hours to orders (3.8) |
 
 Weekends are grey, holidays light blue, and today has a blue bar on the left. The tiles above the table summarise the month; “Balance at month end” is your time account on the last day of the month.
@@ -134,7 +134,7 @@ The export is located directly above the monthly table.
 2. Choose the **format**:
    - **PDF (record)**: monthly record in landscape format with totals, balance and signature fields; for filing or signing.
    - **Excel**: hours as decimal numbers (8.50 = 8 h 30 min), for further calculations.
-   - **CSV**: hours as h:mm, separated by commas or semicolons depending on the language; opens in Excel with special characters intact.
+   - **CSV**: hours in the configured format (default decimal, e.g. 7.75) plus a net decimal column, semicolon-separated; opens in Excel with umlauts.
 3. Click **Export**; the file is downloaded.
 
 **Print** prints the page as shown, without menu and forms.
@@ -416,6 +416,7 @@ In the employee list, administrators see **deactivate** behind every active empl
 | Federal state | determines the automatically calculated public holidays |
 | Default language | language of the terminals, the exports and the web interface for users without a choice of their own |
 | Greeting on the terminal | text in the blue hint of the idle screen; leave empty and every terminal shows “Please hold your card here” in its language |
+| Show hours as | decimal number (default, 7.75 h = 7 hours 45 minutes) or hours:minutes (7:45 h); applies to web interface, exports, terminals and phones. Clock times are always shown as 07:42 |
 | “Clock in” without “clock out” counts as forgotten after … hours | default 16; increase accordingly for night shifts longer than 16 h |
 | Deduct statutory breaks automatically | on: deduction according to § 4 ArbZG; off: only clocked breaks count |
 | Employees may mark their own days as installation jobs | on (default): everyone marks their own days (3.8); off: HR only |

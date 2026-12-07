@@ -226,12 +226,13 @@ def sprache_ermitteln():
 
 @app.before_request
 def _vorher():
-    """Vor jeder Anfrage: Sitzung verlängern, Sprache setzen und bei POST das CSRF-Token prüfen.
+    """Vor jeder Anfrage: Sitzung verlängern, Stundenformat und Sprache setzen, bei POST das CSRF-Token prüfen.
 
     API-Anfragen (``/api/…``) benutzen die Standardsprache des Servers und weder Sitzung noch
     CSRF – sie authentisieren sich mit Token bzw. Signatur.
     """
     session.permanent = True
+    calc.stundenformat_setzen(db.get_setting(get_db(), "stundenformat"))   # Stunden dezimal oder h:mm
     if request.path.startswith("/api/"):
         i18n.setze(db.get_setting(get_db(), "sprache"))
         return None          # API: Token statt Sitzung/CSRF
@@ -266,7 +267,7 @@ def _ctx():
             "monat_name": i18n.monat, "wt": i18n.wochentag,
             "quelle": lambda q: t("quelle." + q) if i18n.hat("quelle." + q) else q,
             "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a,
-            "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset,
+            "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset, "stundenformat": calc.STUNDEN["format"],
             "auftraege_aktiv": db.get_setting(get_db(), "auftraege_aktiv") == "1"}
 
 
@@ -1043,7 +1044,8 @@ def einstellungen():
     """
     con = get_db()
     felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden",
-              "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden", "auftraege_aktiv", "montage_mitarbeiter"]
+              "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden", "auftraege_aktiv", "montage_mitarbeiter",
+              "stundenformat"]
     if request.method == "POST":
         for k in felder:
             v = request.form.get(k, "")
@@ -1056,6 +1058,8 @@ def einstellungen():
                     v = db.DEFAULT_SETTINGS[k]
             elif k == "sprache":
                 v = i18n.gueltig(v) or i18n.QUELLE
+            elif k == "stundenformat":
+                v = "hhmm" if v == "hhmm" else "dezimal"
             db.set_setting(con, k, v)
         protokoll("einstellungen", ", ".join(f"{k}={request.form.get(k, '')}" for k in felder))
         con.commit()
@@ -1297,6 +1301,8 @@ def mobil_verwaltung():
 def mobil_seite():
     """Handy-Web-App; alle Texte mit dem Präfix ``mobil.`` gehen in der Sprache der Anfrage an das JavaScript."""
     texte = {k[len("mobil."):]: t(k) for k in i18n.schluessel("mobil.")}
+    texte["_stundenformat"] = calc.STUNDEN["format"]          # Heute/Saldo wie in der Weboberfläche
+    texte["_dezimalzeichen"] = i18n.dezimal(0.5)[1]
     return render_template("mobil.html", texte=texte, firma=db.get_setting(get_db(), "firma"))
 
 
@@ -1479,7 +1485,8 @@ def api_ping():
     con = get_db()
     return {"ok": True, "terminal": term["name"], "zeit": db.now_str(), "firma": db.get_setting(con, "firma"),
             "begruessung": db.begruessung(con),
-            "sperrzeit": db.get_int(con, "sperrzeit_sekunden", 60), "sprache": db.get_setting(con, "sprache")}
+            "sperrzeit": db.get_int(con, "sperrzeit_sekunden", 60), "sprache": db.get_setting(con, "sprache"),
+            "stundenformat": db.get_setting(con, "stundenformat")}
 
 
 @app.post("/api/v1/stempeln")

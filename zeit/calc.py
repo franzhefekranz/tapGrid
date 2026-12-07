@@ -40,17 +40,40 @@ def bundeslaender() -> dict:
 
 
 # --------------------------------------------------------------------------- Formatierung
-def fmt_min(minuten, vorzeichen=False) -> str:
-    """Minuten als ``h:mm`` formatieren, z. B. ``465`` → ``7:45``, ``-30`` → ``-0:30``.
+# Anzeige von Stunden (Dauern, Salden): "dezimal" (7,75) oder "hhmm" (7:45). Uhrzeiten sind immer hh:mm.
+# Gilt für den ganzen Prozess; Weboberfläche und Terminals setzen es aus der Einstellung „stundenformat“.
+STUNDEN = {"format": "dezimal"}
 
-    vorzeichen: auch positive Werte mit ``+`` (für Salden). ``None`` ergibt einen leeren Text.
-    """
+
+def stundenformat_setzen(wert) -> str:
+    """Format für :func:`fmt_min` festlegen (``dezimal`` oder ``hhmm``); Unbekanntes gilt als ``dezimal``."""
+    STUNDEN["format"] = "hhmm" if wert == "hhmm" else "dezimal"
+    return STUNDEN["format"]
+
+
+def fmt_hhmm(minuten, vorzeichen=False) -> str:
+    """Minuten als ``h:mm``, z. B. ``465`` → ``7:45``, ``-30`` → ``-0:30``; ``None`` → ``""``."""
     if minuten is None:
         return ""
     m = int(round(minuten))
     s = "-" if m < 0 else ("+" if vorzeichen and m > 0 else "")
     m = abs(m)
     return f"{s}{m // 60}:{m % 60:02d}"
+
+
+def fmt_min(minuten, vorzeichen=False) -> str:
+    """Dauer zur Anzeige: je nach Einstellung dezimal (``465`` → ``7,75``) oder als ``h:mm`` (``7:45``).
+
+    vorzeichen: auch positive Werte mit ``+`` (für Salden). ``None`` ergibt einen leeren Text.
+    Dezimal wird auf zwei Stellen gerundet, im Zahlenformat der Sprache (``7,75`` bzw. ``7.75``).
+    """
+    if minuten is None:
+        return ""
+    if STUNDEN["format"] == "hhmm":
+        return fmt_hhmm(minuten, vorzeichen)
+    m = int(round(minuten))
+    s = "-" if m < 0 else ("+" if vorzeichen and m > 0 else "")
+    return s + i18n.dezimal(abs(m) / 60)
 
 
 def fmt_dez(minuten) -> str:

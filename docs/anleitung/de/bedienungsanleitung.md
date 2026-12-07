@@ -116,7 +116,7 @@ Diese Seite zeigt einen Monat Tag für Tag. Mit ◀ und ▶ blättern Sie, über
 | Netto | Brutto minus Abzug = angerechnete Arbeitszeit |
 | Soll | Tagessoll (Wochenstunden ÷ Arbeitstage); 0 an Feiertagen und freien Tagen |
 | Diff. | Netto + Gutschrift − Soll; grün = Plus, rot = Minus |
-| Bemerkung | Feiertag, Abwesenheit (Urlaub, Krank …), 🔧 Montage, Warnungen wie ⚠ „Gehen fehlt nach 07:52“ und – wenn Aufträge eingeschaltet sind – „Aufträge 8:00 von 8:30“ (rot, solange noch Zeit unverteilt ist) |
+| Bemerkung | Feiertag, Abwesenheit (Urlaub, Krank …), 🔧 Montage, Warnungen wie ⚠ „Gehen fehlt nach 07:52“ und – wenn Aufträge eingeschaltet sind – „Aufträge 8,00 von 8,50“ (rot, solange noch Zeit unverteilt ist) |
 | Tag | öffnet die Tagesseite: Montageeinsatz markieren und Stunden auf Aufträge verteilen (3.8) |
 
 Wochenenden sind grau, Feiertage hellblau, der heutige Tag hat links einen blauen Strich. Die Kacheln über der Tabelle fassen den Monat zusammen; „Saldo zum Monatsende“ ist Ihr Stundenkonto am letzten Tag des Monats.
@@ -131,7 +131,7 @@ Der Export steht direkt über der Monatstabelle.
 2. **Format** wählen:
    - **PDF (Nachweis)**: Monatsnachweis im Querformat mit Summen, Saldo und Unterschriftsfeldern; zum Abheften oder Abzeichnen.
    - **Excel**: Stunden als Dezimalzahlen (8,50 = 8 h 30 min), zum Weiterrechnen.
-   - **CSV**: Stunden als h:mm, Semikolon-getrennt; öffnet in Excel mit Umlauten.
+   - **CSV**: Stunden im eingestellten Format (Standard dezimal, z. B. 7,75) plus eine Spalte Netto dezimal, Semikolon-getrennt; öffnet in Excel mit Umlauten.
 3. **Exportieren** klicken, die Datei wird heruntergeladen.
 
 **Drucken** druckt die Seite so, wie sie angezeigt wird, ohne Menü und Formulare.
@@ -413,6 +413,7 @@ In der Mitarbeiterliste steht für Administratoren hinter jedem aktiven Mitarbei
 | Bundesland | bestimmt die automatisch berechneten Feiertage |
 | Standardsprache | Sprache der Terminals, der Exporte und der Weboberfläche für Benutzer ohne eigene Wahl |
 | Begrüßung am Terminal | Text im blauen Hinweis des Ruhebildschirms; leer lassen, dann zeigt jedes Terminal „Bitte Karte vorhalten“ in seiner Sprache |
+| Stunden anzeigen als | Dezimalzahl (Standard, 7,75 h = 7 Stunden 45 Minuten) oder Stunden:Minuten (7:45 h); gilt für Weboberfläche, Exporte, Terminals und Handys. Uhrzeiten werden immer als 07:42 angezeigt |
 | „Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen | Standard 16; bei Nachtschichten länger als 16 h entsprechend erhöhen |
 | Gesetzliche Pausen automatisch abziehen | an: Abzug nach § 4 ArbZG; aus: es zählen nur gestempelte Pausen |
 | Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren | an (Standard): jeder markiert seine Tage selbst (3.8); aus: nur HR |

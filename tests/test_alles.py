@@ -209,7 +209,8 @@ def test_api_und_client(con):
     token = re.search(r"token = ([A-Za-z0-9_-]+)", r.get_data(as_text=True)).group(1)
     assert c.post("/api/v1/stempeln", json={"uid": "04A1B2C3"}).status_code == 401
     h = {"Authorization": "Bearer " + token}
-    assert c.get("/api/v1/ping", headers=h).get_json()["terminal"] == "Werkstatt"
+    ping = c.get("/api/v1/ping", headers=h).get_json()
+    assert ping["terminal"] == "Werkstatt" and ping["stundenformat"] in ("dezimal", "hhmm")
     j = c.post("/api/v1/stempeln", json={"uid": "05050505"}, headers=h).get_json()
     assert j["status"] == "ok" and j["typ"] in ("in", "out") and "saldo_min" in j
     assert c.post("/api/v1/stempeln", json={"uid": "05050505", "ts": "2020-01-01T08:00:00"}, headers=h).status_code == 400
@@ -587,7 +588,7 @@ def test_auftraege_und_montage(con):
     t2 = calc.auswertung(con, eva, tag, tag)["tage"][0]
     assert t2["auftrag_min"] == 510
     seite = c.get(f"/zeiten?monat={tag:%Y-%m}").get_data(as_text=True)
-    assert "🔧" in seite and "8:30" in seite
+    assert "🔧" in seite and "8,50" in seite      # Stunden dezimal (Standard)
     # Montage am eigenen Tag nicht erlaubt, wenn ausgeschaltet
     db.set_setting(con, "montage_mitarbeiter", "0")
     con.commit()
@@ -602,7 +603,7 @@ def test_auftraege_und_montage(con):
     aw = auftraege.auswertung(con, date(2026, 11, 1), date(2026, 11, 30), a["A-1001"]["id"])
     assert aw["summe"] == 330 and len(aw["je_mitarbeiter"]) == 1
     r = c.get("/v/auftraege/auswertung?von=2026-11-01&bis=2026-11-30&format=csv")
-    assert r.status_code == 200 and b"A-1001" in r.data and b"5:30" in r.data
+    assert r.status_code == 200 and b"A-1001" in r.data and b"5,50" in r.data
     r = c.get("/v/auftraege/auswertung?von=2026-11-01&bis=2026-11-30&format=xlsx")
     assert r.status_code == 200 and r.data[:2] == b"PK"
     zid = con.execute("SELECT id FROM auftrag_zeiten WHERE auftrag_id=?", (a["A-1002"]["id"],)).fetchone()[0]
@@ -617,6 +618,36 @@ def test_auftraege_und_montage(con):
     db.set_setting(con, "pausenabzug", alt_pause)
     db.set_setting(con, "montage_mitarbeiter", "1")
     con.commit()
+
+
+def test_stundenformat(con):
+    """Stunden dezimal (Standard) oder h:mm – Einstellung wirkt auf Web, API (Terminals) und Formatierung."""
+    from web.app import app
+    from zeit import i18n
+    i18n.setze("de")
+    calc.stundenformat_setzen("dezimal")
+    assert calc.fmt_min(465) == "7,75" and calc.fmt_min(-30) == "-0,50" and calc.fmt_min(384, True) == "+6,40"
+    assert calc.fmt_min(0, True) == "0,00" and calc.fmt_min(None) == ""
+    i18n.setze("en")
+    assert calc.fmt_min(465) == "7.75"
+    i18n.setze("de")
+    calc.stundenformat_setzen("hhmm")
+    assert calc.fmt_min(465) == "7:45" and calc.fmt_min(-30) == "-0:30" and calc.fmt_hhmm(61) == "1:01"
+    calc.stundenformat_setzen("dezimal")
+    c = app.test_client()
+    tok = login(c, "admin")
+    werte = {k: db.get_setting(con, k) for k in ("firma", "bundesland", "sprache", "offen_max_stunden",
+                                                  "begruessung", "sperrzeit_sekunden", "mobil_max_tage",
+                                                  "mobil_max_stunden")}
+    assert c.post("/a/einstellungen", data={"csrf": tok, **werte, "stundenformat": "hhmm",
+                                            "montage_mitarbeiter": "1"}).status_code == 302
+    assert db.get_setting(con, "stundenformat") == "hhmm"
+    c.get("/")                                         # nächste Anfrage übernimmt die Einstellung
+    assert calc.STUNDEN["format"] == "hhmm"
+    assert c.post("/a/einstellungen", data={"csrf": tok, **werte, "stundenformat": "dezimal",
+                                            "montage_mitarbeiter": "1"}).status_code == 302
+    c.get("/")
+    assert calc.STUNDEN["format"] == "dezimal"
 
 
 def test_farben():
@@ -649,6 +680,7 @@ if __name__ == "__main__":
     test_mobil(con)
     test_kartennummer(con)
     test_auftraege_und_montage(con)
+    test_stundenformat(con)
     test_st7789()
     test_farben()
     test_puffer_ort()

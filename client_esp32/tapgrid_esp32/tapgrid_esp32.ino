@@ -383,11 +383,21 @@ String jsonWert(const String &json, const char *feld) {
   return out;
 }
 
-String hmm(long minuten, bool vorzeichen) {   // wie zeit/calc.fmt_min
-  String s = minuten < 0 ? "-" : (vorzeichen ? "+" : "");
+// Stunden wie zeit/calc.fmt_min: dezimal ("7,75") oder h:mm ("7:45") – Einstellung „stundenformat“ am
+// Server, kommt mit dem Ping. Das Dezimalzeichen richtet sich nach der Sprache (de: Komma, en: Punkt).
+bool stundenDezimal = true;
+char dezimalZeichen = ',';
+
+String hmm(long minuten, bool vorzeichen) {
+  String s = minuten < 0 ? "-" : (vorzeichen && minuten > 0 ? "+" : "");
   minuten = labs(minuten);
-  char buf[12];
-  snprintf(buf, sizeof(buf), "%ld:%02ld", minuten / 60, minuten % 60);
+  char buf[14];
+  if (stundenDezimal) {
+    long hundertstel = (minuten * 100 + 30) / 60;          // auf 2 Stellen gerundet
+    snprintf(buf, sizeof(buf), "%ld%c%02ld", hundertstel / 100, dezimalZeichen, hundertstel % 100);
+  } else {
+    snprintf(buf, sizeof(buf), "%ld:%02ld", minuten / 60, minuten % 60);
+  }
   return s + buf;
 }
 
@@ -428,7 +438,9 @@ int anfrage(const char *methode, const char *pfad, const String &daten, String &
 
 // Textsatz wählen: SPRACHE aus config.h hat Vorrang, sonst die Sprache des Servers, sonst Deutsch.
 void sprache(const String &code) {
-  T = texte_fuer(strlen(SPRACHE) ? SPRACHE : (code.length() ? code.c_str() : "de"));
+  const char *c = strlen(SPRACHE) ? SPRACHE : (code.length() ? code.c_str() : "de");
+  T = texte_fuer(c);
+  dezimalZeichen = strncmp(c, "en", 2) == 0 ? '.' : ',';
 }
 
 // GET /api/v1/ping: Ist der Server erreichbar? Liefert Begrüßung und Standardsprache.
@@ -441,6 +453,7 @@ void ping() {
     begruessung = jsonWert(a, "begruessung");
     serverSprache = jsonWert(a, "sprache");
     sprache(serverSprache);
+    stundenDezimal = jsonWert(a, "stundenformat") != "hhmm";
   } else if (code == 401) {
     Serial.println("Token ungültig oder Terminal gesperrt");
   }

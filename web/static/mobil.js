@@ -218,10 +218,12 @@ async function nfcSchreiben() {
 // ------------------------------------------------------------------ Anzeige
 const zeit = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const datumZeit = (ms) => new Date(ms).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+// Stunden wie in der Weboberfläche: dezimal (7,75) oder h:mm (7:45), Einstellung „stundenformat“ am Server
 function hm(min) {
   if (min === undefined || min === null) return "–";
   const v = min < 0 ? "−" : "";
   min = Math.round(Math.abs(min));
+  if (T._stundenformat !== "hhmm") return v + (min / 60).toFixed(2).replace(".", T._dezimalzeichen || ",");
   return v + Math.floor(min / 60) + ":" + String(min % 60).padStart(2, "0");
 }
 let meldTimer = null;

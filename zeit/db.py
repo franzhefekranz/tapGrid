@@ -222,6 +222,7 @@ DEFAULT_SETTINGS = {
     "mobil_aktiv": "0",           # Mobil stempeln (Handy) erlaubt
     "mobil_max_tage": "30",       # mobile Buchungen älter als X Tage gehen zur Prüfung an HR
     "mobil_max_stunden": "14",    # längere Arbeitsblöcke gehen zur Prüfung an HR
+    "stundenformat": "dezimal",   # Stunden als 7,75 (dezimal) oder 7:45 (hhmm); Uhrzeiten immer hh:mm
     "auftraege_aktiv": "0",       # Stunden Aufträgen zuordnen (Menü „Aufträge“)
     "montage_mitarbeiter": "1",   # Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren
 }

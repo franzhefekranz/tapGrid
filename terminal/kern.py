@@ -78,7 +78,7 @@ def sprache_anwenden(cfg, server_sprache=None):
 
 
 def _fmt(m):
-    """Minuten als ``h:mm``; ``None`` als ``?``."""
+    """Dauer wie in der Weboberfläche (dezimal oder ``h:mm``, Einstellung „stundenformat“); ``None`` als ``?``."""
     return calc.fmt_min(m) if m is not None else "?"
 
 
@@ -146,6 +146,7 @@ class LokalBackend:
 
     def info(self):
         """Firma, Standardsprache, Begrüßung und Online-Zustand (lokal immer online) für die Ruheanzeige."""
+        calc.stundenformat_setzen(self.db.get_setting(self.con, "stundenformat"))
         return {"firma": self.db.get_setting(self.con, "firma"), "sprache": self.db.get_setting(self.con, "sprache"),
                 "begruessung": self.db.begruessung(self.con), "online": True}
 
@@ -362,6 +363,7 @@ class RemoteBackend:
                         self._ref = (datetime.fromisoformat(p["zeit"]), (vorher + time.monotonic()) / 2)
                     except ValueError:
                         pass
+                calc.stundenformat_setzen(p.get("stundenformat", "dezimal"))
                 self._info.update(firma=p.get("firma", ""), begruessung=p.get("begruessung", ""),
                                   sprache=p.get("sprache", ""), online=True)
                 self.sperrzeit_lokal = int(p.get("sperrzeit", self.sperrzeit_lokal))
