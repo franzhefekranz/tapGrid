@@ -1130,6 +1130,10 @@ The terminal then shows date, time and “Hold card here”; under **Terminals**
 | No WiFi | “! No WiFi”; the ESP32 reconnects by itself |
 | No time | “No time yet”: without the time it cannot buffer; check the NTP server and the network |
 
+Figure 12a shows the firmware flow as a program flowchart: `setup()` runs once after power-on, `loop()` runs continuously afterwards, `karteGelesen()` for every new card. The code is commented in detail in `client_esp32/tapgrid_esp32/tapgrid_esp32.ino`; background information is in `docs/ENTWICKLER.md` (German).
+
+![Figure 12a: Program flowchart of the ESP32 firmware](../bilder/en/e_esp32_ablauf.png)
+
 ### 12.5 Enclosure
 
 ![Figure 5: Cutting layout of the ESP32 enclosure (110 × 135 × 38 mm)](../bilder/en/e_gehaeuse_esp32.png)

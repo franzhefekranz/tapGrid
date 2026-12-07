@@ -1127,6 +1127,10 @@ Das Terminal zeigt danach Datum, Uhrzeit und „Karte vorhalten“; unter **Term
 | Kein WLAN | „! WLAN fehlt“; der ESP32 verbindet sich selbstständig neu |
 | Keine Uhrzeit | „Uhrzeit fehlt“: Ohne Uhrzeit kann er nicht puffern; NTP-Server und Netz prüfen |
 
+Den Ablauf der Firmware zeigt Bild 12a als Programmablaufplan: `setup()` läuft einmal nach dem Einschalten, `loop()` danach ununterbrochen, `karteGelesen()` bei jeder neuen Karte. Ausführlich kommentiert ist er in `client_esp32/tapgrid_esp32/tapgrid_esp32.ino`, Hintergründe stehen in `docs/ENTWICKLER.md`.
+
+![Bild 12a: Programmablaufplan der ESP32-Firmware](../bilder/de/e_esp32_ablauf.png)
+
 ### 12.5 Gehäuse
 
 ![Bild 5: Zuschnitt des ESP32-Gehäuses (110 × 135 × 38 mm)](../bilder/de/e_gehaeuse_esp32.png)

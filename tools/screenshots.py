@@ -585,6 +585,8 @@ def diagramme(sprache, ziel: Path):
     svg.write_text(aufbau_svg(sprache), encoding="utf-8")
     subprocess.run(["rsvg-convert", "-o", str(ziel / "e_aufbau.png"), str(svg)], check=True)
     svg.unlink()
+    import esp32_ablauf                                 # Programmablaufplan der ESP32-Firmware
+    esp32_ablauf.erzeugen(sprache, ziel)
     svg = ziel / "e_varianten.svg"
     svg.write_text(varianten_svg(sprache), encoding="utf-8")
     subprocess.run(["rsvg-convert", "-o", str(ziel / "e_varianten.png"), str(svg)], check=True)
@@ -623,7 +625,7 @@ def diagramme(sprache, ziel: Path):
     from terminal import st7789
     st7789.vorschau(sprache, ziel / "e_st7789.png")
     kicad_bilder(sprache, ziel)
-    print("  ", ziel, "e_st7789, e_rc522_masse, e_aufbau, e_varianten, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
+    print("  ", ziel, "e_st7789, e_rc522_masse, e_aufbau, e_varianten, e_esp32_ablauf, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
 
 
 def kicad_bilder(sprache, ziel: Path):

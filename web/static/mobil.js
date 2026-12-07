@@ -11,6 +11,12 @@ const $ = (id) => document.getElementById(id);
 const SPERRE_MS = 60 * 1000;          // gleiche Buchung nicht doppelt (z. B. Tag zweimal gehalten)
 
 // ------------------------------------------------------------------ Speicher (IndexedDB)
+// Zwei Speicher in der IndexedDB „tapgrid-mobil“:
+//   kv         Schlüssel/Wert: schluessel (CryptoKey, nicht exportierbar), geraet (ID), seq (letzte Nummer),
+//              hash (Fingerabdruck der letzten Buchung), letzte {typ, ms}, status (Name, Heute, Saldo, Sync)
+//   eintraege  noch nicht übertragene Buchungen, Schlüssel = laufende Nummer
+// IndexedDB überlebt Neustarts des Handys; navigator.storage.persist() bittet den Browser, sie nicht
+// bei Platzmangel zu löschen. Auf dem iPhone nur als Web-App auf dem Startbildschirm zuverlässig.
 let dbp = null;
 function db() {
   if (!dbp) {
@@ -26,6 +32,7 @@ function db() {
   }
   return dbp;
 }
+// Eine Transaktion auf einem Speicher; fn bekommt den ObjectStore, das Ergebnis kommt nach Abschluss zurück.
 async function tx(store, modus, fn) {
   const d = await db();
   return new Promise((ok, fehler) => {
@@ -43,21 +50,28 @@ const setzen = (k, v) => tx("kv", "readwrite", (s) => { s.put(v, k); });
 const offene = () => tx("eintraege", "readonly", (s) => req(s.getAll()));
 
 // ------------------------------------------------------------------ Signatur
+// Hex <-> Bytes; FELDER und kanonisch() müssen exakt zeit/mobil.py kanonisch() entsprechen,
+// sonst stimmt keine Signatur mehr.
 const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 const bytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
 const FELDER = ["seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"];
 const kanonisch = (e) => FELDER.map((k) => (e[k] === undefined || e[k] === null ? "" : String(e[k]))).join("|");
 
+// HMAC-SHA256 über den kanonischen Text mit dem Geräteschlüssel aus der Kopplung.
 async function signieren(e) {
   const key = await holen("schluessel");
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(kanonisch(e)));
   return hex(sig);
 }
+// SHA-256 aus kanonischem Text und Signatur; steht im nächsten Eintrag als „vorher“ (Kette).
 async function fingerabdruck(e) {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(kanonisch(e) + "|" + e.mac)));
 }
 
 // ------------------------------------------------------------------ Stempeln
+// Buchung auf dem Handy anlegen – funktioniert ohne Netz.
+// typ: "in", "out" oder null (= Wechsel zur letzten Buchung); quelle: knopf, nfc oder link; tag: Seriennummer des NFC-Tags.
+// Dieselbe Art innerhalb von 60 s wird nicht doppelt gebucht. Danach sofort ein Übertragungsversuch.
 async function stempeln(typ, quelle, tag) {
   const geraet = await holen("geraet");
   if (!geraet) return;
@@ -96,6 +110,10 @@ async function mitTimeout(url, opt, ms) {
   try { return await fetch(url, { ...opt, signal: c.signal, cache: "no-store" }); } finally { clearTimeout(t); }
 }
 
+// Offene Buchungen an den Server senden. Der Ping antwortet nur im Firmen-WLAN; scheitert er, bleibt alles
+// gespeichert. Die Anfrage selbst ist signiert (seq = "sync"), damit niemand fremde Geräte-IDs benutzen kann.
+// Nach der Antwort werden alle Einträge bis bis_seq gelöscht; Heute, Saldo und die letzte Buchung vom Server
+// werden für die Anzeige gemerkt (die letzte Buchung kann auch von einem Terminal stammen).
 async function uebertragen() {
   const geraet = await holen("geraet");
   if (!geraet || laeuft) return;
@@ -137,6 +155,9 @@ async function uebertragen() {
 }
 
 // ------------------------------------------------------------------ Koppeln
+// Kopplungscode einlösen: Der Server liefert den Schlüssel genau einmal. Er wird als nicht exportierbarer
+// CryptoKey gespeichert – weder Skripte noch der Mitarbeiter können ihn danach auslesen oder kopieren.
+// Eine neue Kopplung beginnt die Kette von vorn (seq 0, leerer Fingerabdruck).
 async function koppeln(ev) {
   ev.preventDefault();
   const code = $("code").value.trim();
@@ -170,6 +191,7 @@ async function koppeln(ev) {
 }
 
 // ------------------------------------------------------------------ NFC (Android/Chrome)
+// Web NFC (nur Chrome auf Android): jeder gelesene Tag bucht im Wechsel Kommen/Gehen.
 async function nfcLesen() {
   try {
     const r = new NDEFReader();
@@ -182,6 +204,7 @@ async function nfcLesen() {
     melden(T.nfc_fehler + " " + err.message, "error");
   }
 }
+// Beschreibbaren NFC-Aufkleber mit der Adresse /mobil/?stempeln=1 beschreiben (Antippen öffnet die App und bucht).
 async function nfcSchreiben() {
   try {
     melden(T.nfc_schreiben_halten, "warn");
@@ -214,6 +237,7 @@ function verbindung(text, ok) {
   $("verbindung").className = ok ? "ok" : "";
 }
 
+// Bildschirm aktualisieren: Kopplungsformular oder Stempelseite mit Name, nächster Buchungsart, Heute, Saldo und offenen Einträgen.
 async function anzeigen() {
   const geraet = await holen("geraet");
   $("koppeln").hidden = !!geraet;
@@ -237,6 +261,9 @@ async function anzeigen() {
 }
 
 // ------------------------------------------------------------------ Start
+// Start: sichere Verbindung prüfen (WebCrypto gibt es nur unter https), Service Worker für den Offline-Betrieb
+// registrieren, Knöpfe verbinden, ggf. sofort buchen (Aufruf über NFC-Link) und Übertragungen auslösen:
+// beim Start, wenn das Netz zurückkommt, beim Zurückwechseln in die App und jede Minute.
 async function start() {
   if (!window.isSecureContext || !crypto.subtle) {
     melden(T.fehler_https, "error");
