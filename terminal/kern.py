@@ -1,15 +1,32 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Gemeinsamer Kern aller Terminal-Varianten (DSI-Touch mit PyQt6 oder LCD 1602 ohne Desktop).
+"""Gemeinsamer Kern aller Terminal-Varianten: Backends, Meldungen, Kartenleser, Offline-Puffer.
+
+Die Oberflächen (Touch mit PyQt6 in ``terminal.terminal``, LCD/Farbdisplay ohne Desktop in
+``terminal.headless``, PC-Fenster) enthalten keine Buchungslogik. Sie rufen nur
+``backend.stempeln(uid)`` auf, wandeln das Ergebnis mit :func:`meldung_aus_ergebnis` in eine
+:class:`Meldung` und zeigen sie an. Dadurch verhalten sich alle Terminals gleich.
 
 Backends:
-  LokalBackend  – Terminal läuft auf dem Server-Pi und schreibt direkt in die Datenbank.
-  RemoteBackend – Client-Terminal: bucht über die HTTP-API des Servers. Es schreibt nichts auf
-                  die eigene SD-Karte. Ist der Server kurz nicht erreichbar, werden Buchungen
-                  im Arbeitsspeicher (/dev/shm) zwischengespeichert und automatisch nachgereicht.
-                  Achtung: Bei Stromausfall des Clients gehen solche Buchungen verloren.
 
-Die Terminal-Oberflächen rufen nur verarbeite(uid) auf und bekommen eine Meldung zurück.
+``LokalBackend``
+    Terminal läuft auf dem Server und schreibt direkt in die Datenbank (``zeit.db.stempeln``).
+``RemoteBackend``
+    Client-Terminal: bucht über die HTTP-API des Servers (``POST /api/v1/stempeln`` mit
+    Bearer-Token). Es schreibt nichts auf die schreibgeschützte SD-Karte. Ist der Server nicht
+    erreichbar, landen Buchungen im Offline-Puffer und werden von einem Hintergrund-Thread
+    nachgereicht, sobald ``/api/v1/ping`` wieder antwortet.
+
+Offline-Puffer: eine JSON-Lines-Datei, eine Buchung je Zeile, jede Zeile sofort mit ``fsync``
+fest geschrieben. Sie liegt auf dem kleinen beschreibbaren Bereich ``TGPUFFER`` (Partition oder
+USB-Stick, siehe ``tapgrid-puffer-einrichten``) und übersteht damit Stromausfälle. Fehlt der
+Bereich, wird im RAM (``/dev/shm``) gepuffert – dann gehen gepufferte Buchungen bei Stromausfall
+verloren, und das Terminal zeigt „Puffer nur im RAM“.
+
+Uhrzeit gepufferter Buchungen: Kennt das Terminal seit dem Start die Serverzeit (Ping), schreibt
+es sie über die monotone Uhr fort. Sonst nimmt es die eigene Uhr und merkt sich, ob der Kernel sie
+als synchronisiert meldet; unsichere Zeiten werden beim Nachreichen nach Möglichkeit über die
+Serverzeit korrigiert oder am Server markiert.
 """
 import json
 import os
@@ -30,6 +47,12 @@ VERSION = "2.0"
 
 @dataclass
 class Meldung:
+    """Was ein Terminal nach einer Karte anzeigt – unabhängig von der Art des Displays.
+
+    art: ``kommen``, ``gehen``, ``info``, ``fehler`` oder ``offline`` (bestimmt Farbe, Symbol und
+    Summer); titel/gross/text: drei Zeilen für Touch- und Farbdisplay; lcd: Seiten für das LCD 1602
+    als ``[(zeile1, zeile2), …]``, die nacheinander gezeigt werden; dauer_ms: Anzeigedauer.
+    """
     art: str                    # kommen | gehen | info | fehler | offline
     titel: str                  # z. B. "Guten Morgen, Max Mustermann"
     gross: str                  # z. B. "KOMMEN  07:42"
@@ -39,21 +62,33 @@ class Meldung:
 
 
 def lcd_text(text, ersatz=None):
-    """Für 16 Zeichen: zu lange Texte durch eine kurze Fassung ersetzen statt abschneiden."""
+    """Text für eine LCD-Zeile (16 Zeichen): zu lange Texte werden durch eine kurze Ersatzfassung ersetzt statt abgeschnitten.
+
+    """
     return text if text and len(text) <= 16 else (ersatz or t("lcd.karte_vorhalten"))
 
 
 def sprache_anwenden(cfg, server_sprache=None):
-    """Sprache des Terminals: config.ini [terminal] sprache, sonst Standardsprache des Servers."""
+    """Sprache des Terminals festlegen: ``[terminal] sprache`` aus der ``config.ini``, sonst die Standardsprache des Servers (aus dem Ping), sonst Deutsch.
+
+    """
     return i18n.setze_standard(cfg["terminal"].get("sprache", "").strip() or server_sprache or i18n.QUELLE)
 
 
 def _fmt(m):
+    """Minuten als ``h:mm``; ``None`` als ``?``."""
     return calc.fmt_min(m) if m is not None else "?"
 
 
 def meldung_aus_ergebnis(e: dict) -> Meldung:
-    """Einheitliche Meldung aus dem Buchungsergebnis (lokal oder API-Antwort), in der Sprache des Terminals."""
+    """Einheitliche :class:`Meldung` aus einem Buchungsergebnis, in der Sprache des Terminals.
+
+    e: Ergebnis als dict – von :meth:`LokalBackend.stempeln`, aus der JSON-Antwort der API oder
+    vom Offline-Puffer. Felder: ``status`` (``ok``, ``unbekannt``, ``inaktiv``, ``gesperrt``,
+    ``offline``, ``fehler``), ``typ``, ``ts``, ``name``, ``uid``, ``text`` und optional
+    ``heute_min``/``saldo_min`` für die zweite Seite (Heute, Saldo).
+    Vor 11 Uhr grüßt das Terminal mit „Guten Morgen“, sonst mit „Hallo“.
+    """
     st = e.get("status")
     name = e.get("name", "")
     zeit = (e.get("ts") or "")[11:16]
@@ -108,10 +143,16 @@ class LokalBackend:
         self.name = cfg["terminal"]["name"]
 
     def info(self):
+        """Firma, Standardsprache, Begrüßung und Online-Zustand (lokal immer online) für die Ruheanzeige."""
         return {"firma": self.db.get_setting(self.con, "firma"), "sprache": self.db.get_setting(self.con, "sprache"),
                 "begruessung": self.db.begruessung(self.con), "online": True}
 
     def stempeln(self, uid):
+        """Karte direkt in der Datenbank buchen und das Ergebnis als dict liefern.
+
+        Nach erfolgreicher (oder gesperrter) Buchung werden die heutige Nettozeit und der Saldo
+        mitgerechnet, damit das Terminal sie anzeigen kann.
+        """
         db = self.db
         uid = uid_aufbereiten(self.cfg, uid)
         erg = db.stempeln(self.con, uid, self.name, db.get_int(self.con, "sperrzeit_sekunden", 60))
@@ -126,9 +167,11 @@ class LokalBackend:
         return e
 
     def status(self):
+        """Text für die Statuszeile („lokal, direkt in die Datenbank“)."""
         return t("terminal.status_lokal")
 
     def schliessen(self):
+        """Datenbankverbindung schließen."""
         self.con.close()
 
 
@@ -164,6 +207,12 @@ class RemoteBackend:
 
     # -- HTTP
     def _anfrage(self, pfad, daten=None):
+        """HTTP-Anfrage an den Server; GET ohne ``daten``, sonst POST mit JSON. Gibt die JSON-Antwort zurück.
+
+        Jede Anfrage trägt das Token (``Authorization: Bearer …``) und Version/Rechnername
+        (``X-Terminal-Info``), die der Server unter **Terminals** anzeigt. HTTPS wird gegen das
+        Stammzertifikat ``ca_datei`` geprüft. Fehler (Netz, Zeitlimit, HTTP-Status) werden geworfen.
+        """
         req = urllib.request.Request(self.url + pfad, method="POST" if daten is not None else "GET",
                                      data=json.dumps(daten).encode() if daten is not None else None)
         req.add_header("Authorization", "Bearer " + self.token)
@@ -174,9 +223,11 @@ class RemoteBackend:
             return json.loads(r.read().decode())
 
     def info(self):
+        """Zuletzt vom Server gemeldete Firma, Begrüßung, Sprache und Online-Zustand (aus dem Ping)."""
         return dict(self._info)
 
     def status(self):
+        """Text für die Statuszeile: verbunden/offline, Zahl gepufferter Buchungen, Hinweis bei RAM-Puffer."""
         n = self.offen()
         if self._info.get("online"):
             s = t("terminal.status_verbunden", url=self.url) + (" · " + t("terminal.status_puffer", n=n) if n else "")
@@ -185,6 +236,11 @@ class RemoteBackend:
         return s if self.puffer_dauerhaft else s + " · " + t("terminal.puffer_ram")
 
     def stempeln(self, uid):
+        """Karte beim Server buchen; bei Netzfehlern im Offline-Puffer speichern.
+
+        HTTP 401 (Token ungültig oder Terminal gesperrt) wird nicht gepuffert, sondern als Fehler
+        gemeldet – sonst würden Buchungen gesammelt, die der Server nie annimmt.
+        """
         uid = uid_aufbereiten(self.cfg, uid)
         try:
             e = self._anfrage("/api/v1/stempeln", {"uid": uid})
@@ -201,17 +257,24 @@ class RemoteBackend:
 
     # -- Offline-Puffer (Datei; jede Buchung sofort fest geschrieben)
     def _jetzt(self):
-        """(Zeit, sicher?) für eine gepufferte Buchung.
+        """Zeitpunkt für eine gepufferte Buchung: ``(zeit, sicher)``.
 
-        Nach einem Ping seit dem Start zählt die Uhr des Servers (über die monotone Uhr fortgeschrieben,
-        unabhängig davon, ob chrony schon gestellt hat). Sonst die eigene Uhr – sicher nur, wenn der
-        Kernel sie als synchronisiert meldet (z. B. Client mit RTC oder Internet-NTP).
+        Nach einem Ping seit dem Start zählt die Uhr des Servers, über die monotone Uhr fortgeschrieben
+        (unabhängig davon, ob chrony die Systemuhr schon gestellt hat). Sonst die eigene Uhr – sicher nur,
+        wenn der Kernel sie als synchronisiert meldet (z. B. Client mit RTC oder Internet-NTP).
         """
         if self._ref:
             return self._ref[0] + timedelta(seconds=time.monotonic() - self._ref[1]), True
         return datetime.now(), uhr_synchron()
 
     def _puffern(self, uid):
+        """Buchung im Offline-Puffer speichern und ein Ergebnis mit ``status = offline`` liefern.
+
+        Die Sperrzeit gegen Doppelbuchungen gilt hier lokal, weil der Server nicht gefragt werden kann.
+        Jede Zeile enthält neben UID und Zeit die Boot-ID und die monotone Uhr, damit eine unsichere Zeit
+        beim Nachreichen korrigiert werden kann. Endet die Datei nach einem Stromausfall mit einer halben
+        Zeile, beginnt die neue Zeile mit einem Zeilenumbruch.
+        """
         mono = time.monotonic()
         jetzt, sicher = self._jetzt()
         alt = self._zuletzt.get(uid)
@@ -233,7 +296,13 @@ class RemoteBackend:
         return {"status": "offline", "ts": jetzt.strftime("%Y-%m-%d %H:%M:%S"), "uid": uid}
 
     def _senden(self, e):
-        """Gepufferte Buchung für den Server; ohne sichere Uhr nachträglich über die Serverzeit datieren."""
+        """Gepufferte Buchung für den Server aufbereiten.
+
+        War die Zeit beim Puffern unsicher und läuft das Terminal seitdem ohne Neustart (gleiche
+        Boot-ID), wird sie über die inzwischen bekannte Serverzeit und die monotone Uhr nachträglich
+        richtig datiert. Bleibt sie unsicher, erhält der Server ``uhr_unsicher: true`` und vermerkt das
+        in der Notiz der Buchung.
+        """
         ts, sicher = e["ts"], e.get("sicher", True)
         if not sicher and self._ref and e.get("boot") == self._boot and "mono" in e:
             ts = (self._ref[0] + timedelta(seconds=e["mono"] - self._ref[1])).isoformat(timespec="seconds")
@@ -273,9 +342,15 @@ class RemoteBackend:
             pass
 
     def offen(self):
+        """Zahl der Buchungen im Offline-Puffer."""
         return len(self._eintraege())
 
     def _sync_schleife(self):
+        """Hintergrund-Thread: alle 30 s (offline alle 10 s) ``/api/v1/ping``, danach gepufferte Buchungen nachreichen.
+
+        Der Ping liefert Serverzeit, Firma, Begrüßung, Standardsprache und die Sperrzeit. Die Serverzeit
+        wird zusammen mit der Mitte der Anfragedauer auf der monotonen Uhr gemerkt (Laufzeitausgleich).
+        """
         while True:
             try:
                 vorher = time.monotonic()
@@ -298,6 +373,12 @@ class RemoteBackend:
             time.sleep(30 if self._info.get("online") else 10)
 
     def _nachreichen(self):
+        """Gepufferte Buchungen der Reihe nach senden; was nicht gesendet werden konnte, bleibt im Puffer.
+
+        HTTP 400 heißt, der Server lehnt die Buchung dauerhaft ab (z. B. unbekanntes Format) – sie wird
+        verworfen, damit sie den Puffer nicht blockiert. Bei jedem anderen Fehler bricht das Nachreichen
+        ab und der Rest wartet auf den nächsten Versuch. Die Reihenfolge bleibt dabei erhalten.
+        """
         with self._lock:
             eintraege = self._eintraege()
             if not eintraege:
@@ -317,6 +398,7 @@ class RemoteBackend:
             self._schreiben(rest)
 
     def schliessen(self):
+        """Nichts zu tun (der Sync-Thread ist ein Daemon und endet mit dem Programm)."""
         pass
 
 
@@ -335,6 +417,11 @@ def uid_aufbereiten(cfg, roh):
 def backend_erzeugen(cfg):
     # ueber_api = ja: Terminal am Server-PC bucht wie ein Client über HTTPS statt direkt in die Datenbank
     # (Linux-PC: der angemeldete Benutzer darf die Datenbank des Dienstes nicht beschreiben)
+    """Passendes Backend zur Konfiguration: ``RemoteBackend`` bei ``modus = client`` oder ``ueber_api = ja``, sonst ``LokalBackend``.
+
+    ``ueber_api = ja`` braucht man am Linux-Server-PC: Dort darf der angemeldete Benutzer die
+    Datenbank des Dienstes nicht beschreiben, das Terminal-Fenster bucht deshalb über HTTPS.
+    """
     if cfg["allgemein"].get("modus", "server") == "client" or config.ja(cfg["terminal"].get("ueber_api", "nein")):
         return RemoteBackend(cfg)
     return LokalBackend(cfg)
@@ -354,6 +441,7 @@ class Leser(threading.Thread):
         self._lauf = True
 
     def _oeffnen(self):
+        """Leser nach ``[terminal] leser`` öffnen: ``pcsc`` → :class:`PcscLeser`, sonst RC522 an SPI."""
         art = self.cfg["terminal"].get("leser", "rc522")
         if art == "pcsc":
             return PcscLeser(self.cfg["terminal"].get("pcsc_leser", ""))
@@ -362,6 +450,13 @@ class Leser(threading.Thread):
         return RC522(int(hw["spi_bus"]), int(hw["spi_device"]), int(hw["rst_gpio"]))
 
     def run(self):
+        """Leseschleife (~8 Abfragen pro Sekunde).
+
+        Ein Fehler beim Öffnen oder Lesen wird in der Statuszeile gemeldet; danach wird der Leser
+        nach 5 s neu geöffnet – ein abgezogener USB-Leser oder ein Wackelkontakt legt das Terminal
+        nicht dauerhaft lahm. Dieselbe Karte meldet die Schleife erst wieder, wenn sie mehr als 1 s weg
+        war (die Sperrzeit gegen Doppelbuchungen prüft zusätzlich der Server).
+        """
         reader = None
         letzte_uid, zuletzt = None, 0.0
         while self._lauf:
@@ -391,6 +486,7 @@ class Leser(threading.Thread):
             reader.close()
 
     def stop(self):
+        """Leseschleife beenden (der Leser wird dabei geschlossen)."""
         self._lauf = False
 
 
@@ -407,9 +503,15 @@ class PcscLeser:
         self.leser = passend[0]
 
     def bezeichnung(self):
+        """Name des Lesers für die Statuszeile (gekürzt)."""
         return str(self.leser)[:28]
 
     def read_uid(self):
+        """UID der aufgelegten Karte als Hex oder ``None``.
+
+        ``FF CA 00 00 00`` ist der PC/SC-Pseudo-APDU „Get Data / UID“, den alle gängigen Leser (ACR122U,
+        Omnikey, Identiv) beantworten. Statuswort ``90 00`` heißt Erfolg.
+        """
         from smartcard.Exceptions import CardConnectionException, NoCardException
         verbindung = self.leser.createConnection()
         try:
@@ -426,11 +528,16 @@ class PcscLeser:
                 pass
 
     def close(self):
+        """Nichts zu tun (jede Abfrage öffnet und schließt ihre eigene Verbindung)."""
         pass
 
 
 def farbanzeige_erzeugen(cfg):
-    """Farbdisplay ST7789, wenn [terminal] anzeige = st7789; sonst None. Fehler werden gemeldet, nicht geworfen."""
+    """Farbdisplay ST7789 nach ``[hardware] tft_…``, wenn ``[terminal] anzeige = st7789``; sonst ``None``.
+
+    Fehler (fehlendes spidev, falsche Pins) werden ausgegeben, nicht geworfen – das Terminal läuft
+    dann ohne Display weiter und bucht trotzdem.
+    """
     if cfg["terminal"].get("anzeige") != "st7789":
         return None
     hw = cfg["hardware"]
@@ -462,6 +569,7 @@ def lcd_erzeugen(cfg):
 
 
 def boot_id():
+    """Kennung des laufenden Systemstarts (Linux); ändert sich mit jedem Neustart. Leer auf anderen Systemen."""
     try:
         with open("/proc/sys/kernel/random/boot_id") as f:
             return f.read().strip()
@@ -487,7 +595,9 @@ FLUECHTIG = {"tmpfs", "ramfs", "devtmpfs", "overlay"}
 
 
 def dateisystem(pfad):
-    """Typ des Dateisystems, auf dem pfad liegt (längster passender Einhängepunkt aus /proc/mounts)."""
+    """Typ des Dateisystems, auf dem ``pfad`` liegt (längster passender Einhängepunkt aus ``/proc/mounts``), z. B. ``ext4`` oder ``tmpfs``.
+
+    """
     pfad, typ, laenge = os.path.realpath(pfad), "", -1
     try:
         with open("/proc/mounts") as f:

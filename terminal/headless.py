@@ -31,6 +31,20 @@ from zeit.hardware import Rueckmeldung   # noqa: E402
 
 
 def main():
+    """Hauptprogramm des Terminals ohne Desktop; läuft, bis der Dienst SIGTERM schickt.
+
+    Die Hauptschleife wartet höchstens 0,25 s auf eine Karte aus der Warteschlange, damit die
+    Uhrzeit trotzdem jede Sekunde aktualisiert wird. Zustände:
+
+    * **Karte da:** buchen, Summer/LEDs, Meldung anzeigen. Beim LCD werden die Seiten der Meldung
+      je 2,5 s nacheinander gezeigt, beim Farbdisplay ein Bildschirm für die Meldungsdauer (max. 6 s).
+    * **keine Meldung offen:** Ruheanzeige mit Wochentag, Datum, Uhrzeit und Begrüßung bzw.
+      „Server offline“. Die Sprache wird dabei jedes Mal neu angewendet, weil sie sich am Server
+      ändern kann.
+
+    Ein Fehler beim Buchen (z. B. Datenbank gesperrt) wird als Fehlermeldung angezeigt; das Terminal
+    läuft weiter.
+    """
     cfg = config.load()
     hw = cfg["hardware"]
     rm = Rueckmeldung(int(hw["summer_gpio"]), int(hw["led_gruen_gpio"]), int(hw["led_rot_gpio"]))

@@ -53,6 +53,16 @@ class Bruecke(QObject):
 
 
 class Terminal(QWidget):
+    """Hauptfenster des Touch-Terminals mit zwei Seiten in einem ``QStackedWidget``.
+
+    Seite 0 (Ruhe): Firma, Terminalname, große Uhr mit Sekunden, Datum, Hinweis „Karte vorhalten“
+    (bzw. eigene Begrüßung) und Statuszeile (Leser, Verbindung, Puffer).
+    Seite 1 (Meldung): farbiger Hintergrund je Art mit Titel, großer Zeile und Text; nach
+    ``dauer_ms`` oder bei Antippen zurück zur Ruheseite.
+
+    Der Kartenleser läuft in einem eigenen Thread und meldet Karten über die Qt-Signale der
+    :class:`Bruecke`, damit die Oberfläche nur im Qt-Hauptthread verändert wird.
+    """
     def __init__(self):
         super().__init__()
         self.cfg = config.load()
@@ -98,6 +108,7 @@ class Terminal(QWidget):
 
     # ------------------------------------------------------------------ Aufbau
     def _startseite(self, name):
+        """Ruheseite aufbauen; ``name`` ist der Terminalname aus der ``config.ini``."""
         w = QWidget()
         v = QVBoxLayout(w)
         v.setContentsMargins(24, 14, 24, 14)
@@ -124,6 +135,7 @@ class Terminal(QWidget):
         return w
 
     def _meldung_aufbauen(self):
+        """Meldungsseite aufbauen (drei zentrierte Zeilen); die Farbe kommt über den Objektnamen aus ``STYLE``."""
         self.meldung.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         v = QVBoxLayout(self.meldung)
         v.setContentsMargins(30, 30, 30, 30)
@@ -137,6 +149,9 @@ class Terminal(QWidget):
         v.addStretch()
 
     def _zeige(self, m: kern.Meldung):
+        """Meldung anzeigen: Farbe über den Objektnamen ``meldung_<art>`` (Stylesheet neu anwenden), Texte setzen, Rückkehr-Timer starten und ggf. die LCD-Seiten einplanen.
+
+        """
         self.meldung.setObjectName("meldung_" + m.art)
         self.meldung.style().unpolish(self.meldung)
         self.meldung.style().polish(self.meldung)
@@ -150,9 +165,13 @@ class Terminal(QWidget):
             self.lcd.zeigen(*self.lcd_seiten[0][0])
 
     def _leser_status(self, text):
+        """Statustext des Lesers merken (wird mit der nächsten Sekunde angezeigt)."""
         self.leser_status = text
 
     def _tick(self):
+        """Alle 250 ms die Uhr aktualisieren; einmal pro Sekunde zusätzlich Firma, Begrüßung, Sprache und Statuszeile vom Backend holen.
+
+        """
         n = datetime.now()
         self.uhr.setText(n.strftime("%H:%M:%S"))
         self.datum.setText(f"{i18n.wochentag(n.weekday(), lang=True)}, {i18n.datum(n)}")
@@ -164,6 +183,9 @@ class Terminal(QWidget):
             self.status.setText(" · ".join(x for x in (self.leser_status, self.backend.status()) if x))
 
     def _lcd_tick(self):
+        """Alle 500 ms das optionale LCD 1602 bedienen: offene Meldungsseiten weiterschalten, sonst Datum, Uhrzeit und „Karte vorhalten“/„Server offline“.
+
+        """
         if not self.lcd:
             return
         jetzt = time.monotonic()
@@ -179,6 +201,9 @@ class Terminal(QWidget):
 
     # ------------------------------------------------------------------ Buchung
     def karte_gelesen(self, uid):
+        """Karte buchen (läuft im Qt-Hauptthread), Rückmeldung über Summer/LEDs und Meldung anzeigen. Fehler werden als Fehlermeldung angezeigt.
+
+        """
         try:
             m = kern.meldung_aus_ergebnis(self.backend.stempeln(uid))
         except Exception as e:
@@ -190,6 +215,11 @@ class Terminal(QWidget):
 
     # ------------------------------------------------------------------ Eingaben
     def keyPressEvent(self, ev):
+        """Bei ``leser = tastatur``: Zeichen sammeln und bei Enter als Kartennummer buchen.
+
+        USB-Leser mit Tastatur-Emulation „tippen“ die Nummer und drücken Enter; dasselbe geht zum
+        Testen von Hand.
+        """
         if self.cfg["terminal"]["leser"] != "tastatur":
             return super().keyPressEvent(ev)
         if ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -200,6 +230,9 @@ class Terminal(QWidget):
             self.tastatur_puffer += ev.text()
 
     def mousePressEvent(self, ev):
+        """Fünfmal in 3 s oben links tippen beendet das Programm (Wartung im Vollbild); sonst schließt ein Tippen die Meldung.
+
+        """
         p = ev.position()
         if p.x() < 80 and p.y() < 80:
             jetzt = time.monotonic()
@@ -210,6 +243,7 @@ class Terminal(QWidget):
             self.stack.setCurrentIndex(0)
 
     def closeEvent(self, ev):
+        """Beim Schließen Leser-Thread anhalten, LCD und Backend schließen."""
         if self.leser:
             self.leser.stop()
         if self.lcd:
@@ -219,6 +253,11 @@ class Terminal(QWidget):
 
 
 def main():
+    """Programmstart: prüfen, ob es überhaupt einen Bildschirm gibt, Qt ohne Desktop einrichten (``terminal.anzeige``), Fenster im Vollbild zeigen.
+
+    Ohne Bildschirm wird mit einem Hinweis beendet statt mit einer unverständlichen Qt-Fehlermeldung
+    – steht in der ``config.ini`` ein LCD oder Farbdisplay, wird auf ``terminal.headless`` verwiesen.
+    """
     from terminal import anzeige
     tc = config.load()["terminal"]
     ohne_desktop = sys.platform.startswith("linux") and not (
@@ -226,8 +265,9 @@ def main():
     if ohne_desktop and not anzeige.bildschirm_da():
         hinweis = ("Kein Bildschirm angeschlossen (kein DSI/HDMI erkannt, kein /dev/fb0).\n"
                    "LCD 1602 ohne Touch-Display:  python3 -m terminal.headless")
-        if tc.get("anzeige") == "lcd1602":
-            hinweis = "In der config.ini steht anzeige = lcd1602 – dafür:  python3 -m terminal.headless"
+        if tc.get("anzeige") in ("lcd1602", "st7789"):
+            hinweis = (f"In der config.ini steht anzeige = {tc.get('anzeige')} – dafür:  "
+                       "python3 -m terminal.headless")
         sys.exit(hinweis)
     plattform = anzeige.einrichten(tc)   # ohne Desktop: Qt direkt aufs Display
     if plattform:

@@ -115,6 +115,10 @@ class ST7789:
             self.spi.writebytes2(bytes(daten))
 
     def _init(self):
+        """Reset und Initialisierung: Hardware-Reset (falls RST angeschlossen), Software-Reset, Schlafmodus aus, RGB565, Drehung, Inversion, Normalmodus, Display an, Licht an.
+
+        Die Wartezeiten stammen aus dem Datenblatt (120 ms nach SLPOUT, 150 ms nach SWRESET).
+        """
         if self.rst:                           # Hardware-Reset: kurz auf Low ziehen
             self.rst.on()
             time.sleep(0.01)
@@ -151,10 +155,12 @@ class ST7789:
         self.spi.writebytes2(rgb565(img))     # writebytes2 teilt große Puffer selbst auf
 
     def licht(self, an: bool):
+        """Hintergrundlicht ein/aus (nur wenn BLK an einem GPIO hängt)."""
         if self.bl:
             self.bl.value = 1 if an else 0
 
     def schliessen(self):
+        """Licht aus, SPI und GPIOs freigeben. Der Bildspeicher behält den letzten Inhalt, das Panel ist aber dunkel."""
         try:
             self.licht(False)
             self.spi.close()
@@ -176,6 +182,7 @@ class Farbanzeige:
 
     # ------------------------------------------------------------ Zeichnen (ohne Hardware testbar)
     def _leer(self, art):
+        """Neues Bild in der Hintergrundfarbe der Art; gibt ``(bild, zeichner, schriftfarbe)`` zurück."""
         from PIL import Image, ImageDraw
         hg, schrift = FARBEN.get(art, FARBEN["ruhe"])
         img = Image.new("RGB", (self.breite, self.hoehe), hg)
@@ -255,6 +262,12 @@ class Farbanzeige:
 
     # ------------------------------------------------------------ Anzeigen
     def _senden(self, schluessel, img_fn):
+        """Bild nur übertragen, wenn sich ``schluessel`` gegenüber dem letzten Bild geändert hat.
+
+        Ein ganzes Bild sind 134 400 Byte; bei 40 MHz dauert das etwa 30 ms. Die Ruheanzeige wird zwar
+        jede Sekunde angefragt, aber nur übertragen, wenn sich Minute, Begrüßung oder Online-Zustand
+        ändern. ``img_fn`` wird erst bei Bedarf aufgerufen (Zeichnen kostet auf dem Pi Zero Zeit).
+        """
         if schluessel == self._zuletzt:       # gleiches Bild: nichts übertragen (spart SPI-Zeit)
             return
         self._zuletzt = schluessel
@@ -262,6 +275,7 @@ class Farbanzeige:
             self.treiber.bild(img_fn())
 
     def ruhe(self, jetzt, wochentag_datum, zeile, online=True, titel="tapGrid"):
+        """Ruhebildschirm anzeigen (große Uhr, Datum, Begrüßung, roter Balken bei „Server offline“)."""
         self._senden(("ruhe", f"{jetzt:%H:%M}", wochentag_datum, zeile, online, titel),
                      lambda: self.bild_ruhe(jetzt, wochentag_datum, zeile, online, titel))
 
@@ -275,6 +289,7 @@ class Farbanzeige:
         self._senden(("t", zeile1, zeile2), lambda: self.bild_meldung("ruhe", zeile1, zeile2))
 
     def schliessen(self):
+        """Treiber schließen (Licht aus, SPI frei)."""
         if self.treiber:
             self.treiber.schliessen()
 

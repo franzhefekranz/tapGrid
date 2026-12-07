@@ -17,8 +17,11 @@ DREHUNG_EGLFS = {"90": "90", "180": "180", "270": "-90"}
 
 
 def kms_bibliotheken_ok():
-    """libgbm, libdrm und libEGL ladbar und das Qt-Plugin eglfs-kms vorhanden? Sonst bricht Qt mit
-    „Could not open display“ ab – dann lieber linuxfb."""
+    """Sind ``libgbm``, ``libdrm`` und ``libEGL`` ladbar und ist das Qt-Plugin ``eglfs-kms`` vorhanden?
+
+    Fehlt eines davon, bricht Qt mit „Could not open display“ ab – dann lieber ``linuxfb`` nehmen.
+    Lässt sich der Plugin-Ordner nicht ermitteln, wird optimistisch ``True`` angenommen.
+    """
     import ctypes
     for lib in ("libgbm.so.1", "libdrm.so.2", "libEGL.so.1"):
         try:
@@ -36,9 +39,12 @@ def kms_bibliotheken_ok():
 
 
 def drm_karte(sysfs="/sys/class/drm"):
-    """/dev/dri/cardN mit angeschlossenem Bildschirm (DSI, HDMI) – am Pi 4/5 ist eine der Karten die GPU
-    ohne Ausgang (v3d); die darf Qt nicht nehmen („drmModeGetResources failed“).
-    Reihenfolge: Anschluss „connected“, dann „unknown“ (manche DSI-Panels); sonst "" (kein Bildschirm)."""
+    """``/dev/dri/cardN`` mit angeschlossenem Bildschirm (DSI, HDMI) oder ``""``.
+
+    Am Pi 4/5 ist eine der DRM-Karten die 3D-Einheit ohne Ausgang (v3d); die darf Qt nicht nehmen
+    („drmModeGetResources failed“). Gesucht wird zuerst ein Anschluss mit Status „connected“, dann
+    „unknown“ (manche DSI-Panels melden keinen Status).
+    """
     for gesucht in ("connected", "unknown"):
         for status in sorted(glob.glob(os.path.join(sysfs, "card*-*", "status"))):
             try:
@@ -52,14 +58,23 @@ def drm_karte(sysfs="/sys/class/drm"):
 
 
 def bildschirm_da():
-    """Gibt es überhaupt eine Ausgabe für Qt? (DRM-Karte mit Bildschirm oder Framebuffer /dev/fb0)"""
+    """Gibt es eine Ausgabe für Qt (DRM-Karte mit Bildschirm oder Framebuffer ``/dev/fb0``)? Sonst meldet das Terminal „kein Bildschirm angeschlossen“.
+
+    """
     return bool(drm_karte()) or os.path.exists("/dev/fb0")
 
 
 def einrichten(tc, env=None, plattform=None, karte=None, kms=None):
-    """Umgebung für Qt setzen, bevor QApplication entsteht. Gibt die gewählte Plattform zurück ("" = Desktop).
+    """Umgebungsvariablen für Qt setzen, bevor ``QApplication`` entsteht; gibt die gewählte Plattform zurück (``""`` = Desktop, nichts geändert).
 
-    tc: Abschnitt [terminal] der config.ini (drehung, mauszeiger). karte/kms/plattform nur für Tests.
+    * ``eglfs`` mit KMS (schnell, GPU): Gerät, kein Hardware-Mauszeiger und Drehung über eine kleine
+      JSON-Datei bzw. ``QT_QPA_EGLFS_ROTATION``.
+    * ``linuxfb`` (Rückfall ohne KMS-Bibliotheken): Drehung als Plattform-Parameter.
+
+    Bei gedrehtem Bild wird der Touch über evdev mitgedreht, weil libinput den Parameter ``rotate``
+    nicht kennt.
+
+    tc: Abschnitt ``[terminal]`` (``drehung``, ``mauszeiger``); env/plattform/karte/kms nur für Tests.
     """
     env = os.environ if env is None else env
     if not (plattform or sys.platform).startswith("linux") or env.get("QT_QPA_PLATFORM"):
