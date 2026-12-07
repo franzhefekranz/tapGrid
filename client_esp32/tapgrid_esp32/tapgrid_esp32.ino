@@ -11,6 +11,36 @@
 // Bibliotheken: „MFRC522“ (GithubCommunity / miguelbalboa), „LiquidCrystal I2C“ (Frank de Brabander);
 // mit ANZEIGE_ST7789 zusätzlich „Adafruit ST7735 and ST7789 Library“ und „Adafruit GFX Library“.
 // Vor dem Hochladen: config.example.h nach config.h kopieren und ausfüllen.
+//
+// ================================================================== Überblick
+//
+// Das ESP32-Terminal macht dasselbe wie ein Pi-Client (terminal/kern.py, RemoteBackend), nur ohne
+// Betriebssystem: Arduino ruft einmal setup() und danach endlos loop() auf. Es gibt keine Threads;
+// alles, was „gleichzeitig“ passiert (LEDs blinken, Meldungsseiten wechseln, Uhr aktualisieren,
+// Server fragen), ist in loop() als kurze, nicht blockierende Schritte mit millis()-Zeitstempeln
+// gelöst. Einzig die HTTPS-Anfrage blockiert (höchstens ~5 s), währenddessen wird keine Karte gelesen.
+//
+// Ablauf von loop(), etwa 50-mal pro Sekunde:
+//
+//   1. LEDs und Summer weiterschalten (Blinker::tick)
+//   2. Karte lesen; neue Karte -> karteGelesen():
+//        Server erreichbar  -> POST /api/v1/stempeln, Antwort anzeigen (Kommen, Gehen, schon gebucht,
+//                              unbekannt, gesperrt)
+//        nicht erreichbar   -> Buchung mit eigener Uhrzeit (NTP) in den Flash-Puffer, „gespeichert“
+//   3. Läuft eine Meldung, nur deren Seiten weiterschalten (LCD) bzw. warten (Farbdisplay) – fertig
+//   4. sonst: alle 60 s ping() (offline alle 15 s), danach den Puffer nachreichen
+//   5. Ruhebildschirm: Datum, Uhrzeit, Begrüßung oder Fehlerzustand (kein WLAN, Server offline)
+//
+// Kommen oder Gehen entscheidet immer der Server; das Terminal kennt keine Mitarbeiter. Darum
+// funktioniert auch der Puffer ohne Server: Er speichert nur „Karte X um Zeit Y“.
+//
+// Anzeige: Mit #define ANZEIGE_ST7789 in config.h wird statt des LCD 1602 ein Farbdisplay benutzt.
+// Beide werden über dieselben Funktionen angesprochen: zeigen() für zwei Textzeilen, melden() für
+// eine Buchungsmeldung und ruhe() für den Ruhebildschirm. Der Präprozessor entscheidet beim
+// Übersetzen, welcher Zweig im Programm landet; der andere kostet keinen Speicher.
+//
+// Sprache: texte.h enthält die Texte aller Sprachen (aus i18n/texte.csv erzeugt mit
+// tools/esp32_texte.py). Die Sprache kommt aus config.h (SPRACHE) oder vom Server (Ping).
 
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
@@ -57,6 +87,7 @@ uint32_t letzteUidMs = 0;
 
 // ------------------------------------------------------------------ LCD
 // Text (UTF-8) in den Zeichensatz des HD44780 übersetzen: Umlaute, Akzente entfernen.
+
 String lcdText(const String &utf8) {
   static const char *LATIN1 = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy";
   String out;
@@ -81,6 +112,7 @@ String lcdText(const String &utf8) {
   return out;
 }
 
+// Auf genau 16 Zeichen bringen: abschneiden oder mit Leerzeichen auffüllen (überschreibt alte Zeichen).
 String links16(const String &s) {
   String r = s.substring(0, 16);
   while (r.length() < 16) r += ' ';
@@ -95,6 +127,7 @@ String zeile(const String &links, const String &rechts) {
   return l + rechts;
 }
 
+// Einen Text aus texte.h mit Platzhalter %s füllen, z. B. fmt(T->gespeichert, "07:42").
 String fmt(const char *muster, const String &wert) {   // Platzhalter %s aus texte.h füllen
   char buf[48];
   snprintf(buf, sizeof(buf), muster, wert.c_str());
@@ -116,11 +149,13 @@ void zeigen(const String &z1, const String &z2) {
 #endif
 }
 
-// Meldung = bis zu drei Seiten zu je zwei Zeilen, nacheinander je 2,5 s
+// Meldung = bis zu drei Seiten zu je zwei Zeilen, nacheinander je 2,5 s.
+// seitenAnzahl > 0 heißt „Meldung läuft“: loop() schaltet dann nur die Seiten weiter und zeigt keine Ruhe.
 String seiten[3][2];
 int seitenAnzahl = 0, seiteNr = 0;
 uint32_t seiteSeit = 0;
 
+// LCD-Meldung starten: n Seiten übernehmen und die erste sofort anzeigen.
 void meldung(int n, const String s[][2]) {
   seitenAnzahl = n;
   for (int i = 0; i < n; i++) { seiten[i][0] = s[i][0]; seiten[i][1] = s[i][1]; }
@@ -152,6 +187,8 @@ static const uint16_t F_RUHE = 0x10C4, F_KOMMEN = 0x1407, F_GEHEN = 0x1A7B, F_IN
                       F_HELLGRAU = 0xD6BB, F_BLAU = 0x653F, F_DUNKEL = 0x10C4;
 String farbRuheAlt;     // zuletzt gezeichneter Ruhebildschirm; leer = neu zeichnen
 
+// UTF-8 dekodieren und für die Adafruit-Schriften (nur ASCII 0x20–0x7E) umschreiben:
+// Umlaute als ae/oe/ue/ss, andere lateinische Buchstaben ohne Akzent, Unbekanntes entfällt.
 String asciiText(const String &utf8) {          // UTF-8 -> ASCII für die GFX-Schriften
   String out;
   for (size_t i = 0; i < utf8.length(); i++) {
@@ -206,7 +243,9 @@ int tftAbsatz(int y, const String &text, const GFXfont *f, uint16_t farbe, int a
   return y;
 }
 
-// Buchungsbildschirm: art = kommen | gehen | info | offline | fehler
+// Buchungsbildschirm: art = kommen | gehen | info | offline | fehler.
+// Hintergrundfarbe nach Art, darauf groß „gross“ (z. B. „Kommen 07:42“), darunter Titel (Name) und Text.
+// Setzt farbRuheAlt zurück, damit danach der Ruhebildschirm vollständig neu gezeichnet wird.
 void farbMeldung(const char *art, const String &gross, const String &titel, const String &text) {
   uint16_t hg = F_FEHLER, schrift = F_WEISS;
   if (!strcmp(art, "kommen")) hg = F_KOMMEN;
@@ -221,7 +260,9 @@ void farbMeldung(const char *art, const String &gross, const String &titel, cons
   tftAbsatz(y, text, &FreeSans9pt7b, schrift, 8);
 }
 
-// Ruhebildschirm: Terminalname, Uhr, Datum, Aufforderung, Statuszeile (nur neu zeichnen bei Änderung)
+// Ruhebildschirm: Terminalname, Uhr, Datum, Kartensymbol, Aufforderung bzw. roter Fehlerbalken.
+// Ein ganzer Bildschirm braucht über SPI rund 50–100 ms; deshalb wird nur neu gezeichnet, wenn sich der
+// Inhalt geändert hat (in der Regel einmal pro Minute), erkennbar am zusammengesetzten Schlüssel.
 void farbRuhe(const String &uhr, const String &datum, const String &zeile2, bool fehler) {
   String &alt = farbRuheAlt;
   String schluessel = uhr + "|" + datum + "|" + zeile2 + "|" + fehler;
@@ -251,6 +292,7 @@ void farbRuhe(const String &uhr, const String &datum, const String &zeile2, bool
 #endif
 
 #ifdef ANZEIGE_ST7789
+// Einfacher Textbildschirm für Start- und Fehlermeldungen (Gegenstück zu zwei LCD-Zeilen).
 void farbText(const String &z1, const String &z2) {
   farbRuheAlt = "";
   tft.fillScreen(F_RUHE);
@@ -263,6 +305,9 @@ void farbText(const String &, const String &) {}
 #endif
 
 // ------------------------------------------------------------------ LEDs und Summer (nicht blockierend)
+// Ein Blinker schaltet einen Pin n-mal für „an“ ms ein und „aus“ ms aus. los() startet das Muster,
+// tick() (aus loop()) setzt den Pin anhand der seit dem Start vergangenen Zeit – ohne delay(),
+// damit währenddessen weiter Karten gelesen werden. Die Muster entsprechen zeit/hardware.py.
 struct Blinker {
   int pin; int an = 0, aus = 0, n = 0; uint32_t start = 0; bool aktiv = false;
   void los(int an_ms, int aus_ms, int anzahl) { an = an_ms; aus = aus_ms; n = anzahl; start = millis(); aktiv = true; }
@@ -281,8 +326,12 @@ void sigHinweis() { summer.los(50, 100, 1); gruen.los(200, 150, 3); }
 void sigFehler()  { summer.los(500, 100, 1); rot.los(1500, 150, 1); }
 
 // ------------------------------------------------------------------ Zeit
+// Die Uhrzeit kommt per NTP (configTzTime in setup()) vom Server bzw. pool.ntp.org und läuft danach
+// auf dem internen Takt weiter. Ohne gültige Zeit wird nicht gepuffert, weil die Buchung sonst ein
+// falsches Datum (1970) bekäme.
 bool zeitOk() { return time(nullptr) > 1700000000; }   // nach Nov. 2023 = NTP hat geantwortet
 
+// Aktuelle Ortszeit nach strftime-Muster, z. B. "%H:%M" oder "%Y-%m-%d %H:%M:%S".
 String jetztText(const char *muster) {
   time_t t = time(nullptr);
   struct tm z;
@@ -293,6 +342,9 @@ String jetztText(const char *muster) {
 }
 
 // ------------------------------------------------------------------ JSON (flache Antworten des Servers)
+// Der Server antwortet mit flachen JSON-Objekten ohne Verschachtelung. Statt einer JSON-Bibliothek
+// sucht jsonWert() einfach "feld": und liest den Wert dahinter – Text (mit \\uXXXX -> UTF-8), Zahl oder
+// true/false; null und fehlende Felder ergeben "".
 String jsonWert(const String &json, const char *feld) {
   String schluessel = String("\"") + feld + "\"";
   int i = json.indexOf(schluessel);
@@ -335,6 +387,7 @@ String hmm(long minuten, bool vorzeichen) {   // wie zeit/calc.fmt_min
   return s + buf;
 }
 
+// Rechtsbündig auf „breite“ Zeichen auffüllen (für Zahlen auf dem LCD).
 String rechts(const String &s, int breite) {
   String r = s;
   while ((int)r.length() < breite) r = " " + r;
@@ -342,6 +395,10 @@ String rechts(const String &s, int breite) {
 }
 
 // ------------------------------------------------------------------ Server
+// HTTPS-Anfrage an den tapGrid-Server. Das Zertifikat des Servers wird gegen CA_ZERTIFIKAT aus
+// config.h geprüft (Inhalt von ca.crt des Servers) – ohne passende CA scheitert die Verbindung.
+// Jede Anfrage trägt das Token des Terminals (Weboberfläche -> Terminals).
+// Rückgabe: HTTP-Status (200, 401 …) oder -1/negativ bei Netzwerkfehlern; antwort = Text der Antwort.
 int anfrage(const char *methode, const char *pfad, const String &daten, String &antwort) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   WiFiClientSecure client;
@@ -365,10 +422,13 @@ int anfrage(const char *methode, const char *pfad, const String &daten, String &
   return code;
 }
 
+// Textsatz wählen: SPRACHE aus config.h hat Vorrang, sonst die Sprache des Servers, sonst Deutsch.
 void sprache(const String &code) {
   T = texte_fuer(strlen(SPRACHE) ? SPRACHE : (code.length() ? code.c_str() : "de"));
 }
 
+// GET /api/v1/ping: Ist der Server erreichbar? Liefert Begrüßung und Standardsprache.
+// 401 heißt: Token falsch oder Terminal in der Weboberfläche gesperrt (steht im seriellen Monitor).
 void ping() {
   String a;
   int code = anfrage("GET", "/api/v1/ping", "", a);
@@ -383,8 +443,14 @@ void ping() {
 }
 
 // ---- Puffer im Flash (Preferences): Einträge "UID|YYYY-MM-DD HH:MM:SS", Ring über Kopf/Ende
+// Preferences speichert Schlüssel/Wert-Paare im NVS-Bereich des Flash; sie überstehen Neustart und
+// Stromausfall. Die Einträge heißen e0 … e299. "kopf" zählt die schon nachgereichten, "ende" die
+// insgesamt gepufferten Buchungen; Anzahl = ende - kopf, Platz = Zähler modulo PUFFER_MAX.
+// So wird beim Nachreichen nur der Kopf weitergezählt, nichts umkopiert. Ist der Puffer leer,
+// werden beide Zähler auf 0 gesetzt.
 int pufferAnzahl() { return puffer.getInt("ende", 0) - puffer.getInt("kopf", 0); }
 
+// Buchung mit aktueller Uhrzeit ans Ende hängen. false, wenn die Uhrzeit fehlt oder der Puffer voll ist.
 bool puffern(const String &uid) {
   if (!zeitOk() || pufferAnzahl() >= PUFFER_MAX) return false;
   int ende = puffer.getInt("ende", 0);
@@ -393,6 +459,10 @@ bool puffern(const String &uid) {
   return true;
 }
 
+// Gepufferte Buchungen der Reihe nach mit ihrer Zeit an den Server senden (Feld "ts").
+// Abbruch bei Netzwerkfehler, Serverfehler (5xx) oder 401 – dann bleibt der Rest für später.
+// Andere Antworten (200, 400 = zu alt/ungültig) gelten als erledigt; der Eintrag wird entfernt,
+// damit eine einzelne abgelehnte Buchung den Puffer nicht dauerhaft blockiert.
 void nachreichen() {
   while (pufferAnzahl() > 0) {
     int kopf = puffer.getInt("kopf", 0);
@@ -411,6 +481,10 @@ void nachreichen() {
 }
 
 // ------------------------------------------------------------------ Buchung
+// Eine Karte wurde gelesen: beim Server buchen und das Ergebnis anzeigen.
+// Für das LCD werden bis zu zwei Seiten aufgebaut (s[0] Buchung, s[1] Heute/Saldo), für das
+// Farbdisplay ein Bildschirm aus Art, großer Zeile, Name und Info. Fehler, die ein Puffern nicht
+// beheben würde (401 Token, 403 gesperrt, 400 ungültig), werden angezeigt statt gepuffert.
 void karteGelesen(const String &uid) {
   Serial.printf("Karte %s\n", uid.c_str());
   String a;
@@ -478,6 +552,10 @@ void karteGelesen(const String &uid) {
 }
 
 // ------------------------------------------------------------------ Ruhebildschirm
+// Ruhebildschirm, wenn keine Meldung läuft. Zeile 1: Wochentag, Datum, Uhrzeit (oder „Zeit fehlt“);
+// Zeile 2 nach Priorität: kein WLAN > Server offline (mit Zahl gepufferter Buchungen) > eigene
+// Begrüßung (wenn sie in 16 Zeichen passt) > „Karte vorhalten“. Auf dem Farbdisplay erscheinen
+// Probleme als roter Balken.
 void ruhe() {
   String z1, z2;
   if (zeitOk()) {
@@ -512,6 +590,9 @@ void ruhe() {
 #endif
 }
 
+// Karte lesen (MFRC522-Bibliothek). Gibt die UID als Hex-Text zurück, genau wie der Pi-Treiber
+// zeit/rfid_mfrc522.py, damit eine Karte an allen Terminals gleich heißt; "" = keine neue Karte.
+// PICC_HaltA legt die Karte schlafen, sie meldet sich erst nach dem Wegnehmen wieder.
 String uidLesen() {
   if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return "";
   String uid;
@@ -524,6 +605,7 @@ String uidLesen() {
   return uid;
 }
 
+// Alle I²C-Adressen abfragen und gefundene Geräte im seriellen Monitor ausgeben (Hilfe bei falscher LCD-Adresse).
 void i2cScan() {
   for (uint8_t a = 1; a < 127; a++) {
     Wire.beginTransmission(a);
@@ -532,6 +614,9 @@ void i2cScan() {
 }
 
 // ------------------------------------------------------------------ Arduino
+// Einmal nach dem Einschalten: Pins, Anzeige, RC522, Flash-Puffer, WLAN (bis 10 s warten),
+// Zeitzone und NTP (bis 5 s warten), erster Ping. Klappt WLAN oder NTP nicht sofort, geht es
+// trotzdem weiter – das WLAN verbindet sich im Hintergrund neu, die Zeit kommt später.
 void setup() {
   Serial.begin(115200);
   for (int p : {PIN_LED_GRUEN, PIN_LED_ROT, PIN_SUMMER}) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
@@ -573,11 +658,14 @@ void setup() {
   letzterPing = millis();
 }
 
+// Hauptschleife, siehe Überblick oben. Darf nie lange blockieren (außer während einer HTTPS-Anfrage).
 void loop() {
   gruen.tick(); rot.tick(); summer.tick();
   uint32_t jetzt = millis();
 
   String uid = uidLesen();
+  // Dieselbe Karte erst wieder buchen, wenn sie 3 s nicht mehr gelesen wurde (liegt sie auf dem
+  // Gehäuse, meldet der RC522 sie nach jedem Wecken erneut). Die Sperrzeit prüft zusätzlich der Server.
   if (uid.length() && !(uid == letzteUid && jetzt - letzteUidMs < GLEICHE_KARTE_MS)) {
     letzteUid = uid;
     karteGelesen(uid);
