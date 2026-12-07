@@ -19,6 +19,14 @@ jobs:
           - board: esp32:esp32:esp32c3:CDCOnBoot=cdc
             name: c3-supermini
             c3: "1"
+          - board: esp32:esp32:esp32
+            name: devkit-st7789
+            c3: ""
+            tft: "1"
+          - board: esp32:esp32:esp32c3:CDCOnBoot=cdc
+            name: c3-supermini-st7789
+            c3: "1"
+            tft: "1"
     steps:
       - uses: actions/checkout@v4
       - name: arduino-cli
@@ -30,10 +38,11 @@ jobs:
         run: |
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli lib install MFRC522 "LiquidCrystal I2C"
+          arduino-cli lib install MFRC522 "LiquidCrystal I2C" "Adafruit ST7735 and ST7789 Library" "Adafruit GFX Library"
       - name: Übersetzen (${{ matrix.name }})
         run: |
           cd client_esp32/tapgrid_esp32
           cp config.example.h config.h
           [ -n "${{ matrix.c3 }}" ] && sed -i 's|^// #define BOARD_C3_SUPERMINI|#define BOARD_C3_SUPERMINI|' config.h
+          [ -n "${{ matrix.tft }}" ] && sed -i 's|^// #define ANZEIGE_ST7789|#define ANZEIGE_ST7789|' config.h
           arduino-cli compile --fqbn "${{ matrix.board }}" --warnings default .

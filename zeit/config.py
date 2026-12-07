@@ -40,7 +40,7 @@ DEFAULTS = {
         "uid_format": "auto",      # auto | hex | hex_umgekehrt | dez | dez_umgekehrt (siehe zeit/kartennummer.py)
         "pcsc_leser": "",          # Teil des Lesernamens, leer = erster PC/SC-Leser
         "ueber_api": "nein",       # ja = auch auf dem Server über [client] (HTTPS, Token) buchen statt direkt
-        "anzeige": "dsi",          # dsi (Touch, PyQt6) | lcd1602 (ohne Desktop, terminal.headless)
+        "anzeige": "dsi",          # dsi (Touch, PyQt6) | lcd1602 | st7789 (beide ohne Desktop, terminal.headless)
         "sprache": "",             # leer = Standardsprache des Servers, sonst z. B. de, en (Spalte in i18n/texte.csv)
         "lcd": "nein",             # bei anzeige=dsi zusätzlich ein LCD 1602 ansteuern
         "lcd_bus": "1",
@@ -84,6 +84,15 @@ DEFAULTS = {
         "summer_gpio": "18",
         "led_gruen_gpio": "23",
         "led_rot_gpio": "24",
+        # Farbdisplay ST7789 (anzeige = st7789) an SPI0 CE1, siehe terminal/st7789.py
+        "tft_spi_device": "1",
+        "tft_dc_gpio": "27",
+        "tft_rst_gpio": "22",
+        "tft_bl_gpio": "13",       # leer = Hintergrundlicht fest an 3,3 V
+        "tft_breite": "240",
+        "tft_hoehe": "280",
+        "tft_x_versatz": "0",      # Lage des Panels im Bildspeicher (1,69": 0/20, 1,3" 240×240: 0/0)
+        "tft_y_versatz": "20",
     },
 }
 

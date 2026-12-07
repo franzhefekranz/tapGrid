@@ -472,6 +472,57 @@ def test_kartennummer(con):
     assert kern.uid_aufbereiten(cfg, " 2712847316 ") == "A1B2C3D4"
 
 
+def test_st7789():
+    """Farbdisplay: RGB565-Umwandlung, Bildschirme, Befehlsfolge des Treibers (mit Attrappen statt Hardware)."""
+    import types
+    from PIL import Image
+    from terminal import st7789
+    rot = Image.new("RGB", (2, 1), (255, 0, 0))
+    assert st7789.rgb565(rot) == b"\xf8\x00\xf8\x00"
+    a = st7789.Farbanzeige()
+    from datetime import datetime as _dt
+    assert a.bild_ruhe(_dt(2026, 12, 7, 7, 42), "Mo 07.12.", "Karte vorhalten", False).size == (240, 280)
+    assert a.bild_meldung("kommen", "KOMMEN  07:42", "Guten Morgen, Max", "Heute: 0:00 h").getpixel((5, 5)) == (22, 128, 61)
+    # Treiber mit Attrappen für spidev und gpiozero: Befehle und Fenster mit Panel-Versatz prüfen
+    gesendet = []
+
+    class Spi:
+        def open(self, *a): pass
+        def writebytes(self, b): gesendet.append(("cmd", bytes(b)))
+        def writebytes2(self, b): gesendet.append(("data", bytes(b)))
+        def close(self): pass
+
+    class Pin:
+        def __init__(self, *a): self.value = 0
+        def on(self): self.value = 1
+        def off(self): self.value = 0
+        def close(self): pass
+
+    alt = {k: sys.modules.get(k) for k in ("spidev", "gpiozero")}
+    sys.modules["spidev"] = types.SimpleNamespace(SpiDev=Spi)
+    sys.modules["gpiozero"] = types.SimpleNamespace(DigitalOutputDevice=Pin)
+    try:
+        import time as _t
+        schlafen, _t.sleep = _t.sleep, lambda s: None
+        try:
+            tr = st7789.ST7789(drehung=0)
+            gesendet.clear()
+            tr.bild(Image.new("RGB", (240, 280), (0, 0, 255)))
+        finally:
+            _t.sleep = schlafen
+    finally:
+        for k, v in alt.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+    assert gesendet[0] == ("cmd", bytes([st7789.CASET])) and gesendet[1] == ("data", bytes([0, 0, 0, 239]))
+    assert gesendet[3] == ("data", bytes([0, 20, 1, 43]))            # Zeilen 20 … 299 (Versatz 20)
+    assert len(gesendet[-1][1]) == 240 * 280 * 2 and gesendet[-1][1][:2] == b"\x00\x1f"
+    quer = st7789.Farbanzeige(breite=280, hoehe=240)
+    assert quer.bild_ruhe(_dt(2026, 12, 7, 7, 42), "Mo", "x").size == (280, 240)
+
+
 if __name__ == "__main__":
     test_migration()
     test_lcd_kodierung()
@@ -484,6 +535,7 @@ if __name__ == "__main__":
     test_api_und_client(con)
     test_mobil(con)
     test_kartennummer(con)
+    test_st7789()
     test_puffer_ort()
     test_anzeige_ohne_desktop()
     test_sprachen(con)

@@ -499,8 +499,12 @@ def diagramme(sprache, ziel: Path):
     svg.write_text(rc522_masse.zeichnung(sprache), encoding="utf-8")
     subprocess.run(["rsvg-convert", "-o", str(ziel / "e_rc522_masse.png"), str(svg)], check=True)
     svg.unlink()
+    # Farbdisplay ST7789: Vorschau der Bildschirme
+    sys.path.insert(0, str(WURZEL))
+    from terminal import st7789
+    st7789.vorschau(sprache, ziel / "e_st7789.png")
     kicad_bilder(sprache, ziel)
-    print("  ", ziel, "e_rc522_masse, e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
+    print("  ", ziel, "e_st7789, e_rc522_masse, e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
 
 
 def kicad_bilder(sprache, ziel: Path):

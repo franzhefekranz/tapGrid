@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 //
-// tapGrid-Terminal mit ESP32 (WLAN), RC522 und LCD 1602 (I²C).
+// tapGrid-Terminal mit ESP32 (WLAN), RC522 und LCD 1602 (I²C) oder Farbdisplay ST7789 (SPI).
 // Bucht per HTTPS mit eigenem Token beim tapGrid-Server (/api/v1/stempeln), genau wie die Pi-Clients.
 // Ist der Server nicht erreichbar, landen Buchungen im Flash (übersteht Stromausfall) und werden
 // nachgereicht; Kommen/Gehen entscheidet dann der Server.
 //
 // Arduino IDE: Board „ESP32 Dev Module“ bzw. „ESP32C3 Dev Module“ für den ESP32-C3 Super Mini
 // (dann in config.h BOARD_C3_SUPERMINI aktivieren); Paket esp32 von Espressif, ab 3.0.
-// Bibliotheken: „MFRC522“ (GithubCommunity / miguelbalboa), „LiquidCrystal I2C“ (Frank de Brabander).
+// Bibliotheken: „MFRC522“ (GithubCommunity / miguelbalboa), „LiquidCrystal I2C“ (Frank de Brabander);
+// mit ANZEIGE_ST7789 zusätzlich „Adafruit ST7735 and ST7789 Library“ und „Adafruit GFX Library“.
 // Vor dem Hochladen: config.example.h nach config.h kopieren und ausfüllen.
 
 #include <WiFi.h>
@@ -18,6 +19,13 @@
 #include <Wire.h>
 #include <MFRC522.h>
 #include <LiquidCrystal_I2C.h>
+#ifdef ANZEIGE_ST7789
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7789.h>
+#include <Fonts/FreeSansBold24pt7b.h>
+#include <Fonts/FreeSansBold12pt7b.h>
+#include <Fonts/FreeSans9pt7b.h>
+#endif
 #include <Preferences.h>
 #include <time.h>
 
@@ -34,6 +42,9 @@ static const int PUFFER_MAX = 300;            // Buchungen im Flash bei Serverau
 
 MFRC522 rfid(PIN_RC522_SS, PIN_RC522_RST);
 LiquidCrystal_I2C lcd(LCD_ADRESSE, 16, 2);
+#ifdef ANZEIGE_ST7789
+Adafruit_ST7789 tft(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);   // nutzt den SPI-Bus des RC522
+#endif
 Preferences puffer;
 
 const Texte *T = texte_fuer("de");
@@ -89,12 +100,19 @@ String fmt(const char *muster, const String &wert) {   // Platzhalter %s aus tex
   return String(buf);
 }
 
+void farbText(const String &z1, const String &z2);   // weiter unten (nur ST7789)
+
+// Zwei Zeilen anzeigen: LCD direkt; Farbdisplay als einfacher Textbildschirm (Start, Fehler)
 void zeigen(const String &z1, const String &z2) {
   static String alt1, alt2;
   if (z1 == alt1 && z2 == alt2) return;
   alt1 = z1; alt2 = z2;
+#ifdef ANZEIGE_ST7789
+  farbText(z1, z2);
+#else
   lcd.setCursor(0, 0); lcd.print(links16(z1));
   lcd.setCursor(0, 1); lcd.print(links16(z2));
+#endif
 }
 
 // Meldung = bis zu drei Seiten zu je zwei Zeilen, nacheinander je 2,5 s
@@ -108,6 +126,140 @@ void meldung(int n, const String s[][2]) {
   seiteNr = 0; seiteSeit = millis();
   zeigen(seiten[0][0], seiten[0][1]);
 }
+
+void farbMeldung(const char *art, const String &gross, const String &titel, const String &text);
+
+// Eine Buchungsmeldung ausgeben. LCD: die Seiten s[0..n-1] nacheinander. Farbdisplay: ein Bildschirm
+// aus art/gross/titel/text, der so lange stehen bleibt wie die LCD-Seiten zusammen (mind. 4 s).
+void melden(const char *art, const String &gross, const String &titel, const String &text, int n, const String s[][2]) {
+#ifdef ANZEIGE_ST7789
+  farbMeldung(art, gross, titel, text);
+  seitenAnzahl = max(2, n); seiteNr = 0; seiteSeit = millis();   // nur als Zeitgeber, ohne LCD-Ausgabe
+  for (int i = 0; i < seitenAnzahl && i < 3; i++) { seiten[i][0] = ""; seiten[i][1] = ""; }
+#else
+  meldung(n, s);
+#endif
+}
+
+// ------------------------------------------------------------------ Farbdisplay ST7789
+// Gleiche Bildschirme wie terminal/st7789.py am Pi: Ruhe mit großer Uhr, farbige Buchungsbildschirme.
+// Die Adafruit-Schriften kennen nur ASCII – Umlaute werden umschrieben (ä -> ae).
+#ifdef ANZEIGE_ST7789
+// Farben im 16-Bit-Format des Displays (RGB565), wie FARBEN in terminal/st7789.py
+static const uint16_t F_RUHE = 0x10C4, F_KOMMEN = 0x1407, F_GEHEN = 0x1A7B, F_INFO = 0xED81,
+                      F_OFFLINE = 0xEAC1, F_FEHLER = 0xB8E3, F_WEISS = 0xFFFF, F_GRAU = 0x9D15,
+                      F_HELLGRAU = 0xD6BB, F_BLAU = 0x653F, F_DUNKEL = 0x10C4;
+String farbRuheAlt;     // zuletzt gezeichneter Ruhebildschirm; leer = neu zeichnen
+
+String asciiText(const String &utf8) {          // UTF-8 -> ASCII für die GFX-Schriften
+  String out;
+  for (size_t i = 0; i < utf8.length(); i++) {
+    uint8_t c = utf8[i];
+    if (c < 0x80) { out += (char)c; continue; }
+    uint32_t cp = 0; int folge = 0;
+    if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; folge = 1; }
+    else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; folge = 2; }
+    else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; folge = 3; }
+    for (int k = 0; k < folge && i + 1 < utf8.length(); k++) cp = (cp << 6) | (utf8[++i] & 0x3F);
+    switch (cp) {
+      case 0xE4: out += "ae"; break; case 0xC4: out += "Ae"; break;
+      case 0xF6: out += "oe"; break; case 0xD6: out += "Oe"; break;
+      case 0xFC: out += "ue"; break; case 0xDC: out += "Ue"; break;
+      case 0xDF: out += "ss"; break;
+      case 0xB7: case 0x2022: out += "-"; break;      // · •
+      default: if (cp >= 0xC0 && cp <= 0xFF) out += "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy"[cp - 0xC0];
+    }
+  }
+  return out;
+}
+
+// Text waagerecht mittig ab Höhe y (Oberkante) in Schrift f; gibt die Texthöhe zurück
+int tftMitte(int y, const String &text, const GFXfont *f, uint16_t farbe) {
+  String a = asciiText(text);
+  tft.setFont(f);
+  int16_t x1, y1; uint16_t w, h;
+  tft.getTextBounds(a.c_str(), 0, 0, &x1, &y1, &w, &h);
+  tft.setTextColor(farbe);
+  tft.setCursor((tft.width() - (int)w) / 2 - x1, y - y1);
+  tft.print(a);
+  return h;
+}
+
+// Langen Text in Zeilen umbrechen, die in die Breite passen, und mittig ausgeben
+int tftAbsatz(int y, const String &text, const GFXfont *f, uint16_t farbe, int abstand) {
+  String rest = asciiText(text), aktuell;
+  tft.setFont(f);
+  int16_t x1, y1; uint16_t w, h;
+  auto ausgeben = [&](const String &z) { y += tftMitte(y, z, f, farbe) + abstand; };
+  while (rest.length()) {
+    int sp = rest.indexOf(' ');
+    String wort = sp < 0 ? rest : rest.substring(0, sp);
+    rest = sp < 0 ? "" : rest.substring(sp + 1);
+    String probe = aktuell.length() ? aktuell + " " + wort : wort;
+    tft.getTextBounds(probe.c_str(), 0, 0, &x1, &y1, &w, &h);
+    if ((int)w > tft.width() - 16 && aktuell.length()) { ausgeben(aktuell); aktuell = wort; }
+    else aktuell = probe;
+    if (y > tft.height() - 20) return y;
+  }
+  if (aktuell.length()) ausgeben(aktuell);
+  return y;
+}
+
+// Buchungsbildschirm: art = kommen | gehen | info | offline | fehler
+void farbMeldung(const char *art, const String &gross, const String &titel, const String &text) {
+  uint16_t hg = F_FEHLER, schrift = F_WEISS;
+  if (!strcmp(art, "kommen")) hg = F_KOMMEN;
+  else if (!strcmp(art, "gehen")) hg = F_GEHEN;
+  else if (!strcmp(art, "info")) { hg = F_INFO; schrift = F_DUNKEL; }
+  else if (!strcmp(art, "offline")) hg = F_OFFLINE;
+  farbRuheAlt = "";                                    // danach Ruhebildschirm neu zeichnen
+  tft.fillScreen(hg);
+  int y = 34;
+  y += tftMitte(y, gross, &FreeSansBold24pt7b, schrift) + 22;
+  y = tftAbsatz(y, titel, &FreeSansBold12pt7b, schrift, 10) + 10;
+  tftAbsatz(y, text, &FreeSans9pt7b, schrift, 8);
+}
+
+// Ruhebildschirm: Terminalname, Uhr, Datum, Aufforderung, Statuszeile (nur neu zeichnen bei Änderung)
+void farbRuhe(const String &uhr, const String &datum, const String &zeile2, bool fehler) {
+  String &alt = farbRuheAlt;
+  String schluessel = uhr + "|" + datum + "|" + zeile2 + "|" + fehler;
+  if (schluessel == alt) return;
+  alt = schluessel;
+  tft.fillScreen(F_RUHE);
+  int y = 12;
+  y += tftMitte(y, TERMINAL_NAME, &FreeSans9pt7b, F_GRAU) + 40;
+  tft.setTextSize(2);                                   // Uhr: 24-pt-Schrift doppelt
+  y += tftMitte(y, uhr, &FreeSansBold24pt7b, F_WEISS) + 24;
+  tft.setTextSize(1);
+  y += tftMitte(y, datum, &FreeSansBold12pt7b, F_HELLGRAU) + 30;
+  int cx = tft.width() / 2;                             // Kartensymbol mit Funkwellen
+  tft.drawRoundRect(cx - 30, y, 40, 26, 4, F_BLAU); tft.drawRoundRect(cx - 29, y + 1, 38, 24, 4, F_BLAU);
+  for (int r = 8; r <= 20; r += 6) for (int d = -2; d <= 2; d++) {
+    float a = d * 0.33f;
+    tft.fillCircle(cx + 14 + r * cosf(a), y + 13 + r * sinf(a), 1, F_BLAU);
+  }
+  y += 44;
+  if (fehler) {
+    tft.fillRect(0, tft.height() - 36, tft.width(), 36, F_FEHLER);
+    tftMitte(tft.height() - 28, zeile2, &FreeSansBold12pt7b, F_WEISS);
+  } else {
+    tftMitte(y, zeile2, &FreeSansBold12pt7b, F_BLAU);
+  }
+}
+#endif
+
+#ifdef ANZEIGE_ST7789
+void farbText(const String &z1, const String &z2) {
+  farbRuheAlt = "";
+  tft.fillScreen(F_RUHE);
+  int y = tft.height() / 2 - 40;
+  y += tftMitte(y, z1, &FreeSansBold12pt7b, F_WEISS) + 16;
+  tftAbsatz(y, z2, &FreeSans9pt7b, F_HELLGRAU, 6);
+}
+#else
+void farbText(const String &, const String &) {}
+#endif
 
 // ------------------------------------------------------------------ LEDs und Summer (nicht blockierend)
 struct Blinker {
@@ -269,7 +421,12 @@ void karteGelesen(const String &uid) {
     String status = jsonWert(a, "status"), typ = jsonWert(a, "typ");
     String zeit = jsonWert(a, "ts").substring(11, 16), name = lcdText(jsonWert(a, "name"));
     int n = 1;
+    String info;                                           // „Heute 7:53 h · Saldo +6:24 h“ fürs Farbdisplay
     if (jsonWert(a, "heute_min").length()) {
+      info = String(T->heute).substring(0, String(T->heute).indexOf('%')) + " "
+             + hmm(jsonWert(a, "heute_min").toInt(), false) + " h  -  "
+             + String(T->saldo).substring(0, String(T->saldo).indexOf('%')) + " "
+             + hmm(jsonWert(a, "saldo_min").toInt(), true) + " h";
       s[1][0] = fmt(T->heute, rechts(hmm(jsonWert(a, "heute_min").toInt(), false), 8));
       s[1][1] = fmt(T->saldo, rechts(hmm(jsonWert(a, "saldo_min").toInt(), true), 8));
       n = 2;
@@ -277,31 +434,32 @@ void karteGelesen(const String &uid) {
     if (status == "ok") {
       s[0][0] = zeile(typ == "in" ? T->typ_in : T->typ_out, zeit);
       s[0][1] = name;
-      meldung(n, s);
+      melden(typ == "in" ? "kommen" : "gehen", String(typ == "in" ? T->typ_in : T->typ_out) + " " + zeit,
+             jsonWert(a, "name"), info, n, s);
       typ == "in" ? sigKommen() : sigGehen();
     } else if (status == "gesperrt") {
       s[0][0] = T->schon_gebucht;
       s[0][1] = String(typ == "in" ? T->typ_in : typ == "out" ? T->typ_out : "") + " " + zeit;
-      meldung(n, s);
+      melden("info", T->schon_gebucht, s[0][1], jsonWert(a, "name") + (info.length() ? "  " + info : ""), n, s);
       sigHinweis();
     } else if (status == "unbekannt") {
       s[0][0] = T->karte_unbekannt; s[0][1] = uid;
-      meldung(1, s);
+      melden("fehler", "X", T->karte_unbekannt, uid, 1, s);
       sigFehler();
     } else if (status == "inaktiv") {
       s[0][0] = T->karte_gesperrt; s[0][1] = T->verwaltung;
-      meldung(1, s);
+      melden("fehler", "X", T->karte_gesperrt, T->verwaltung, 1, s);
       sigFehler();
     } else {
       s[0][0] = T->fehler; s[0][1] = lcdText(jsonWert(a, "text"));
-      meldung(1, s);
+      melden("fehler", "!", T->fehler, jsonWert(a, "text"), 1, s);
       sigFehler();
     }
     return;
   }
   if (code == 401 || code == 400 || code == 403) {        // Token falsch, Terminal gesperrt, ungültige Anfrage
     s[0][0] = T->fehler; s[0][1] = "HTTP " + String(code);
-    meldung(1, s);
+    melden("fehler", "!", T->fehler, "HTTP " + String(code) + (code == 401 ? " (Token)" : ""), 1, s);
     sigFehler();
     return;
   }
@@ -309,11 +467,11 @@ void karteGelesen(const String &uid) {
   if (puffern(uid)) {
     s[0][0] = fmt(T->gespeichert, jetztText("%H:%M"));
     s[0][1] = T->server_offline;
-    meldung(1, s);
+    melden("offline", jetztText("%H:%M"), T->server_offline, fmt(T->gespeichert, jetztText("%H:%M")), 1, s);
     sigHinweis();
   } else {
     s[0][0] = T->fehler; s[0][1] = zeitOk() ? T->server_offline : T->zeit_fehlt;
-    meldung(1, s);
+    melden("fehler", "!", T->fehler, s[0][1], 1, s);
     sigFehler();
   }
 }
@@ -336,7 +494,21 @@ void ruhe() {
     String b = lcdText(begruessung);
     z2 = (b.length() && b.length() <= 16) ? b : String(T->karte_vorhalten);
   }
+#ifdef ANZEIGE_ST7789
+  if (zeitOk()) {
+    time_t t = time(nullptr);
+    struct tm z;
+    localtime_r(&t, &z);
+    const char *wt[] = {T->wt7, T->wt1, T->wt2, T->wt3, T->wt4, T->wt5, T->wt6};
+    String b = begruessung.length() ? begruessung : String(T->karte_vorhalten);
+    bool problem = WiFi.status() != WL_CONNECTED || !online;
+    farbRuhe(jetztText("%H:%M"), String(wt[z.tm_wday]) + " " + jetztText(T->datum_kurz), problem ? z2 : b, problem);
+  } else {
+    zeigen(T->zeit_fehlt, z2);
+  }
+#else
   zeigen(z1, z2);
+#endif
 }
 
 String uidLesen() {
@@ -362,6 +534,16 @@ void i2cScan() {
 void setup() {
   Serial.begin(115200);
   for (int p : {PIN_LED_GRUEN, PIN_LED_ROT, PIN_SUMMER}) { pinMode(p, OUTPUT); digitalWrite(p, LOW); }
+#ifdef ANZEIGE_ST7789
+  // Farbdisplay am SPI-Bus des RC522: Bus zuerst starten, dann beide Geräte mit eigenem CS
+  SPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI);
+  if (PIN_TFT_BL >= 0) { pinMode(PIN_TFT_BL, OUTPUT); digitalWrite(PIN_TFT_BL, HIGH); }
+  tft.init(TFT_BREITE, TFT_HOEHE);
+  tft.setRotation(TFT_DREHUNG);
+  tft.setTextWrap(false);
+  sprache("");
+  zeigen("tapGrid", T->startet);
+#else
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   i2cScan();
   lcd.init();
@@ -369,6 +551,7 @@ void setup() {
   sprache("");
   zeigen("tapGrid", T->startet);
   SPI.begin(PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, PIN_RC522_SS);
+#endif
   rfid.PCD_Init();
   Serial.printf("tapGrid ESP32 v%s, RC522 Version 0x%02X\n", VERSION, rfid.PCD_ReadRegister(MFRC522::VersionReg));
   puffer.begin("tapgrid", false);
@@ -403,7 +586,12 @@ void loop() {
   if (seitenAnzahl) {                                    // Meldung läuft
     if (jetzt - seiteSeit >= SEITE_MS) {
       if (++seiteNr >= seitenAnzahl) seitenAnzahl = 0;
-      else { seiteSeit = jetzt; zeigen(seiten[seiteNr][0], seiten[seiteNr][1]); }
+      else {
+        seiteSeit = jetzt;
+#ifndef ANZEIGE_ST7789
+        zeigen(seiten[seiteNr][0], seiten[seiteNr][1]);   // Farbdisplay: Meldung bleibt einfach stehen
+#endif
+      }
     }
     return;
   }

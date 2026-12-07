@@ -429,6 +429,25 @@ class PcscLeser:
         pass
 
 
+def farbanzeige_erzeugen(cfg):
+    """Farbdisplay ST7789, wenn [terminal] anzeige = st7789; sonst None. Fehler werden gemeldet, nicht geworfen."""
+    if cfg["terminal"].get("anzeige") != "st7789":
+        return None
+    hw = cfg["hardware"]
+    try:
+        from terminal.st7789 import ST7789, Farbanzeige
+        bl = hw.get("tft_bl_gpio", "").strip()
+        treiber = ST7789(int(hw.get("spi_bus", "0")), int(hw.get("tft_spi_device", "1")),
+                         int(hw.get("tft_dc_gpio", "27")), int(hw.get("tft_rst_gpio", "22")),
+                         int(bl) if bl else None, int(hw.get("tft_breite", "240")), int(hw.get("tft_hoehe", "280")),
+                         int(hw.get("tft_x_versatz", "0")), int(hw.get("tft_y_versatz", "20")),
+                         int(cfg["terminal"].get("drehung", "0") or 0))
+        return Farbanzeige(treiber)
+    except Exception as e:
+        print("Farbdisplay ST7789 nicht verfügbar:", e)
+        return None
+
+
 def lcd_erzeugen(cfg):
     """LCD 1602 nur, wenn in der Konfiguration eingeschaltet (anzeige = lcd1602 oder lcd = ja)."""
     tc = cfg["terminal"]

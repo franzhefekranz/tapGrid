@@ -138,6 +138,23 @@ Das zweizeilige Display hängt über den I²C-Adapter an vier Leitungen. Es erse
 
 Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertragen eigentlich nur 3,3 V. In der Praxis funktioniert das meist; wer sicher gehen will, entfernt die beiden Pull-up-Widerstände auf dem Adapter oder setzt einen Pegelwandler dazwischen. Den Kontrast stellt das blaue Potentiometer auf dem Adapter ein: ohne Einstellung zeigt das Display oft nur leere oder volle Kästchen.
 
+**Farbdisplay ST7789 statt LCD 1602:** Kleine Farbdisplays mit Controller ST7789 und SPI-Anschluss (z. B. 1,69", 240 × 280 Pixel, ohne Touch) zeigen statt zweier Textzeilen eine große Uhr und bei jeder Buchung einen farbigen Bildschirm: grün Kommen, blau Gehen, gelb Hinweis, orange „gespeichert“ (Server nicht erreichbar), rot Fehler. Das Display teilt sich den SPI-Bus mit dem RC522 und nimmt die zweite Chip-Select-Leitung.
+
+![Bild 1d: Farbdisplay ST7789 – Ruhe, Kommen, Gehen, Karte unbekannt, offline gespeichert](../bilder/de/e_st7789.png)
+
+| Display | Pi-Pin | Funktion |
+| --- | --- | --- |
+| VCC | 1 | 3,3 V (nicht 5 V) |
+| GND | 6 | Masse |
+| SCL | 23 | GPIO11 (SPI SCLK, gemeinsam mit RC522) |
+| SDA | 19 | GPIO10 (SPI MOSI, gemeinsam mit RC522) |
+| CS | 26 | GPIO7 (SPI CE1; der RC522 hängt an CE0) |
+| DC | 13 | GPIO27 |
+| RES | 15 | GPIO22 |
+| BLK | 33 | GPIO13 (Hintergrundlicht; oder fest an 3,3 V) |
+
+In der `config.ini` `anzeige = st7789` setzen, am einfachsten mit `sudo tapgrid-rolle server-tft` bzw. `client-tft` (5.2). Andere Pins, Größe oder Lage des Panels stehen unter `[hardware]` (`tft_dc_gpio`, `tft_rst_gpio`, `tft_bl_gpio`, `tft_breite`, `tft_hoehe`, `tft_x_versatz`, `tft_y_versatz`); `drehung = 90` legt das Display quer. Ist das Bild um einige Pixel verschoben oder am Rand verrauscht, stimmt der Versatz nicht: 1,69" mit 240 × 280 braucht `tft_y_versatz = 20`, 1,3"/1,54" mit 240 × 240 meist `0`. Ein Gehäuse mit passendem Ausschnitt folgt.
+
 ### 3.5 Server: Echtzeituhr DS3231
 
 | DS3231 | Pi-Pin | Funktion |
@@ -362,8 +379,10 @@ Was der Pi tun soll, legt ein Befehl fest. Er schaltet die passenden Dienste ein
 | `sudo tapgrid-rolle server` | nur Server (Standard nach der Installation) |
 | `sudo tapgrid-rolle server-touch` | Server und Touch-Terminal am selben Pi |
 | `sudo tapgrid-rolle server-lcd` | Server und LCD-1602-Terminal am selben Pi |
+| `sudo tapgrid-rolle server-tft` | Server und Farbdisplay-Terminal (ST7789) am selben Pi |
 | `sudo tapgrid-rolle client-touch` | nur Touch-Terminal, bucht beim Server |
 | `sudo tapgrid-rolle client-lcd` | nur LCD-Terminal, bucht beim Server |
+| `sudo tapgrid-rolle client-tft` | nur Farbdisplay-Terminal (ST7789), bucht beim Server |
 | `tapgrid-rolle` | zeigt Modus und eingeschaltete Dienste |
 
 Bei den Server-Rollen sind danach Weboberfläche, nginx, die nächtliche Sicherung und die Echtzeituhr eingeschaltet, bei den Client-Rollen Terminal, Offline-Puffer und Echtzeituhr. Clients brauchen noch die Anmeldung beim Server (5.6).
@@ -377,7 +396,7 @@ sudo nano /etc/tapgrid/config.ini       # speichern: Strg+O, Enter; beenden: Str
 | Abschnitt | Schlüssel | Wert | Bedeutung |
 | --- | --- | --- | --- |
 | terminal | name | z. B. `Eingang` | erscheint am Terminal und im Buchungsprotokoll |
-| terminal | anzeige | `dsi` oder `lcd1602` | Touch-Display oder LCD 1602; setzt `tapgrid-rolle` |
+| terminal | anzeige | `dsi`, `lcd1602` oder `st7789` | Touch-Display, LCD 1602 oder Farbdisplay (3.4); setzt `tapgrid-rolle` |
 | terminal | lcd\_adresse | `0x27` | Adresse des LCD aus `i2cdetect -y 1` (oft `0x27` oder `0x3f`) |
 | terminal | lcd | `nein` | `ja` für LCD zusätzlich zum Touch-Display |
 | terminal | leser | `rc522` | `tastatur` bzw. `pcsc` für USB-Leser am PC (15.5) |
@@ -1002,6 +1021,19 @@ Statt eines Raspberry Pi kann auch ein ESP32 als Client-Terminal dienen. Er buch
 ![Bild 4: Schaltplan des ESP32-Terminals](../bilder/de/e_esp32_schaltplan.png)
 
 Der ESP32 arbeitet mit 3,3 V. Der RC522 hängt deshalb an 3V3. Das LCD braucht 5 V (Pin VIN bzw. 5V, kommt vom USB-Anschluss), seine I²C-Leitungen ziehen die Widerstände auf dem Adapter aber auf 5 V hoch. Dazwischen gehört ein Pegelwandler, oder die beiden Pull-up-Widerstände auf dem Adapter werden entfernt; die internen Pull-ups des ESP32 genügen für die kurze Leitung. Die GPIO-Nummern stehen auf der Platine; die Lage der Pins unterscheidet sich zwischen 30- und 38-Pin-Boards.
+
+**Farbdisplay ST7789 statt LCD 1602:** In `config.h` die Zeile `#define ANZEIGE_ST7789` aktivieren und in der Arduino IDE zusätzlich die Bibliotheken „Adafruit ST7735 and ST7789 Library“ und „Adafruit GFX Library“ installieren. Das Display hängt mit eigenem CS am SPI-Bus des RC522 und braucht weder Pegelwandler noch I²C. Es zeigt dieselben Bildschirme wie am Pi (Bild 1d); Umlaute werden umschrieben (ä → ae), weil die Schriften der Bibliothek nur ASCII kennen.
+
+| Display | ESP32 DevKit | ESP32-C3 Super Mini |
+| --- | --- | --- |
+| VCC, GND | 3V3, GND | 3V3, GND |
+| SCL, SDA | GPIO18, 23 (wie RC522 SCK, MOSI) | GPIO4, 6 (wie RC522 SCK, MOSI) |
+| CS | GPIO13 | GPIO9 (statt LCD-SCL) |
+| DC | GPIO4 | GPIO8 (statt LCD-SDA) |
+| RES | GPIO16 | an 3V3 |
+| BLK | GPIO17 | an 3V3 |
+
+Größe und Lage stellen `TFT_BREITE`, `TFT_HOEHE` und `TFT_DREHUNG` in `config.h` ein.
 
 ### 12.2 Server vorbereiten
 

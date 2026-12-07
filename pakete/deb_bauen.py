@@ -33,8 +33,10 @@ ROLLE = r'''#!/bin/sh
 #   sudo tapgrid-rolle server            Datenbank + Weboberfläche (Standard nach der Installation)
 #   sudo tapgrid-rolle server-touch      Server und Touch-Terminal am selben Pi (ohne Desktop)
 #   sudo tapgrid-rolle server-lcd        Server und LCD-1602-Terminal am selben Pi
+#   sudo tapgrid-rolle server-tft        Server und Farbdisplay-Terminal (ST7789) am selben Pi
 #   sudo tapgrid-rolle client-touch      nur Touch-Terminal, bucht beim Server (modus = client)
 #   sudo tapgrid-rolle client-lcd        nur LCD-1602-Terminal, bucht beim Server
+#   sudo tapgrid-rolle client-tft        nur Farbdisplay-Terminal (ST7789), bucht beim Server
 #   sudo tapgrid-rolle client            PC nur als Terminal (USB-Leser), bucht bei einem anderen Server
 #   sudo tapgrid-rolle pc-terminal       PC ist Server und stempelt zusätzlich selbst (Terminal-Programm)
 #   tapgrid-rolle                        zeigt den aktuellen Zustand
@@ -66,7 +68,7 @@ anzeige() {        # [terminal] anzeige = dsi | lcd1602 setzen (Zeile ergänzen,
     else sed -i "s/^\\[terminal\\]\$/[terminal]\\nanzeige = $1/" $KONF; fi
 }
 terminal() {
-    case "$1" in *lcd) anzeige lcd1602 ;; *) anzeige dsi ;; esac
+    case "$2" in lcd) anzeige lcd1602 ;; tft) anzeige st7789 ;; *) anzeige dsi ;; esac
     if [ ! -f /lib/systemd/system/tapgrid-terminal.service ]; then
         echo "Terminal-Dienste fehlen: sudo apt install ./tapgrid-raspberry_*.deb" >&2; exit 1
     fi
@@ -80,9 +82,11 @@ case "$1" in
                    [ -f /lib/systemd/system/tapgrid-rtc.service ] && systemctl enable tapgrid-rtc
                    systemctl disable --now tapgrid-terminal tapgrid-terminal-lcd 2>/dev/null || true ;;
     server-touch)  setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
-                   terminal tapgrid-terminal ;;
+                   terminal tapgrid-terminal dsi ;;
     server-lcd)    setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
-                   terminal tapgrid-terminal-lcd ;;
+                   terminal tapgrid-terminal-lcd lcd ;;
+    server-tft)    setze_modus server; systemctl enable --now tapgrid-web nginx tapgrid-sicherung.timer
+                   terminal tapgrid-terminal-lcd tft ;;
     client)        setze_modus client
                    systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer nginx 2>/dev/null || true
                    puffer_pc; gruppe_hinweis ;;
@@ -92,11 +96,15 @@ case "$1" in
                    else sed -i 's/^\[terminal\]$/[terminal]\nueber_api = ja/' $KONF; fi
                    sed -i 's|^server_url *=.*|server_url = https://localhost|' $KONF
                    puffer_pc; gruppe_hinweis ;;
-    client-touch|client-lcd)
+    client-touch|client-lcd|client-tft)
                    setze_modus client
                    systemctl disable --now tapgrid-web tapgrid-spiegel tapgrid-sicherung.timer nginx 2>/dev/null || true
                    systemctl enable tapgrid-puffer tapgrid-rtc 2>/dev/null || true
-                   if [ "$1" = client-touch ]; then terminal tapgrid-terminal; else terminal tapgrid-terminal-lcd; fi
+                   case "$1" in
+                       client-touch) terminal tapgrid-terminal dsi ;;
+                       client-lcd)   terminal tapgrid-terminal-lcd lcd ;;
+                       client-tft)   terminal tapgrid-terminal-lcd tft ;;
+                   esac
                    echo "Jetzt in $KONF unter [client] server_url und token eintragen und"
                    echo "das Stammzertifikat des Servers nach /etc/tapgrid/ca.crt kopieren." ;;
     *) echo "unbekannte Rolle: $1" >&2; exit 1 ;;
@@ -332,8 +340,8 @@ fi
     steuerdatei(z, {
         "Package": "tapgrid-raspberry", "Architecture": "all",
         "Depends": f"tapgrid (= {VERSION}), python3-spidev, python3-gpiozero, python3-smbus2 | python3-smbus, "
-                   "python3-pyqt6, i2c-tools",
-        "Recommends": "chrony, util-linux-extra",
+                   "python3-pyqt6, python3-pil, fonts-dejavu-core, i2c-tools",
+        "Recommends": "chrony, util-linux-extra, python3-numpy",
         "Description": "tapGrid-Terminal am Raspberry Pi (RC522, LCD 1602, Touch ohne Desktop)\n"
                        " Dienste fuer das Touch-Terminal ohne Desktop, das LCD-1602-Terminal, die Echtzeituhr\n"
                        " DS3231 und den Offline-Puffer TGPUFFER der schreibgeschuetzten Client-Terminals.\n"
