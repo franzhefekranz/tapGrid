@@ -5,8 +5,8 @@
 =============  ===============================================  ==========================
 Name           Bild                                             Meldung
 =============  ===============================================  ==========================
-``kommen``     Pfeil hinein in die offene Tür                   Kommen gebucht
-``gehen``      Pfeil weg von der geschlossenen Tür              Gehen gebucht
+``kommen``     Pfeil von links hinein in die offene Tür         Kommen gebucht
+``gehen``      Pfeil rechts weg von der geschlossenen Tür       Gehen gebucht
 ``schon``      Uhr                                              schon gebucht (Sperrzeit)
 ``offline``    WLAN-Bögen, durchgestrichen                      Server offline, gespeichert
 ``unbekannt``  Karte mit Fragezeichen                           Karte unbekannt
@@ -38,21 +38,21 @@ Steht ``"loch"`` vor einer Form (``("loch", form)``), wird sie ausgespart statt 
 so entstehen Türknauf und der Spalt um den Schrägstrich.
 """
 
-_RAHMEN = ("linie", [(48, 95), (48, 8), (82, 8), (82, 95)], 6)
+_RAHMEN = ("linie", [(40, 95), (40, 8), (84, 8), (84, 95)], 6)
 
 FORMEN = {
-    "kommen": [
+    "kommen": [                                                         # Pfeil links der Tür nach rechts hinein
         _RAHMEN,
-        ("flaeche", [(82, 8), (97, 1), (97, 99), (82, 95)]),             # offener Türflügel
-        ("linie", [(4, 52), (44, 52)], 9),                               # Pfeil in die Tür
-        ("flaeche", [(64, 52), (42, 34), (42, 70)]),
+        ("flaeche", [(84, 8), (98, 1), (98, 99), (84, 95)]),             # offener Türflügel
+        ("linie", [(3, 52), (36, 52)], 9),                               # Pfeil in die Tür
+        ("flaeche", [(62, 52), (34, 34), (34, 70)]),
     ],
-    "gehen": [
-        _RAHMEN,
-        ("rechteck", 53, 13, 77, 95, 0, 0),                             # geschlossener Türflügel
-        ("loch", ("kreis", 59, 56, 3.5, 0)),                            # Knauf
-        ("linie", [(42, 52), (20, 52)], 9),                              # Pfeil weg von der Tür
-        ("flaeche", [(2, 52), (24, 34), (24, 70)]),
+    "gehen": [                                                          # Tür links, Pfeil rechts davon nach rechts
+        ("linie", [(4, 95), (4, 8), (48, 8), (48, 95)], 6),
+        ("rechteck", 9, 13, 43, 95, 0, 0),                             # geschlossener Türflügel
+        ("loch", ("kreis", 36, 56, 3.5, 0)),                            # Knauf
+        ("linie", [(56, 52), (78, 52)], 9),                              # Pfeil weg von der Tür
+        ("flaeche", [(98, 52), (74, 34), (74, 70)]),
     ],
     "schon": [
         ("kreis", 50, 50, 40, 7),
