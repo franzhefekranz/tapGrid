@@ -1,16 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""tapGrid-Server mit eingebautem HTTPS – für Windows (Installer/portabel) und zum Ausprobieren.
+"""tapGrid-Server mit eingebautem HTTPS – für Windows (Installer/portabel), Sicherungen und Notfälle.
 
-    tapgrid-server                    Server starten (richtet beim ersten Start alles ein)
-    tapgrid-server --einrichten       nur einrichten: Datenbank, erster Administrator, Zertifikate
-    python3 -m web.server             dasselbe aus dem Quellcode
+    tapgrid-server                          Server starten (richtet beim ersten Start alles ein)
+    tapgrid-server --einrichten             nur einrichten: Datenbank, erster Administrator, Zertifikate
+    tapgrid-server --sicherung [ORDNER]     Datenbank sichern (auch für den nächtlichen Timer)
+    tapgrid-server --passwort-zuruecksetzen BENUTZER
+    python3 -m web.server …                 dasselbe aus dem Quellcode
 
-Unter Linux/Raspberry Pi läuft die Weboberfläche normalerweise hinter nginx (deb-Paket, Anleitung);
-dieser Starter braucht weder nginx noch openssl.
+Unter Linux/Raspberry Pi läuft die Weboberfläche hinter nginx (deb-Paket); dort wird dieses
+Modul nur für Einrichtung und Sicherung benutzt. Unter Windows bedient es selbst:
 
-Beim ersten Start wird der Administrator „admin“ mit einem Zufallspasswort angelegt. Das Passwort steht
-in ERSTES_PASSWORT.txt im Konfigurationsordner und muss bei der ersten Anmeldung geändert werden.
+* Port 443: die Flask-App über HTTPS (cheroot, 12 Threads; ohne cheroot der Werkzeug-Server).
+* Port 80: nur ``/ca.crt`` für Handys und PCs, alles andere wird auf HTTPS umgeleitet.
+* optional den Spiegel-Dienst als Thread.
+
+Beim ersten Start wird der Administrator „admin“ mit einem Zufallspasswort angelegt. Das Passwort
+steht in ``ERSTES_PASSWORT.txt`` im Konfigurationsordner und muss bei der ersten Anmeldung
+geändert werden.
 """
 import argparse
 import secrets
@@ -27,7 +34,11 @@ from zeit.version import VERSION  # noqa: E402
 
 
 def erster_admin(con, passwortdatei: Path):
-    """Legt „admin“ mit Zufallspasswort an, wenn es noch keinen Administrator gibt. -> Passwort oder None."""
+    """Legt „admin“ mit Zufallspasswort an, wenn es noch keinen Administrator gibt; gibt das Passwort zurück oder ``None``.
+
+    Das Passwort (z. B. ``3f9a-07c2-b1e4``) wird zusätzlich zweisprachig in ``passwortdatei``
+    geschrieben (Rechte 0600), weil der Installer es dem Benutzer nur kurz zeigt.
+    """
     if con.execute("SELECT count(*) FROM users WHERE role='admin'").fetchone()[0]:
         return None
     pw = "-".join(secrets.token_hex(2) for _ in range(3))                # z. B. 3f9a-07c2-b1e4
@@ -48,6 +59,11 @@ def erster_admin(con, passwortdatei: Path):
 
 
 def einrichten(cfg, passwortdatei=None, mit_tls=True):
+    """Alles für den ersten Start: Datenordner, Datenbank (anlegen/migrieren), erster Administrator und – mit ``mit_tls`` – CA und Server-Zertifikat.
+
+    Idempotent: Bei jedem Start aufgerufen, ändert es nur, was fehlt (das Zertifikat wird bei neuer
+    IP-Adresse neu ausgestellt). Rückgabe: ``{"passwort", "passwortdatei", "tls"}``.
+    """
     from zeit import zertifikat
     Path(cfg["allgemein"]["datenbank"]).parent.mkdir(parents=True, exist_ok=True)
     con = db.connect()
@@ -60,7 +76,11 @@ def einrichten(cfg, passwortdatei=None, mit_tls=True):
 
 
 def sichern(cfg, ordner="", behalten=30) -> Path:
-    """Konsistente Kopie der laufenden Datenbank (SQLite-Backup), ältere als `behalten` Tage löschen."""
+    """Konsistente Kopie der laufenden Datenbank über die SQLite-Backup-API anlegen und Sicherungen löschen, die älter als ``behalten`` Tage sind.
+
+    Die Quelle wird nur lesend geöffnet; die Kopie ist auch während laufender Buchungen vollständig.
+    Dateiname ``tapgrid_JJJJ-MM-TT_HHMM.db``. Gibt den Pfad der neuen Sicherung zurück.
+    """
     import sqlite3
     import time
     from datetime import datetime
@@ -82,19 +102,26 @@ def sichern(cfg, ordner="", behalten=30) -> Path:
 
 
 class OhneWeiterleitungsKoepfe:
-    """Direkt erreichbarer Server: X-Forwarded-* von außen nicht glauben (die setzt sonst nginx)."""
+    """WSGI-Hülle für den direkt erreichbaren Server: entfernt ``X-Forwarded-*``-Header aus Anfragen.
+
+    Hinter nginx setzt nginx diese Header (echte Client-IP, Protokoll). Ohne nginx könnte sie jeder
+    Client fälschen – deshalb werden sie hier verworfen.
+    """
 
     def __init__(self, app):
         self.app = app
 
     def __call__(self, environ, start_response):
+        """Header entfernen und an die App weiterreichen."""
         for k in [k for k in environ if k.startswith("HTTP_X_FORWARDED_")]:
             del environ[k]
         return self.app(environ, start_response)
 
 
 def http_app(ca_datei: Path, https_port: int):
-    """Port 80: Stammzertifikat für Handys/PCs ausliefern, sonst auf https umleiten."""
+    """Kleine WSGI-App für Port 80: liefert das Stammzertifikat unter ``/ca.crt`` und leitet alles andere dauerhaft (301) auf HTTPS um.
+
+    """
     def app(environ, start_response):
         if environ.get("PATH_INFO") == "/ca.crt" and ca_datei.exists():
             daten = ca_datei.read_bytes()
@@ -137,6 +164,7 @@ def _starten(app, port, zertifikat=None, schluessel=None):
 
 
 def main(argv=None):
+    """Kommandozeile (siehe Moduldokumentation); gibt den Exit-Code zurück."""
     ap = argparse.ArgumentParser(prog="tapgrid-server", description=f"tapGrid {VERSION} – Server mit HTTPS")
     ap.add_argument("--einrichten", action="store_true", help="nur einrichten, nicht starten")
     ap.add_argument("--ohne-tls", action="store_true", help="beim Einrichten kein Zertifikat erzeugen (nginx)")

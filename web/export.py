@@ -1,6 +1,20 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Export der Auswertungen als CSV, Excel (XLSX) und PDF."""
+"""Export der Auswertungen als CSV, Excel (XLSX) und PDF.
+
+Alle drei Formate werden aus derselben Quelle erzeugt: :func:`zeit.calc.auswertung` liefert je
+Mitarbeiter und Tag die Werte, :func:`zeilen` macht daraus Tabellenzeilen. Unterschiede:
+
+* **CSV** – Zeiten als ``h:mm`` plus Nettozeit dezimal; Trennzeichen je Sprache (in ``texte.csv``
+  als Wort ``semikolon``/``komma``/``tab``, damit die Tabelle selbst ohne Anführungszeichen
+  auskommt); UTF-8 mit BOM, damit Excel Umlaute erkennt.
+* **Excel** – ein Tabellenblatt je Mitarbeiter, Zeiten als Dezimalstunden (rechenbar), Kopf fixiert.
+* **PDF** – A4 quer, eine Seite je Mitarbeiter mit Tageszeilen, Summen, Urlaub/Krank, Saldo und
+  Unterschriftsfeldern; Wochenenden und Feiertage grau, Fehler rot.
+
+Nicht validierte Buchungen tragen in der Buchungsspalte ein ``?``; mobile Buchungen aus einer
+anderen Zeitzone werden mit ihrer Ortszeit vermerkt.
+"""
 import csv
 import io
 import os
@@ -17,16 +31,18 @@ ZEITSPALTEN = ("brutto", "pause", "abzug", "netto", "soll", "gutschrift", "diffe
 
 
 def kopf(spalten=SPALTEN):
+    """Übersetzte Spaltenüberschriften."""
     return [t("export.spalte." + k) for k in spalten]
 
 
 def _buchungen_text(tag):
+    """Buchungen eines Tages als kurzer Text, z. B. ``K 07:42 G 16:05`` (``?`` = nicht validiert)."""
     return " ".join(t("export.kurz." + b["typ"]) + " " + b["ts"][11:16] + ("?" if not b["validiert"] else "")
                     for b in tag["buchungen"])
 
 
 def _ortszeiten(tag):
-    """Mobile Buchungen in anderer Zeitzone: „Ortszeit Shanghai (UTC+8)“."""
+    """Hinweise für mobile Buchungen in einer anderen Zeitzone als der Server, z. B. „Ortszeit Shanghai (UTC+8)“."""
     from zeit import mobil
     orte = []
     for b in tag["buchungen"]:
@@ -38,6 +54,7 @@ def _ortszeiten(tag):
 
 
 def _lokal_offset(b):
+    """UTC-Abstand der Serverzeit zum Zeitpunkt der Buchung in Minuten (zum Vergleich mit dem Abstand des Handys)."""
     try:
         ts = datetime.fromisoformat(b["ts_utc"]).astimezone()
         return int(ts.utcoffset().total_seconds() // 60)
@@ -46,6 +63,9 @@ def _lokal_offset(b):
 
 
 def zeilen(aw):
+    """Tageszeilen einer Auswertung als dicts mit den Schlüsseln aus ``SPALTEN`` (Zeiten in Minuten, Hinweise zusammengefasst).
+
+    """
     u = aw["user"]
     name = f"{u['nachname']}, {u['vorname']}"
     for tg in aw["tage"]:
@@ -63,6 +83,7 @@ def zeilen(aw):
 
 
 def als_csv(auswertungen) -> bytes:
+    """CSV-Datei (bytes) mit allen Tageszeilen und einer Summenzeile je Mitarbeiter."""
     buf = io.StringIO()
     # In texte.csv als Wort, damit die Datei ohne Anführungszeichen auskommt (GitHub-Vorschau, Excel)
     trenner = {"semikolon": ";", "komma": ",", "tab": "\t"}.get(t("format.csv_trenner").strip().lower(),
@@ -83,6 +104,7 @@ def als_csv(auswertungen) -> bytes:
 
 
 def als_xlsx(auswertungen, firma="") -> bytes:
+    """Excel-Datei (bytes), ein Blatt je Mitarbeiter (Blattname max. 31 Zeichen, ohne ``/``)."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -126,7 +148,10 @@ def als_xlsx(auswertungen, firma="") -> bytes:
 
 
 def _schriften():
-    """DejaVu Sans (auch Griechisch/Kyrillisch), falls installiert, sonst Helvetica (nur westeuropäisch)."""
+    """Schriften für das PDF registrieren: DejaVu Sans (deckt auch Griechisch und Kyrillisch ab), unter Windows Arial, sonst Helvetica (nur westeuropäische Zeichen).
+
+    Gibt ``(normal, fett)`` als reportlab-Schriftnamen zurück.
+    """
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
     win = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
@@ -145,6 +170,11 @@ def _schriften():
 
 
 def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
+    """PDF-Zeitnachweis (bytes), eine Seite je Mitarbeiter.
+
+    saldi: ``{user_id: saldo_min}`` zum Ende des Zeitraums; fehlt er, entfällt die Saldozeile.
+    Das Herstellerlogo erscheint oben rechts, wenn ``web/static/taxis_logo.png`` vorhanden ist.
+    """
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet

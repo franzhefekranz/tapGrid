@@ -1,20 +1,48 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Weboberfläche der Arbeitszeiterfassung (Flask).
+"""Weboberfläche und HTTP-API von tapGrid (Flask).
 
-Rollen:
-  mitarbeiter – eigene Zeiten, Summen, Saldo, Urlaub ansehen und exportieren, Anträge stellen
-  selbst      – wie Mitarbeiter, darf eigene Zeiten aber direkt eingeben (ohne Antrag);
-                diese Buchungen sind bis zur Validierung durch HR als „nicht validiert“ markiert
-  hr          – zusätzlich: alle Mitarbeiter (außer Admins) verwalten, Karten zuordnen,
-                Buchungen korrigieren, Abwesenheiten/Feiertage pflegen, Anträge bearbeiten,
-                Anwesenheitsliste, Exporte für alle
-  admin       – darf alles: zusätzlich Rollen vergeben, Admins verwalten, Einstellungen,
-                Protokoll (Audit-Log), Datensicherung
+Betrieb: unter Linux läuft die App mit waitress auf ``127.0.0.1:8080`` hinter nginx, das HTTPS
+übernimmt (``tapgrid-web.service``). Unter Windows startet ``web.server`` einen eingebauten
+HTTPS-Server (cheroot). Zum Entwickeln: ``python3 -m web.app`` (ohne HTTPS).
 
-Start (Entwicklung):  python3 -m web.app
-Produktiv:            waitress-serve --listen=0.0.0.0:8080 web.app:app   (siehe README)
+Rollen (``zeit.db.ROLLEN_RANG``, jede Rolle darf alles der Rollen darunter):
+
+==========  ==============================================================================
+mitarbeiter eigene Zeiten, Summen, Saldo, Urlaub ansehen und exportieren, Anträge stellen
+selbst      darf eigene Zeiten direkt eingeben (ohne Antrag); diese Buchungen bleiben bis
+            zur Validierung durch HR „nicht validiert“
+hr          alle Mitarbeiter (außer Admins) verwalten, Karten zuordnen, Buchungen korrigieren,
+            Abwesenheiten/Feiertage, Anträge, Validierung, Handys, Anwesenheit, Exporte
+admin       zusätzlich Rollen und Admins, Einstellungen, Terminals, Protokoll, Datensicherung
+==========  ==============================================================================
+
+Aufbau der Adressen:
+
+=================  ===========================================================
+``/``              Übersicht, eigene Zeiten, Export, Anträge, Selbsterfassung
+``/v/…``           Verwaltung (HR): Mitarbeiter, Tage, Anträge, Karten, Feiertage,
+                   Validierung, Handys, Anwesenheit
+``/a/…``           Administration: Einstellungen, Terminals, Protokoll, Sicherung
+``/mobil/``        Web-App für Handys (Service Worker, Manifest)
+``/api/v1/…``      API für Client-Terminals (Bearer-Token statt Sitzung)
+``/api/mobil/…``   API der Handy-Web-App (HMAC-Signatur statt Sitzung)
+``/ca.crt``        Stammzertifikat zum Installieren auf Handys und PCs
+=================  ===========================================================
+
+Sicherheit:
+
+* Sitzungscookie nur über HTTPS, ``HttpOnly``, ``SameSite=Lax``; Ablauf nach ``session_minuten``.
+* Jedes Formular trägt ein CSRF-Token aus der Sitzung, das bei jedem POST geprüft wird.
+* Anmeldebremse: ab dem dritten Fehlversuch je Benutzername steigende Wartezeit (2^n s, max. 5 min).
+* Vier-Augen-Prinzip: HR korrigiert, validiert und genehmigt nie die eigenen Zeiten.
+* Buchungen werden bei Korrekturen nie überschrieben: Das Original erhält ``geloescht = 1``,
+  die Korrektur ist eine neue Buchung mit Grund; alles steht zusätzlich im Protokoll.
+* Sicherheits-Header (nosniff, DENY für Frames, HSTS bei HTTPS).
+
+Alle Texte kommen über ``t()`` aus ``i18n/texte.csv``; die Sprache wird je Anfrage ermittelt
+(:func:`sprache_ermitteln`).
 """
 import functools
 import secrets
@@ -40,6 +68,12 @@ app = Flask(__name__)
 
 
 def _secret_key():
+    """Schlüssel zum Signieren der Sitzungscookies.
+
+    Steht keiner in ``[web] secret_key``, wird beim ersten Start einer erzeugt und in der Tabelle
+    ``settings`` gespeichert – so überleben Anmeldungen einen Neustart, und mehrere waitress-Threads
+    benutzen denselben Schlüssel. Der Spiegel-Dienst überträgt ihn nicht.
+    """
     k = cfg["web"]["secret_key"].strip()
     if k:
         return k
@@ -74,6 +108,7 @@ _fehlversuche = {}   # Login-Bremse: username -> (anzahl, gesperrt_bis)
 
 # --------------------------------------------------------------------------- Infrastruktur
 def get_db():
+    """Datenbankverbindung der aktuellen Anfrage (einmal je Anfrage geöffnet, in ``flask.g`` gemerkt)."""
     if "con" not in g:
         g.con = db.connect()
     return g.con
@@ -81,12 +116,16 @@ def get_db():
 
 @app.teardown_appcontext
 def _close(_exc):
+    """Verbindung am Ende der Anfrage schließen."""
     con = g.pop("con", None)
     if con is not None:
         con.close()
 
 
 def aktueller_user():
+    """Angemeldeter, aktiver Benutzer als Datenbankzeile oder ``None`` (je Anfrage zwischengespeichert). Ein deaktivierter Benutzer gilt sofort als abgemeldet.
+
+    """
     if "uid" not in session:
         return None
     if "user" not in g:
@@ -95,11 +134,17 @@ def aktueller_user():
 
 
 def rolle_mind(rolle):
+    """Hat der angemeldete Benutzer mindestens diese Rolle? (für Vorlagen und Bedingungen)"""
     u = aktueller_user()
     return u is not None and ROLLEN_RANG[u["role"]] >= ROLLEN_RANG[rolle]
 
 
 def login_noetig(rolle="mitarbeiter"):
+    """Decorator für Seiten, die eine Anmeldung und mindestens die Rolle ``rolle`` brauchen.
+
+    Nicht angemeldet → Anmeldeseite (mit Rücksprung); Passwort muss geändert werden (Startpasswort
+    oder von HR zurückgesetzt) → Passwortseite; Rolle zu niedrig → 403.
+    """
     def deco(f):
         @functools.wraps(f)
         def wrapper(*a, **kw):
@@ -117,12 +162,15 @@ def login_noetig(rolle="mitarbeiter"):
 
 
 def darf_sehen(ziel_id: int) -> bool:
+    """Darf der angemeldete Benutzer die Daten dieses Mitarbeiters sehen? (eigene immer, fremde ab HR)"""
     u = aktueller_user()
     return u["id"] == ziel_id or rolle_mind("hr")
 
 
 def darf_bearbeiten(ziel) -> bool:
-    """HR darf Mitarbeiter und HR bearbeiten, aber keine Administratoren."""
+    """Darf der angemeldete Benutzer diesen Mitarbeiter bearbeiten? HR darf Mitarbeiter und HR bearbeiten, aber keine Administratoren; Admins alles.
+
+    """
     u = aktueller_user()
     if u["role"] == "admin":
         return True
@@ -130,7 +178,11 @@ def darf_bearbeiten(ziel) -> bool:
 
 
 def ziel_user(param="user"):
-    """Ziel-Mitarbeiter aus Query-Parameter; Mitarbeiter sehen nur sich selbst."""
+    """Mitarbeiter, um den es auf der Seite geht, aus dem Parameter ``param`` (Standard: der angemeldete Benutzer).
+
+    Mitarbeiter können so nur ihre eigenen Daten abrufen; eine fremde ID ergibt 403, eine
+    unbekannte 404, eine ungültige 400.
+    """
     u = aktueller_user()
     try:
         uid = int(request.values.get(param) or u["id"])
@@ -145,18 +197,22 @@ def ziel_user(param="user"):
 
 
 def protokoll(aktion, details=""):
+    """Eintrag ins Änderungsprotokoll mit dem angemeldeten Benutzer (Commit macht der Aufrufer)."""
     u = aktueller_user()
     db.audit(get_db(), u["id"] if u else None, aktion, details)
 
 
 def csrf_token():
+    """CSRF-Token der Sitzung (bei Bedarf erzeugt); steht als verstecktes Feld in jedem Formular."""
     if "csrf" not in session:
         session["csrf"] = secrets.token_hex(16)
     return session["csrf"]
 
 
 def sprache_ermitteln():
-    """Benutzereinstellung > Auswahl in der Sitzung > Browser > Systemstandard."""
+    """Sprache der Anfrage: Benutzereinstellung > Auswahl in der Sitzung > Browser (``Accept-Language``) > Standardsprache des Servers.
+
+    """
     u = aktueller_user()
     for code in ((u["sprache"] if u is not None else None), session.get("sprache"),
                  i18n.aus_accept_language(request.headers.get("Accept-Language", ""))):
@@ -167,6 +223,11 @@ def sprache_ermitteln():
 
 @app.before_request
 def _vorher():
+    """Vor jeder Anfrage: Sitzung verlängern, Sprache setzen und bei POST das CSRF-Token prüfen.
+
+    API-Anfragen (``/api/…``) benutzen die Standardsprache des Servers und weder Sitzung noch
+    CSRF – sie authentisieren sich mit Token bzw. Signatur.
+    """
     session.permanent = True
     if request.path.startswith("/api/"):
         i18n.setze(db.get_setting(get_db(), "sprache"))
@@ -179,6 +240,9 @@ def _vorher():
 
 @app.after_request
 def _sicherheitsheader(resp):
+    """Sicherheits-Header an jede Antwort anhängen (nosniff, keine Frames, Referrer nur eigene Seite, HSTS bei HTTPS).
+
+    """
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
     resp.headers.setdefault("Referrer-Policy", "same-origin")
@@ -189,6 +253,9 @@ def _sicherheitsheader(resp):
 
 @app.context_processor
 def _ctx():
+    """Variablen und Hilfsfunktionen, die in allen Vorlagen zur Verfügung stehen (``me``, ``_``, ``fmt``, ``rolle_mind``, Sprachen, Namen von Rollen und Abwesenheiten …).
+
+    """
     return {"me": aktueller_user(), "csrf_token": csrf_token, "fmt": calc.fmt_min, "rolle_mind": rolle_mind,
             "ROLLEN": db.rollen_namen(), "ABW": db.abwesenheiten(), "firma": db.get_setting(get_db(), "firma"),
             "heute": date.today(), "_": t, "sprache": i18n.aktuell(), "SPRACHEN": i18n.sprachen(),
@@ -214,20 +281,24 @@ def _dt(s, art="datum_zeit"):
 
 @app.template_filter("datum")
 def _datum(s, art="datum"):
+    """Vorlagenfilter ``datum``: Datum (ohne Uhrzeit) im Format der aktuellen Sprache."""
     return i18n.datum(s[:10] if isinstance(s, str) else s, art)
 
 
 @app.errorhandler(403)
 def _403(_e):
+    """Fehlerseite „keine Berechtigung“."""
     return render_template("fehler.html", code=403, text=t("meld.keine_berechtigung")), 403
 
 
 @app.errorhandler(404)
 def _404(_e):
+    """Fehlerseite „nicht gefunden“."""
     return render_template("fehler.html", code=404, text=t("meld.nicht_gefunden")), 404
 
 
 def monat_param():
+    """Monat aus dem Parameter ``monat=JJJJ-MM`` (Standard: aktueller Monat) als ``(jahr, monat)``; ungültig → 400."""
     m = request.args.get("monat") or date.today().strftime("%Y-%m")
     try:
         j, mo = (int(x) for x in m.split("-"))
@@ -238,6 +309,7 @@ def monat_param():
 
 
 def mitarbeiter_liste(nur_aktiv=True):
+    """Mitarbeiter alphabetisch nach Nachname; ``nur_aktiv=False`` schließt deaktivierte ein."""
     sql = "SELECT * FROM users" + (" WHERE aktiv=1" if nur_aktiv else "") + " ORDER BY nachname, vorname"
     return get_db().execute(sql).fetchall()
 
@@ -245,6 +317,12 @@ def mitarbeiter_liste(nur_aktiv=True):
 # --------------------------------------------------------------------------- Anmeldung
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    """Anmeldeseite. Benutzername ohne Groß-/Kleinschreibung, Passwort gegen den gespeicherten Hash (werkzeug, pbkdf2/scrypt).
+
+    Erfolg: Sitzung neu beginnen (verhindert Session Fixation), Protokolleintrag, Rücksprung auf
+    ``next`` – nur innerhalb der eigenen Seite, nie auf fremde Adressen. Misserfolg: Zähler je
+    Benutzername; ab dem dritten Fehlversuch Sperre von 2^n Sekunden (höchstens 5 min).
+    """
     if request.method == "POST":
         name = request.form.get("username", "").strip().lower()
         pw = request.form.get("password", "")
@@ -285,6 +363,7 @@ def sprache_waehlen(code):
 
 @app.route("/logout")
 def logout():
+    """Abmelden: Sitzung löschen."""
     session.clear()
     return redirect(url_for("login"))
 
@@ -292,6 +371,10 @@ def logout():
 @app.route("/passwort", methods=["GET", "POST"])
 @login_noetig()
 def passwort():
+    """Eigenes Konto: Passwort ändern (mindestens 8 Zeichen, altes Passwort nötig) oder die eigene Sprache wählen.
+
+    Nach dem Ändern entfällt die Pflicht zum Passwortwechsel (``pw_aendern = 0``).
+    """
     u = aktueller_user()
     if request.method == "POST" and request.form.get("aktion") == "sprache":
         code = i18n.gueltig(request.form.get("sprache"))
@@ -323,6 +406,10 @@ def passwort():
 @app.route("/")
 @login_noetig()
 def index():
+    """Übersicht (Dashboard): anwesend ja/nein, letzte Buchung, heute/Woche/Monat, Saldo, Urlaub, offene Anträge.
+
+    Ab HR zusätzlich Zähler für offene Anträge, unbekannte Karten, Anwesende und Buchungen zur Validierung.
+    """
     con = get_db()
     u = aktueller_user()
     heute = date.today()
@@ -353,6 +440,9 @@ def index():
 @app.route("/zeiten")
 @login_noetig()
 def zeiten():
+    """Monatsansicht der Zeiten (eigene oder – ab HR – eines gewählten Mitarbeiters) mit Saldo zum Monatsende und Urlaub.
+
+    """
     con = get_db()
     z = ziel_user()
     j, m = monat_param()
@@ -368,6 +458,10 @@ def zeiten():
 @app.route("/export")
 @login_noetig()
 def export_route():
+    """Export als CSV, Excel (xlsx) oder PDF für einen Zeitraum von höchstens 400 Tagen.
+
+    ``user=alle`` (ab HR) exportiert alle aktiven Mitarbeiter in eine Datei. Jeder Export wird protokolliert.
+    """
     con = get_db()
     fmt = request.args.get("format", "csv")
     try:
@@ -405,6 +499,9 @@ def export_route():
 @app.route("/antraege", methods=["GET", "POST"])
 @login_noetig()
 def antraege():
+    """Eigene Anträge: neuen Antrag stellen (fehlende Buchung oder Abwesenheit) und die bisherigen mit Status und Antwort sehen.
+
+    """
     con = get_db()
     u = aktueller_user()
     if request.method == "POST":
@@ -443,6 +540,7 @@ def antraege():
 @app.post("/antraege/<int:rid>/zurueckziehen")
 @login_noetig()
 def antrag_zurueckziehen(rid):
+    """Eigenen, noch offenen Antrag zurückziehen (löschen)."""
     con = get_db()
     con.execute("DELETE FROM requests WHERE id=? AND user_id=? AND status='offen'", (rid, aktueller_user()["id"]))
     con.commit()
@@ -453,6 +551,7 @@ def antrag_zurueckziehen(rid):
 @app.route("/v/anwesenheit")
 @login_noetig("hr")
 def anwesenheit():
+    """Anwesenheitsliste: wer ist gerade da, letzte Buchung, Abwesenheit heute."""
     con = get_db()
     heute = date.today().isoformat()
     liste = []
@@ -466,6 +565,7 @@ def anwesenheit():
 @app.route("/v/mitarbeiter")
 @login_noetig("hr")
 def mitarbeiter():
+    """Mitarbeiterliste mit Saldo (nur aktive) für HR."""
     con = get_db()
     liste = [{"u": m, "saldo": calc.saldo(con, m) if m["aktiv"] else None} for m in mitarbeiter_liste(False)]
     return render_template("v_mitarbeiter.html", liste=liste)
@@ -475,6 +575,14 @@ def mitarbeiter():
 @app.route("/v/mitarbeiter/<int:mid>", methods=["GET", "POST"])
 @login_noetig("hr")
 def mitarbeiter_form(mid=None):
+    """Mitarbeiter anlegen (``mid=None``) oder bearbeiten.
+
+    HR darf nur die Rollen bis HR vergeben und keine Admins bearbeiten; niemand kann seine eigene
+    Rolle ändern. Kartennummern werden über ``kartennummer.umrechnen`` vereinheitlicht (auch
+    dezimal vom USB-Leser), eine zugeordnete Karte verschwindet aus den unbekannten Karten.
+    Ein neues Konto braucht ein Startpasswort, das beim ersten Anmelden geändert werden muss; ein
+    von HR neu gesetztes Passwort ebenso. Das Protokoll nennt die geänderten Felder.
+    """
     con = get_db()
     me = aktueller_user()
     ziel = None
@@ -552,6 +660,12 @@ def mitarbeiter_form(mid=None):
 @app.route("/v/tag/<int:mid>/<datum>", methods=["GET", "POST"])
 @login_noetig("hr")
 def tag_bearbeiten(mid, datum):
+    """Einen Tag eines Mitarbeiters korrigieren (HR): Buchung hinzufügen, ändern, löschen; Abwesenheit setzen oder entfernen.
+
+    Jede Korrektur braucht einen Grund. Ändern und Löschen markieren die alte Buchung als gelöscht;
+    eine Änderung ist eine neue Buchung mit Quelle „korrektur“ – so bleibt nachvollziehbar, was
+    ursprünglich gestempelt wurde. Eigene Tage darf nur ein Admin korrigieren (Vier-Augen-Prinzip).
+    """
     con = get_db()
     ziel = con.execute("SELECT * FROM users WHERE id=?", (mid,)).fetchone()
     if ziel is None:
@@ -628,6 +742,9 @@ def tag_bearbeiten(mid, datum):
 @app.post("/v/abwesenheit")
 @login_noetig("hr")
 def abwesenheit_zeitraum():
+    """Abwesenheit für einen Zeitraum (höchstens ein Jahr) eintragen; nur Soll-Arbeitstage ohne Feiertage erhalten einen Eintrag.
+
+    """
     con = get_db()
     ziel = ziel_user("user")
     if not darf_bearbeiten(ziel):
@@ -646,6 +763,9 @@ def abwesenheit_zeitraum():
 
 
 def _abwesenheit_eintragen(con, ziel, von, bis, art, notiz, halbtag=0):
+    """Abwesenheit für alle Soll-Arbeitstage im Zeitraum eintragen bzw. überschreiben und protokollieren; gibt die Zahl der Tage zurück.
+
+    """
     tage = calc.arbeitstage_zwischen(con, ziel, von, bis)
     for d in tage:
         con.execute("INSERT INTO absences(user_id, datum, art, halbtag, notiz, created_by) VALUES (?,?,?,?,?,?) "
@@ -658,6 +778,11 @@ def _abwesenheit_eintragen(con, ziel, von, bis, art, notiz, halbtag=0):
 @app.route("/v/antraege", methods=["GET", "POST"])
 @login_noetig("hr")
 def antraege_bearbeiten():
+    """Offene Anträge genehmigen oder ablehnen (HR), dazu die letzten 50 erledigten.
+
+    Genehmigt: eine Buchung mit Quelle „antrag“ bzw. Abwesenheiten werden eingetragen. Eigene Anträge
+    und Anträge von Admins (für HR) können nicht selbst entschieden werden.
+    """
     con = get_db()
     if request.method == "POST":
         r = con.execute("SELECT * FROM requests WHERE id=? AND status='offen'", (int(request.form["rid"]),)).fetchone()
@@ -694,6 +819,9 @@ def antraege_bearbeiten():
 @app.route("/v/karten", methods=["GET", "POST"])
 @login_noetig("hr")
 def karten():
+    """Kartenübersicht: unbekannte (zuletzt gelesene) Karten, zugeordnete Karten und Mitarbeiter ohne Karte. POST entfernt eine unbekannte Karte aus der Liste.
+
+    """
     con = get_db()
     if request.method == "POST":
         con.execute("DELETE FROM unknown_cards WHERE uid=?", (request.form.get("uid"),))
@@ -709,6 +837,7 @@ def karten():
 @app.post("/v/karten/zuordnen")
 @login_noetig("hr")
 def karte_zuordnen():
+    """Unbekannte Karte einem Mitarbeiter zuordnen; ist sie schon vergeben, kommt eine Fehlermeldung."""
     con = get_db()
     ziel = ziel_user("user")
     if not darf_bearbeiten(ziel):
@@ -728,6 +857,9 @@ def karte_zuordnen():
 @app.route("/v/feiertage", methods=["GET", "POST"])
 @login_noetig("hr")
 def feiertage_seite():
+    """Feiertage eines Jahres anzeigen (gesetzlich + manuell) und manuelle Einträge anlegen oder löschen, auch als halber Tag.
+
+    """
     con = get_db()
     jahr = int(request.args.get("jahr", date.today().year))
     if request.method == "POST":
@@ -752,6 +884,10 @@ def feiertage_seite():
 @app.route("/a/einstellungen", methods=["GET", "POST"])
 @login_noetig("admin")
 def einstellungen():
+    """Einstellungen (Admin): Firma, Bundesland, Standardsprache, Pausenabzug, offene Buchungen, Begrüßung, Sperrzeit, Mobil stempeln und dessen Prüfgrenzen.
+
+    Zahlen werden geprüft (ungültig → Vorgabe); dazu der Zustand der Spiegelung.
+    """
     con = get_db()
     felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden",
               "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden"]
@@ -782,6 +918,7 @@ def einstellungen():
 @app.route("/a/protokoll")
 @login_noetig("admin")
 def protokoll_seite():
+    """Änderungsprotokoll: die letzten 500 Einträge."""
     liste = get_db().execute("SELECT a.*, u.username FROM audit a LEFT JOIN users u ON u.id=a.user_id "
                              "ORDER BY a.id DESC LIMIT 500").fetchall()
     return render_template("a_protokoll.html", liste=liste)
@@ -790,6 +927,10 @@ def protokoll_seite():
 @app.route("/a/backup")
 @login_noetig("admin")
 def backup():
+    """Datensicherung herunterladen: konsistente Kopie der Datenbank über die SQLite-Backup-API.
+
+    Die Kopie ist auch dann vollständig, wenn währenddessen ein Terminal bucht.
+    """
     tmp = Path(tempfile.mkdtemp()) / f"tapgrid_{datetime.now():%Y%m%d_%H%M}.db"
     ziel = sqlite3.connect(tmp)
     get_db().backup(ziel)   # konsistente Kopie auch während das Terminal schreibt
@@ -802,7 +943,11 @@ def backup():
 @app.post("/a/mitarbeiter/<int:mid>/loeschen")
 @login_noetig("admin")
 def mitarbeiter_loeschen(mid):
-    """Löscht nicht, sondern deaktiviert + anonymisiert die Karte (Aufbewahrungspflicht für Zeitnachweise)."""
+    """„Löschen“ eines Mitarbeiters (Admin): deaktivieren und Karte freigeben, aber nichts löschen.
+
+    Zeitnachweise müssen aufbewahrt werden; die Buchungen bleiben deshalb erhalten. Sich selbst kann
+    man nicht deaktivieren.
+    """
     con = get_db()
     if mid == aktueller_user()["id"]:
         abort(400)
@@ -817,7 +962,13 @@ def mitarbeiter_loeschen(mid):
 @app.route("/erfassen", methods=["GET", "POST"])
 @login_noetig("selbst")
 def erfassen():
-    """Eigene Buchungen direkt eingeben (Rolle 'selbst' und höher). Bleiben bis zur Validierung offen."""
+    """Eigene Buchungen direkt eingeben (Rolle „selbst“ und höher).
+
+    „Jetzt kommen/gehen“ bucht mit Serverzeit, „neu“ einen Zeitpunkt am gewählten Tag (nicht in der
+    Zukunft). Alle diese Buchungen bleiben ``validiert = 0``, bis HR sie bestätigt; solange darf der
+    Mitarbeiter sie selbst ändern oder löschen (sie wurden nie anerkannt, deshalb wird hier wirklich
+    gelöscht).
+    """
     con = get_db()
     u = aktueller_user()
     try:
@@ -888,7 +1039,12 @@ def erfassen():
 @app.route("/v/validierung", methods=["GET", "POST"])
 @login_noetig("hr")
 def validierung():
-    """Selbst erfasste Buchungen prüfen und validieren oder ablehnen (nie die eigenen)."""
+    """Selbst erfasste und auffällige mobile Buchungen prüfen und validieren oder ablehnen (HR).
+
+    Die offenen Buchungen werden je Mitarbeiter und Tag gruppiert und zusammen mit allen Buchungen
+    und der Auswertung dieses Tages gezeigt. Eigene Buchungen und die von Admins (für HR) sind
+    gesperrt. Ablehnen braucht einen Grund und markiert die Buchung als gelöscht.
+    """
     con = get_db()
     me = aktueller_user()
     if request.method == "POST":
@@ -937,7 +1093,11 @@ def validierung():
 @app.route("/v/mobil", methods=["GET", "POST"])
 @login_noetig("hr")
 def mobil_verwaltung():
-    """Handys koppeln und sperren; übernommene mobile Buchungen stichprobenartig ansehen."""
+    """Handys verwalten (HR): Kopplungscode erzeugen, Geräte sperren/freigeben und übernommene mobile Buchungen stichprobenartig ansehen.
+
+    Die Liste zeigt standardmäßig nur noch nicht angesehene mobile Buchungen (``stichprobe = 0``),
+    mit ``alle=1`` alle. Ortszeit und Serverzeit stehen nebeneinander.
+    """
     con = get_db()
     me = aktueller_user()
     code = None
@@ -981,14 +1141,17 @@ def mobil_verwaltung():
 # --------------------------------------------------------------------------- Mobil stempeln (Handy-Seite)
 @app.get("/mobil/")
 def mobil_seite():
+    """Handy-Web-App; alle Texte mit dem Präfix ``mobil.`` gehen in der Sprache der Anfrage an das JavaScript."""
     texte = {k[len("mobil."):]: t(k) for k in i18n.schluessel("mobil.")}
     return render_template("mobil.html", texte=texte, firma=db.get_setting(get_db(), "firma"))
 
 
 @app.get("/ca.crt")
 def ca_zertifikat():
-    """Stammzertifikat (öffentlich) zum Installieren auf Handys und PCs – auch über https, falls Port 80
-    belegt ist. Unter nginx liefert Port 80 die Datei direkt aus."""
+    """Stammzertifikat (öffentlich) zum Installieren auf Handys und PCs.
+
+    Auch über HTTPS erreichbar, falls Port 80 belegt ist; unter nginx liefert Port 80 die Datei direkt aus.
+    """
     for pfad in (Path(cfg["server"]["tls_ordner"]) / "ca.crt", Path("/etc/tapgrid/tls/ca.crt"),
                  Path(cfg["client"]["ca_datei"])):
         if pfad.is_file():
@@ -999,6 +1162,9 @@ def ca_zertifikat():
 
 @app.get("/mobil/sw.js")
 def mobil_sw():
+    """Service Worker der Handy-App (offline-fähig); darf den Bereich ``/mobil/`` steuern und wird nicht zwischengespeichert, damit Updates sofort ankommen.
+
+    """
     resp = send_file(Path(app.static_folder) / "mobil_sw.js", mimetype="text/javascript", max_age=0)
     resp.headers["Service-Worker-Allowed"] = "/mobil/"
     resp.headers["Cache-Control"] = "no-cache"
@@ -1007,6 +1173,7 @@ def mobil_sw():
 
 @app.get("/mobil/manifest.webmanifest")
 def mobil_manifest():
+    """Web-App-Manifest: Name, Symbol und Vollbild-Anzeige für „Zum Startbildschirm hinzufügen“."""
     return {"name": "tapGrid " + t("mobil.titel"), "short_name": "tapGrid", "start_url": "/mobil/",
             "scope": "/mobil/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1f2933",
             "icons": [{"src": url_for("static", filename="tapgrid_mark.svg"), "sizes": "any",
@@ -1014,17 +1181,26 @@ def mobil_manifest():
 
 
 def _mobil_freigegeben():
+    """Bricht mit 403 ab, wenn „Mobil stempeln“ in den Einstellungen ausgeschaltet ist."""
     if db.get_setting(get_db(), "mobil_aktiv") != "1":
         abort(Response('{"fehler":"aus"}', 403, mimetype="application/json"))
 
 
 @app.get("/api/mobil/ping")
 def api_mobil_ping():
+    """Erreichbarkeitsprüfung der Handy-App: Antwortet nur im Firmen-WLAN; liefert Serverzeit (ms) und ob Mobil stempeln an ist.
+
+    """
     return {"ok": True, "ms": mobil.server_ms(), "aktiv": db.get_setting(get_db(), "mobil_aktiv") == "1"}
 
 
 @app.post("/api/mobil/koppeln")
 def api_mobil_koppeln():
+    """Handy mit einem Kopplungscode koppeln; Antwort enthält Geräte-ID und Schlüssel (genau einmal).
+
+    Ein falscher Code wird mit 1 s Verzögerung beantwortet, um Raten zu bremsen (8 Zeichen aus 32 =
+    2^40 Möglichkeiten, Code nur 24 h gültig).
+    """
     _mobil_freigegeben()
     con = get_db()
     d = request.get_json(silent=True) or {}
@@ -1045,6 +1221,13 @@ def api_mobil_koppeln():
 
 @app.post("/api/mobil/sync")
 def api_mobil_sync():
+    """Gepufferte Buchungen eines Handys übernehmen.
+
+    Die Anfrage selbst ist mit dem Geräteschlüssel signiert (``seq = "sync"``, Geräte-ID, Handyzeit);
+    ohne gültige Signatur antwortet der Server wie bei einem unbekannten Gerät. Gesperrte Geräte
+    erhalten 403. Die Antwort enthält neben dem Übertragungsergebnis Serverzeit, heutige Zeit,
+    Saldo und die letzte Buchung – die App zeigt damit an, ob als Nächstes Kommen oder Gehen dran ist.
+    """
     _mobil_freigegeben()
     con = get_db()
     d = request.get_json(silent=True) or {}
@@ -1080,6 +1263,10 @@ def api_mobil_sync():
 @app.route("/a/terminals", methods=["GET", "POST"])
 @login_noetig("admin")
 def terminals():
+    """Client-Terminals verwalten (Admin): anlegen (Token wird einmal angezeigt), sperren/freigeben, neues Token ausstellen.
+
+    Online gilt ein Terminal, wenn es sich in den letzten 3 Minuten gemeldet hat (Ping alle 30 s).
+    """
     con = get_db()
     neues_token = None
     if request.method == "POST":
@@ -1116,6 +1303,7 @@ def terminals():
 
 # --------------------------------------------------------------------------- API für Client-Terminals
 def _api_terminal():
+    """Terminal aus dem Header ``Authorization: Bearer <token>`` ermitteln; unbekannt oder gesperrt → 401 als JSON."""
     auth = request.headers.get("Authorization", "")
     token = auth[7:] if auth.startswith("Bearer ") else ""
     term = db.terminal_pruefen(get_db(), token, request.remote_addr or "", request.headers.get("X-Terminal-Info", ""))
@@ -1126,6 +1314,10 @@ def _api_terminal():
 
 @app.get("/api/v1/ping")
 def api_ping():
+    """``GET /api/v1/ping`` für Client-Terminals: Serverzeit, Firma, Begrüßung, Sperrzeit und Standardsprache.
+
+    Das Terminal stellt damit seine Ruheanzeige ein und datiert gepufferte Buchungen.
+    """
     term = _api_terminal()
     con = get_db()
     return {"ok": True, "terminal": term["name"], "zeit": db.now_str(), "firma": db.get_setting(con, "firma"),
@@ -1135,6 +1327,13 @@ def api_ping():
 
 @app.post("/api/v1/stempeln")
 def api_stempeln():
+    """``POST /api/v1/stempeln`` für Client-Terminals: ``{"uid": "…"}``, optional ``"ts"`` und ``"uhr_unsicher"``.
+
+    Ohne ``ts`` bucht der Server mit seiner eigenen Uhr. Mit ``ts`` ist es eine nachgereichte Buchung
+    aus dem Offline-Puffer; sie wird nur angenommen, wenn sie höchstens 7 Tage alt und nicht mehr als
+    5 min in der Zukunft ist (sonst 400 – das Terminal verwirft sie dann). Die Antwort entspricht
+    :class:`zeit.db.BuchungsErgebnis` plus Name, heutiger Zeit und Saldo.
+    """
     term = _api_terminal()
     con = get_db()
     daten = request.get_json(silent=True) or {}
