@@ -665,7 +665,8 @@ def kicad_bilder(sprache, ziel: Path):
     """KiCad-Schaltpläne (SVG-Export des Workflows „KiCad-Schaltpläne“) als PNG, Rand weggeschnitten."""
     from PIL import Image, ImageOps
     export = WURZEL / "schaltplan" / "kicad" / "export"
-    for name in ("tapgrid_pi", "tapgrid_esp32", "tapgrid_esp32c3"):
+    for name in ("tapgrid_pi", "tapgrid_esp32", "tapgrid_esp32c3",
+                 "tapgrid_pi_st7789", "tapgrid_esp32_st7789", "tapgrid_esp32c3_st7789"):
         svg = export / (name + ("" if sprache == "de" else "_" + sprache) + ".svg")
         if not svg.exists():
             continue

@@ -1222,6 +1222,12 @@ Alle Schaltungen gibt es zusätzlich als KiCad-Projekt (KiCad 8 oder 9) im Ordne
 
 ![Bild 7: Terminal mit ESP32-C3 Super Mini](../bilder/de/e_kicad_esp32c3.png)
 
+![Bild 7a: Raspberry Pi mit Farbdisplay ST7789 (Display an SPI0 CE1, RC522 an CE0)](../bilder/de/e_kicad_pi_st7789.png)
+
+![Bild 7b: ESP32-Terminal mit Farbdisplay ST7789, ohne Pegelwandler](../bilder/de/e_kicad_esp32_st7789.png)
+
+![Bild 7c: ESP32-C3 Super Mini mit Farbdisplay ST7789](../bilder/de/e_kicad_esp32c3_st7789.png)
+
 ## 14. Mobil stempeln mit dem Handy
 
 Mitarbeiter im Außendienst, im Homeoffice oder auf Montage (auch im Ausland) stempeln mit dem Handy. Es gibt keine App aus dem App Store: Das Handy öffnet die Seite `https://<Server>/mobil/` und legt sie als Web-App auf den Startbildschirm. Die Buchungen werden auf dem Handy gespeichert und übertragen, sobald es wieder im Firmen-WLAN ist. **Der Server bleibt von außen unerreichbar**; Port 443 wird nicht freigegeben, ein VPN ist nicht nötig.

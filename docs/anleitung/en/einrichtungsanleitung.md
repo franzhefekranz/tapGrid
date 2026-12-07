@@ -1225,6 +1225,12 @@ All circuits are also available as a KiCad project (KiCad 8 or 9) in the folder 
 
 ![Figure 7: terminal with ESP32-C3 Super Mini](../bilder/en/e_kicad_esp32c3.png)
 
+![Figure 7a: Raspberry Pi with ST7789 colour display (display on SPI0 CE1, RC522 on CE0)](../bilder/en/e_kicad_pi_st7789.png)
+
+![Figure 7b: ESP32 terminal with ST7789 colour display, no level shifter](../bilder/en/e_kicad_esp32_st7789.png)
+
+![Figure 7c: ESP32-C3 Super Mini with ST7789 colour display](../bilder/en/e_kicad_esp32c3_st7789.png)
+
 ## 14. Mobile clocking with phones
 
 Employees in the field, in the home office or on assembly jobs (abroad too) clock in with their phones. There is no app from an app store: the phone opens the page `https://<server>/mobil/` and puts it on the home screen as a web app. Entries are stored on the phone and transferred as soon as it is back on the company Wi-Fi. **The server stays unreachable from outside**; port 443 is not opened and no VPN is needed.

@@ -202,7 +202,7 @@ Aufbau:
 ## Fritzing
 
 `schaltplan/tapgrid.fzz` öffnet in Fritzing mit Breadboard- und Schaltplanansicht. Alle Bauteile sind eingebettet (eigene, vereinfachte Teile), Leitungen sind gezogen. In der Leiterplattenansicht stehen nur Luftlinien. Wenn du lieber die Fritzing-Originalteile nutzt, ist `schaltplan_uebersicht.svg` die Vorlage zum Nachbauen. Neu erzeugen: `python3 fritzing_erzeugen.py`.
-KiCad-Schaltpläne (Pi, ESP32, ESP32-C3, deutsch und englisch): `schaltplan/kicad/`, als PDF in `schaltplan/kicad/export/tapGrid_Schaltplaene_de.pdf` bzw. `tapGrid_schematics_en.pdf`; erzeugt mit `python3 schaltplan/kicad/kicad_erzeugen.py`, geprüft per KiCad-ERC im Workflow.
+KiCad-Schaltpläne (Pi, ESP32, ESP32-C3, je mit LCD 1602 bzw. Touch und mit Farbdisplay ST7789, deutsch und englisch): `schaltplan/kicad/`, als PDF in `schaltplan/kicad/export/tapGrid_Schaltplaene_de.pdf` bzw. `tapGrid_schematics_en.pdf`; erzeugt mit `python3 schaltplan/kicad/kicad_erzeugen.py`, geprüft per KiCad-ERC im Workflow.
 
 ## Entwicklung / Development
 
