@@ -59,7 +59,7 @@ from flask import (Flask, Response, abort, flash, g, redirect, render_template, 
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from zeit import calc, config, db, i18n, mobil, kartennummer
+from zeit import auftraege, calc, config, db, i18n, mobil, kartennummer
 from zeit.i18n import t
 from web import export
 
@@ -266,7 +266,8 @@ def _ctx():
             "monat_name": i18n.monat, "wt": i18n.wochentag,
             "quelle": lambda q: t("quelle." + q) if i18n.hat("quelle." + q) else q,
             "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a,
-            "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset}
+            "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset,
+            "auftraege_aktiv": db.get_setting(get_db(), "auftraege_aktiv") == "1"}
 
 
 def _lokal_offset(b):
@@ -747,6 +748,145 @@ def tag_bearbeiten(mid, datum):
                            vor=(d - timedelta(days=1)).isoformat(), nach=(d + timedelta(days=1)).isoformat())
 
 
+@app.route("/tag/<datum>", methods=["GET", "POST"])
+@login_noetig()
+def tag_seite(datum):
+    """Ein Tag aus Sicht des Mitarbeiters: Montageeinsatz markieren und Stunden Aufträgen zuordnen.
+
+    Mitarbeiter bearbeiten ihre eigenen Tage, HR die Tage der Mitarbeiter, die sie bearbeiten darf
+    (``?user=<id>``). Montageeinsatz am eigenen Tag nur, wenn die Einstellung ``montage_mitarbeiter`` an
+    ist (Admins immer). Die Stundenzuordnung ändert weder Buchungen noch Saldo; mehr zuzuordnen als
+    gearbeitet wurde ist möglich, wird aber als Hinweis angezeigt.
+    """
+    con = get_db()
+    z = ziel_user()
+    try:
+        d = date.fromisoformat(datum)
+    except ValueError:
+        abort(400)
+    me = aktueller_user()
+    eigen = z["id"] == me["id"]
+    darf = eigen or darf_bearbeiten(z)
+    darf_montage = darf and (not eigen or me["role"] == "admin"
+                             or db.get_setting(con, "montage_mitarbeiter") == "1")
+    mit_auftraegen = db.get_setting(con, "auftraege_aktiv") == "1"
+    if request.method == "POST":
+        if not darf:
+            abort(403)
+        aktion = request.form.get("aktion")
+        if aktion == "montage":
+            if not darf_montage:
+                abort(403)
+            an = bool(request.form.get("montage"))
+            auftraege.montage_setzen(con, z["id"], d, an, me["id"])
+            protokoll("montage", f"MA {z['id']}: {d} {'an' if an else 'aus'}")
+        elif aktion == "zuordnen" and mit_auftraegen:
+            minuten = auftraege.minuten_lesen(request.form.get("dauer"))
+            try:
+                if minuten is None:
+                    raise ValueError("minuten")
+                zid = auftraege.zuordnen(con, z["id"], d, int(request.form.get("auftrag", 0) or 0), minuten,
+                                         request.form.get("notiz"), me["id"])
+            except ValueError as e:
+                flash(t("auftrag.fehler_" + str(e)), "error")
+                return redirect(request.full_path)
+            protokoll("auftrag_zeit", f"MA {z['id']}: {d} {calc.fmt_min(minuten)} -> Zuordnung {zid}")
+        elif aktion == "entfernen":
+            alt = con.execute("SELECT * FROM auftrag_zeiten WHERE id=? AND user_id=?",
+                              (int(request.form.get("zid", 0) or 0), z["id"])).fetchone()
+            if alt is None:
+                abort(404)
+            con.execute("DELETE FROM auftrag_zeiten WHERE id=?", (alt["id"],))
+            protokoll("auftrag_zeit_entfernt", f"MA {z['id']}: {d} {calc.fmt_min(alt['minuten'])} "
+                                               f"Auftrag {alt['auftrag_id']}")
+        else:
+            abort(400)
+        con.commit()
+        flash(t("meld.gespeichert"), "ok")
+        return redirect(request.full_path)
+    tag = calc.auswertung(con, z, d, d)["tage"][0]
+    return render_template("tag.html", ziel=z, d=d, tag=tag, darf=darf, darf_montage=darf_montage,
+                           mit_auftraegen=mit_auftraegen,
+                           zuordnungen=auftraege.tag_zuordnungen(con, z["id"], d),
+                           liste=auftraege.auftraege(con, nur_aktiv=True),
+                           vor=(d - timedelta(days=1)).isoformat(), nach=(d + timedelta(days=1)).isoformat())
+
+
+@app.route("/v/auftraege", methods=["GET", "POST"])
+@login_noetig("hr")
+def auftraege_seite():
+    """Aufträge verwalten (HR): anlegen, Bezeichnung/Kunde ändern, abschließen/öffnen, CSV-Import."""
+    con = get_db()
+    if request.method == "POST":
+        aktion = request.form.get("aktion")
+        if aktion == "neu":
+            try:
+                auftraege.anlegen(con, request.form.get("nummer"), request.form.get("bezeichnung"),
+                                  request.form.get("kunde"))
+            except ValueError as e:
+                flash(t("auftrag.fehler_" + str(e)), "error")
+                return redirect(url_for("auftraege_seite"))
+            protokoll("auftrag_neu", request.form.get("nummer", ""))
+        elif aktion in ("speichern", "abschliessen", "oeffnen"):
+            aid = int(request.form.get("id", 0) or 0)
+            a = con.execute("SELECT * FROM auftraege WHERE id=?", (aid,)).fetchone()
+            if a is None:
+                abort(404)
+            if aktion == "speichern":
+                con.execute("UPDATE auftraege SET bezeichnung=?, kunde=? WHERE id=?",
+                            (request.form.get("bezeichnung", "").strip(), request.form.get("kunde", "").strip(), aid))
+            else:
+                con.execute("UPDATE auftraege SET aktiv=? WHERE id=?", (1 if aktion == "oeffnen" else 0, aid))
+            protokoll("auftrag_" + aktion, a["nummer"])
+        elif aktion == "import":
+            datei = request.files.get("datei")
+            if not datei or not datei.filename:
+                abort(400)
+            erg = auftraege.csv_import(con, datei.read(2_000_000))
+            protokoll("auftrag_import", f"{datei.filename}: {erg}")
+            con.commit()
+            flash(t("auftrag.import_ergebnis", neu=erg["neu"], geaendert=erg["geaendert"],
+                    gleich=erg["unveraendert"]), "ok")
+            if erg["fehler"]:
+                flash(t("auftrag.import_fehler", zeilen=", ".join(map(str, erg["fehler"][:20]))), "error")
+            return redirect(url_for("auftraege_seite"))
+        else:
+            abort(400)
+        con.commit()
+        flash(t("meld.gespeichert"), "ok")
+        return redirect(url_for("auftraege_seite"))
+    return render_template("v_auftraege.html", liste=auftraege.auftraege(con))
+
+
+@app.route("/v/auftraege/auswertung")
+@login_noetig("hr")
+def auftraege_auswertung():
+    """Zugeordnete Stunden je Auftrag und Mitarbeiter im Zeitraum (Standard: aktueller Monat); Export CSV/Excel."""
+    con = get_db()
+    heute = date.today()
+    try:
+        von = date.fromisoformat(request.args.get("von") or heute.replace(day=1).isoformat())
+        bis = date.fromisoformat(request.args.get("bis") or heute.isoformat())
+        aid = int(request.args.get("auftrag") or 0) or None
+        uid = int(request.args.get("user") or 0) or None
+    except ValueError:
+        abort(400)
+    if bis < von or (bis - von).days > 1100:
+        abort(400)
+    aw = auftraege.auswertung(con, von, bis, aid, uid)
+    fmt = request.args.get("format")
+    if fmt in ("csv", "xlsx"):
+        protokoll("export_auftraege", f"{von}–{bis} {fmt}")
+        con.commit()
+        daten = export.auftraege_csv(aw) if fmt == "csv" else export.auftraege_xlsx(aw, von, bis)
+        name = f"tapgrid_auftraege_{von}_{bis}.{fmt}"
+        mime = "text/csv" if fmt == "csv" else \
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        return Response(daten, mimetype=mime, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    return render_template("v_auftraege_auswertung.html", aw=aw, von=von, bis=bis, aid=aid, uid=uid,
+                           auftragsliste=auftraege.auftraege(con), ma=mitarbeiter_liste(False))
+
+
 @app.post("/v/abwesenheit")
 @login_noetig("hr")
 def abwesenheit_zeitraum():
@@ -903,11 +1043,11 @@ def einstellungen():
     """
     con = get_db()
     felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden",
-              "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden"]
+              "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden", "auftraege_aktiv", "montage_mitarbeiter"]
     if request.method == "POST":
         for k in felder:
             v = request.form.get(k, "")
-            if k in ("pausenabzug", "mobil_aktiv"):
+            if k in ("pausenabzug", "mobil_aktiv", "auftraege_aktiv", "montage_mitarbeiter"):
                 v = "1" if v else "0"
             elif k in ("offen_max_stunden", "sperrzeit_sekunden", "mobil_max_tage", "mobil_max_stunden"):
                 try:

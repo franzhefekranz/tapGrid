@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block title %}{{ _('auftrag.auswertung') }}{% endblock %}
+{% block inhalt %}
+<div class="zeile">
+  <h1 style="margin:0;flex:1">{{ _('auftrag.auswertung') }}</h1>
+  <a class="btn sek" href="{{ url_for('auftraege_seite') }}">{{ _('nav.auftraege') }}</a>
+</div>
+<form class="box zeile">
+  <div><label>{{ _('allg.von') }}</label><input type="date" name="von" value="{{ von.isoformat() }}"></div>
+  <div><label>{{ _('allg.bis') }}</label><input type="date" name="bis" value="{{ bis.isoformat() }}"></div>
+  <div><label>{{ _('auftrag.auftrag') }}</label><select name="auftrag"><option value="">{{ _('auftrag.alle') }}</option>
+    {% for a in auftragsliste %}<option value="{{ a.id }}" {{ 'selected' if a.id == aid }}>{{ a.nummer }}{{ ' – ' ~ a.bezeichnung if a.bezeichnung }}</option>{% endfor %}</select></div>
+  <div><label>{{ _('nav.mitarbeiter') }}</label><select name="user"><option value="">{{ _('auftrag.alle') }}</option>
+    {% for m in ma %}<option value="{{ m.id }}" {{ 'selected' if m.id == uid }}>{{ m.nachname }}, {{ m.vorname }}</option>{% endfor %}</select></div>
+  <button>{{ _('allg.anzeigen') }}</button>
+  <button name="format" value="xlsx" class="sek">Excel</button>
+  <button name="format" value="csv" class="sek">CSV</button>
+</form>
+
+<div class="karten">
+  <div class="karte"><div class="t">{{ _('auftrag.summe') }}</div><div class="w">{{ fmt(aw.summe) }} h</div><div class="s">{{ von|datum }} – {{ bis|datum }}</div></div>
+  <div class="karte"><div class="t">{{ _('nav.auftraege') }}</div><div class="w">{{ aw.je_auftrag|length }}</div><div class="s">{{ _('auftrag.personen') }}: {{ aw.je_mitarbeiter|length }}</div></div>
+</div>
+
+<div class="zeile" style="align-items:flex-start">
+  <table style="flex:1">
+    <tr><th>{{ _('auftrag.auftrag') }}</th><th>{{ _('auftrag.spalte.kunde') }}</th><th class="z">{{ _('auftrag.personen') }}</th><th class="z">{{ _('auftrag.spalte.stunden') }}</th></tr>
+    {% for a in aw.je_auftrag %}<tr><td><a href="?von={{ von }}&bis={{ bis }}&auftrag={{ a.id }}">{{ a.nummer }}</a> {{ a.bezeichnung or '' }}</td><td>{{ a.kunde or '' }}</td>
+      <td class="z">{{ a.personen }}</td><td class="z">{{ fmt(a.minuten) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">{{ _('auftrag.keine_zeiten') }}</td></tr>{% endfor %}
+  </table>
+  <table style="flex:1">
+    <tr><th>{{ _('nav.mitarbeiter') }}</th><th class="z">{{ _('auftrag.spalte.stunden') }}</th></tr>
+    {% for m in aw.je_mitarbeiter %}<tr><td><a href="?von={{ von }}&bis={{ bis }}&user={{ m.id }}{{ '&auftrag=' ~ aid if aid }}">{{ m.nachname }}, {{ m.vorname }}</a></td><td class="z">{{ fmt(m.minuten) }}</td></tr>{% endfor %}
+  </table>
+</div>
+
+<h2>{{ _('auftrag.einzeln') }}</h2>
+<table>
+  <tr><th>{{ _('spalte.datum') }}</th><th>{{ _('nav.mitarbeiter') }}</th><th>{{ _('auftrag.auftrag') }}</th><th class="z">{{ _('auftrag.spalte.stunden') }}</th><th>{{ _('auftrag.spalte.notiz') }}</th></tr>
+  {% for r in aw.zeilen %}
+  <tr><td><a href="{{ url_for('tag_seite', datum=r.datum, user=r.user_id) }}">{{ r.datum|datum('datum_kurz') }}</a></td><td>{{ r.nachname }}, {{ r.vorname }}</td>
+    <td>{{ r.nummer }}{{ ' – ' ~ r.bezeichnung if r.bezeichnung }}</td><td class="z">{{ fmt(r.minuten) }}</td><td>{{ r.notiz or '' }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

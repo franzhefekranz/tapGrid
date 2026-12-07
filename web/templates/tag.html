@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% from "makros.html" import csrf with context %}{% block title %}{{ _('tagseite.titel') }}{% endblock %}
+{% block inhalt %}
+{% set q = '?user=' ~ ziel.id if ziel.id != me.id else '' %}
+<div class="zeile">
+  <h1 style="margin:0;flex:1">{{ ziel.vorname }} {{ ziel.nachname }} – {{ tag.wt }} {{ d|datum }}</h1>
+  <a class="btn sek" href="{{ url_for('tag_seite', datum=vor) }}{{ q }}">◀</a>
+  <a class="btn sek" href="{{ url_for('tag_seite', datum=nach) }}{{ q }}">▶</a>
+  <a class="btn sek" href="{{ url_for('zeiten', user=ziel.id, monat=d.strftime('%Y-%m')) }}">{{ _('tag.zum_monat') }}</a>
+  {% if rolle_mind('hr') and ziel.id != me.id %}<a class="btn sek" href="{{ url_for('tag_bearbeiten', mid=ziel.id, datum=d.isoformat()) }}">{{ _('allg.bearbeiten') }}</a>{% endif %}
+</div>
+{% set rest = tag.netto - tag.auftrag_min %}
+<div class="karten">
+  <div class="karte"><div class="t">{{ _('spalte.netto') }}</div><div class="w">{{ fmt(tag.netto) }}</div>
+    <div class="s">{{ _('spalte.brutto') }} {{ fmt(tag.brutto) }} · {{ _('spalte.pause') }} {{ fmt(tag.pause) }} · {{ _('spalte.abzug') }} {{ fmt(tag.abzug) }}</div></div>
+  {% if mit_auftraegen %}
+  <div class="karte"><div class="t">{{ _('tagseite.zugeordnet') }}</div><div class="w">{{ fmt(tag.auftrag_min) }}</div>
+    <div class="s">{% if rest > 0 %}{{ _('tagseite.offen', zeit=fmt(rest)) }}{% elif rest < 0 %}<span class="fehler">⚠ {{ _('tagseite.zu_viel', zeit=fmt(-rest)) }}</span>{% else %}✓ {{ _('tagseite.vollstaendig') }}{% endif %}</div></div>
+  {% endif %}
+  <div class="karte"><div class="t">{{ _('montage.titel') }}</div><div class="w">{{ '🔧 ' ~ _('allg.ja') if tag.montage else _('allg.nein') }}</div>
+    <div class="s">{{ _('montage.kurz') }}</div></div>
+</div>
+{% for f in tag.fehler %}<div class="flash error">⚠ {{ f }}</div>{% endfor %}
+
+<h2>{{ _('montage.titel') }}</h2>
+{% if darf_montage %}
+<form class="box zeile" method="post">{{ csrf() }}
+  <label style="color:inherit;flex:1"><input type="checkbox" name="montage" value="1" {{ 'checked' if tag.montage }}> {{ _('montage.checkbox') }}</label>
+  <button name="aktion" value="montage">{{ _('allg.speichern') }}</button>
+</form>
+{% else %}<p class="muted">{{ _('montage.nur_hr') }}</p>{% endif %}
+<p class="muted">{{ _('montage.info') }}</p>
+
+{% if mit_auftraegen %}
+<h2>{{ _('tagseite.auftraege') }}</h2>
+<table>
+  <tr><th>{{ _('auftrag.spalte.nummer') }}</th><th>{{ _('auftrag.spalte.bezeichnung') }}</th><th>{{ _('auftrag.spalte.kunde') }}</th>
+      <th class="z">{{ _('auftrag.spalte.stunden') }}</th><th>{{ _('auftrag.spalte.notiz') }}</th>{% if darf %}<th></th>{% endif %}</tr>
+  {% for z in zuordnungen %}
+  <tr><td>{{ z.nummer }}</td><td>{{ z.bezeichnung or '' }}</td><td>{{ z.kunde or '' }}</td><td class="z">{{ fmt(z.minuten) }}</td>
+    <td>{{ z.notiz or '' }}</td>
+    {% if darf %}<td><form method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="zid" value="{{ z.id }}">
+      <button name="aktion" value="entfernen" class="rot">{{ _('allg.loeschen') }}</button></form></td>{% endif %}</tr>
+  {% else %}<tr><td colspan="6" class="muted">{{ _('tagseite.keine') }}</td></tr>{% endfor %}
+</table>
+{% if darf and d <= heute %}
+{% if liste %}
+<form class="box zeile" method="post" style="margin-top:12px">{{ csrf() }}
+  <div style="flex:2"><label>{{ _('auftrag.auftrag') }}</label>
+    <select name="auftrag" required style="width:100%"><option value="">–</option>
+      {% for a in liste %}<option value="{{ a.id }}">{{ a.nummer }}{{ ' – ' ~ a.bezeichnung if a.bezeichnung }}{{ ' (' ~ a.kunde ~ ')' if a.kunde }}</option>{% endfor %}</select></div>
+  <div><label>{{ _('tagseite.dauer') }}</label><input name="dauer" required size="6" placeholder="2:30" value="{{ fmt(rest) if rest > 0 and not zuordnungen else '' }}"></div>
+  <div style="flex:2"><label>{{ _('allg.notiz') }}</label><input name="notiz" style="width:100%"></div>
+  <button name="aktion" value="zuordnen">{{ _('allg.hinzufuegen') }}</button>
+</form>
+<p class="muted">{{ _('tagseite.dauer_info') }}</p>
+{% else %}<p class="muted">{{ _('tagseite.keine_auftraege') }}</p>{% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

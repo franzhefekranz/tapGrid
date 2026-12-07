@@ -539,7 +539,7 @@ site.bild_web;website;;Website: Bildunterschrift;Monatsansicht in der Weboberfl�
 site.bild_meldungen;website;;Website: Bildunterschrift;Meldungen am Terminal;Messages on the terminal
 site.bild_lcd;website;;Website: Bildunterschrift;Variante mit LCD 1602;Variant with LCD 1602
 site.aufbau;website;;Website: Abschnitt;Aufbau;Architecture
-site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Windows- bzw. Linux-PC. Terminals sind Raspberry Pis mit RC522-Leser, ESP32, PCs mit USB-Leser oder Handys; alle buchen verschlüsselt beim Server.;A server holds the database and the web interface – as a Raspberry Pi with SSD or as a Windows or Linux PC. Terminals are Raspberry Pis with an RC522 reader, ESP32 boards, PCs with a USB reader or phones; all record entries encrypted on the server.
+site.aufbau_x;website;;Website;Ein Server hält die Datenbank und die Weboberfläche – als Raspberry Pi mit SSD oder als Windows- bzw. Linux-PC. Terminals sind Raspberry Pis mit RC522-Leser, ESP32, PCs mit USB-Leser oder Handys; alle buchen verschlüsselt beim Server.
 site.hardware;website;;Website: Abschnitt;Hardware zum Nachbauen;Hardware to build yourself
 site.hardware_x;website;;Website;Raspberry Pi, Waveshare 4,3″-DSI-Display oder LCD 1602, RC522, zwei LEDs und ein Summer. Gehäuse aus 2 mm Sperrholz zum Lasern, Schaltplan als Fritzing-Datei – alles im Repository.;Raspberry Pi, Waveshare 4.3″ DSI display or LCD 1602, RC522, two LEDs and a buzzer. Enclosure from 2 mm plywood for laser cutting, circuit diagram as Fritzing file – all in the repository.
 site.bild_gehaeuse;website;;Website: Bildunterschrift;Gehäuse zum Lasern (Fingerzinken, Presspassung);Laser-cut enclosure (finger joints, press fit)
@@ -709,3 +709,73 @@ mobil.v_angesehen;web;;;angesehen;reviewed
 mobil.v_neu;web;;;neu;new
 mobil.v_keine_buchungen;web;;;Keine mobilen Buchungen offen.;No open mobile entries.
 mobil.v_als_angesehen;web;;Knopf;Markierte als angesehen;Mark selected as reviewed
+allg.ja;allg;;;ja;yes
+allg.nein;allg;;;nein;no
+allg.anzeigen;web;;;Anzeigen;Show
+nav.auftraege;web;;Menüpunkt HR;Aufträge;Orders
+einst.montage_mitarbeiter;web;;;Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren;Employees may mark their own days as installation jobs
+einst.montage_info;web;;;An Tagen mit Montageeinsatz wird keine Pause automatisch abgezogen. HR kann die Markierung jederzeit ändern, jede Änderung steht im Protokoll.;No break is deducted automatically on days marked as installation jobs. HR can change the marking at any time, every change is logged.
+einst.auftraege_aktiv;web;;;Stunden Aufträgen zuordnen;Assign hours to orders
+einst.auftraege_info;web;;;Mitarbeiter verteilen ihre Arbeitszeit nachträglich je Tag auf Auftragsnummern (Monatsansicht, Spalte Tag). Aufträge pflegt HR unter Aufträge, auch per CSV-Import. Die Zuordnung ändert weder Buchungen noch Saldo.;Employees distribute their working time per day to order numbers afterwards (monthly view, Day column). HR maintains orders under Orders, also via CSV import. The assignment changes neither bookings nor balance.
+tagseite.titel;web;;;Tag: Montage und Aufträge;Day: installation and orders
+tagseite.zugeordnet;web;;;Aufträgen zugeordnet;Assigned to orders
+tagseite.offen;web;;;noch {zeit} h offen;{zeit} h still open
+tagseite.zu_viel;web;;;{zeit} h mehr als gearbeitet;{zeit} h more than worked
+tagseite.vollstaendig;web;;;vollständig verteilt;fully assigned
+tagseite.auftraege;web;;;Stunden je Auftrag;Hours per order
+tagseite.keine;web;;;Noch keine Stunden zugeordnet.;No hours assigned yet.
+tagseite.dauer;web;;;Dauer;Duration
+tagseite.dauer_info;web;;;Dauer als 2:30 oder 2,5 (Stunden). Ein Tag kann auf mehrere Aufträge verteilt werden.;Duration as 2:30 or 2.5 (hours). A day can be split across several orders.
+tagseite.keine_auftraege;web;;;Es gibt keine offenen Aufträge. HR legt sie unter Aufträge an.;There are no open orders. HR creates them under Orders.
+montage.titel;web;;;Montageeinsatz;Installation job
+montage.kurzname;web;;;Montage;Installation
+montage.kurz;web;;;ohne automatischen Pausenabzug;no automatic break deduction
+montage.checkbox;web;;;Dieser Tag war ein Montageeinsatz (keine Pause automatisch abziehen);This day was an installation job (do not deduct a break automatically)
+montage.nur_hr;web;;;Montageeinsätze markiert die Personalabteilung.;Installation jobs are marked by HR.
+montage.info;web;;;Die Pausenpflicht nach § 4 ArbZG gilt auch auf Montage. Gemachte Pausen bitte stempeln oder mit HR absprechen.;The break requirement of § 4 ArbZG also applies on installation jobs. Please clock breaks you take or agree them with HR.
+montage.export;export;;;Montageeinsatz (ohne Pausenabzug);Installation job (no break deduction)
+auftrag.auftrag;web;;;Auftrag;Order
+auftrag.alle;web;;;alle;all
+auftrag.summe;web;;;Summe zugeordnet;Total assigned
+auftrag.personen;web;;;Personen;People
+auftrag.einzeln;web;;;Einzelne Zuordnungen;Individual assignments
+auftrag.keine_zeiten;web;;;Keine Stunden im Zeitraum.;No hours in this period.
+auftrag.auswertung;web;;;Auswertung Aufträge;Order report
+auftrag.ausgeschaltet;web;;;Die Stundenzuordnung ist in den Einstellungen ausgeschaltet. Mitarbeiter sehen sie erst nach dem Einschalten.;Hour assignment is switched off in the settings. Employees only see it once it is switched on.
+auftrag.import;web;;;Auftragsliste importieren (CSV);Import order list (CSV)
+auftrag.import_knopf;web;;;Importieren;Import
+auftrag.import_info;web;;;CSV mit Kopfzeile, z. B. Auftragsnummer, Bezeichnung, Kunde, Status (Semikolon, Komma oder Tab). Ohne Kopfzeile gilt die Reihenfolge Nummer, Bezeichnung, Kunde. Vorhandene Nummern werden aktualisiert, nichts wird gelöscht. Status abgeschlossen, erledigt, closed oder 0 schließt einen Auftrag.;CSV with header row, e.g. Order number, Description, Customer, Status (semicolon, comma or tab). Without a header the order is number, description, customer. Existing numbers are updated, nothing is deleted. Status closed, done or 0 closes an order.
+auftrag.import_ergebnis;web;;;Import: {neu} neu, {geaendert} geändert, {gleich} unverändert;Import: {neu} new, {geaendert} changed, {gleich} unchanged
+auftrag.import_fehler;web;;;Zeilen ohne Auftragsnummer übersprungen: {zeilen};Rows without order number skipped: {zeilen}
+auftrag.offen;web;;;offen;open
+auftrag.abgeschlossen;web;;;abgeschlossen;closed
+auftrag.abschliessen;web;;;Abschließen;Close
+auftrag.oeffnen;web;;;Wieder öffnen;Reopen
+auftrag.keine;web;;;Noch keine Aufträge angelegt.;No orders created yet.
+auftrag.blatt_zeilen;export;;Name eines Excel-Blatts, max. 31 Zeichen;Zuordnungen;Assignments
+auftrag.blatt_summen;export;;Name eines Excel-Blatts, max. 31 Zeichen;Summen je Auftrag;Totals per order
+auftrag.fehler_nummer;web;;;Bitte eine Auftragsnummer angeben.;Please enter an order number.
+auftrag.fehler_doppelt;web;;;Diese Auftragsnummer gibt es schon.;This order number already exists.
+auftrag.fehler_auftrag;web;;;Bitte einen offenen Auftrag wählen.;Please choose an open order.
+auftrag.fehler_minuten;web;;;Dauer ungültig – z. B. 2:30 oder 2,5 eingeben.;Invalid duration – enter e.g. 2:30 or 2.5.
+auftrag.fehler_zukunft;web;;;Stunden können erst für vergangene Tage oder heute zugeordnet werden.;Hours can only be assigned for today or past days.
+auftrag.spalte.datum;export;;;Datum;Date
+auftrag.spalte.persnr;export;;;Personalnr.;Staff no.
+auftrag.spalte.name;export;;;Name;Name
+auftrag.spalte.nummer;export;;;Auftragsnummer;Order number
+auftrag.spalte.bezeichnung;export;;;Bezeichnung;Description
+auftrag.spalte.kunde;export;;;Kunde;Customer
+auftrag.spalte.stunden;export;;;Stunden;Hours
+auftrag.spalte.stunden_dez;export;;;Stunden dezimal;Hours (decimal)
+auftrag.spalte.notiz;export;;;Notiz;Note
+zeiten.auftraege;web;;;Aufträge {ist} von {netto};Orders {ist} of {netto}
+zeiten.tag_link;web;;Link in der Monatsansicht zur Tagesseite;Tag;Day
+aktion.montage;web;;Protokoll;Montageeinsatz geändert;Installation job changed
+aktion.auftrag_zeit;web;;Protokoll;Stunden Auftrag zugeordnet;Hours assigned to order
+aktion.auftrag_zeit_entfernt;web;;Protokoll;Auftragszuordnung entfernt;Order assignment removed
+aktion.auftrag_neu;web;;Protokoll;Auftrag angelegt;Order created
+aktion.auftrag_speichern;web;;Protokoll;Auftrag geändert;Order changed
+aktion.auftrag_abschliessen;web;;Protokoll;Auftrag abgeschlossen;Order closed
+aktion.auftrag_oeffnen;web;;Protokoll;Auftrag wieder geöffnet;Order reopened
+aktion.auftrag_import;web;;Protokoll;Aufträge importiert;Orders imported
+aktion.export_auftraege;web;;Protokoll;Auftragsauswertung exportiert;Order report exported

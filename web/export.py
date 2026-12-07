@@ -77,7 +77,8 @@ def zeilen(aw):
             "brutto": tg["brutto"], "pause": tg["pause"], "abzug": tg["abzug"],
             "netto": tg["netto"], "soll": tg["soll"], "gutschrift": tg["gutschrift"],
             "differenz": tg["diff"], "abwesenheit": tg["abwesenheit"], "feiertag": tg["feiertag"],
-            "hinweise": "; ".join(tg["fehler"] + ([t("dash.laeuft")] if tg["laufend"] else [])
+            "hinweise": "; ".join(([t("montage.export")] if tg["montage"] else []) + tg["fehler"]
+                                  + ([t("dash.laeuft")] if tg["laufend"] else [])
                                   + ([t("export.n_nicht_validiert", n=tg["unvalidiert"])] if tg["unvalidiert"] else [])
                                   + _ortszeiten(tg)),
         }
@@ -252,3 +253,61 @@ def als_pdf(auswertungen, firma="", saldi=None) -> bytes:
                                st["Normal"]))
     doc.build(teile)
     return out.getvalue()
+
+
+# ------------------------------------------------------------------ Aufträge
+AUFTRAG_SPALTEN = ("datum", "persnr", "name", "nummer", "bezeichnung", "kunde", "stunden", "stunden_dez", "notiz")
+
+
+def _auftrag_zeile(r):
+    """Eine Zuordnung als Liste in der Reihenfolge von ``AUFTRAG_SPALTEN``."""
+    return [i18n.datum(r["datum"]), r["personalnr"] or "", f"{r['nachname']}, {r['vorname']}", r["nummer"],
+            r["bezeichnung"] or "", r["kunde"] or "", calc.fmt_min(r["minuten"]), calc.fmt_dez(r["minuten"]),
+            r["notiz"] or ""]
+
+
+def auftraege_csv(aw) -> bytes:
+    """Zugeordnete Stunden als CSV: eine Zeile je Zuordnung, am Ende je Auftrag eine Summenzeile."""
+    buf = io.StringIO()
+    trenner = {"semikolon": ";", "komma": ",", "tab": "\t"}.get(t("format.csv_trenner").strip().lower(), ";")
+    w = csv.writer(buf, delimiter=trenner, lineterminator="\r\n")
+    w.writerow([t("auftrag.spalte." + k) for k in AUFTRAG_SPALTEN])
+    for r in aw["zeilen"]:
+        w.writerow(_auftrag_zeile(r))
+    w.writerow([])
+    for a in aw["je_auftrag"]:
+        w.writerow(["", "", t("spalte.summe"), a["nummer"], a["bezeichnung"] or "", a["kunde"] or "",
+                    calc.fmt_min(a["minuten"]), calc.fmt_dez(a["minuten"]), ""])
+    return buf.getvalue().encode("utf-8-sig")
+
+
+def auftraege_xlsx(aw, von, bis) -> bytes:
+    """Zugeordnete Stunden als Excel: Blatt „Zuordnungen“ (Stunden dezimal, rechenbar) und Blatt „Summen“."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = t("auftrag.blatt_zeilen")[:31]
+    ws.append([t("auftrag.spalte." + k) for k in AUFTRAG_SPALTEN if k != "stunden"])
+    for r in aw["zeilen"]:
+        z = _auftrag_zeile(r)
+        z[7] = round(r["minuten"] / 60, 2)
+        del z[6]
+        ws.append(z)
+    s2 = wb.create_sheet(t("auftrag.blatt_summen")[:31])
+    s2.append([f"{i18n.datum(von)} – {i18n.datum(bis)}"])
+    s2.append([t("auftrag.spalte.nummer"), t("auftrag.spalte.bezeichnung"), t("auftrag.spalte.kunde"),
+               t("auftrag.personen"), t("auftrag.spalte.stunden_dez")])
+    for a in aw["je_auftrag"]:
+        s2.append([a["nummer"], a["bezeichnung"] or "", a["kunde"] or "", a["personen"], round(a["minuten"] / 60, 2)])
+    for blatt in (ws, s2):
+        for zelle in blatt[1 if blatt is ws else 2]:
+            zelle.font = Font(bold=True)
+        for spalte in blatt.columns:
+            breite = max(len(str(c.value or "")) for c in spalte)
+            blatt.column_dimensions[spalte[0].column_letter].width = min(45, max(10, breite + 2))
+        blatt.freeze_panes = "A2" if blatt is ws else "A3"
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+

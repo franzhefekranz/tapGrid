@@ -34,6 +34,7 @@ from zeit import config, db, i18n  # noqa: E402
 TABELLEN = {
     "users": "id", "bookings": "id", "absences": "id", "holidays": "datum", "requests": "id",
     "audit": "id", "terminals": "id", "unknown_cards": "uid", "settings": "key", "mobile_geraete": "id",
+    "tage": "id", "auftraege": "id", "auftrag_zeiten": "id",
 }
 GEHEIM = {"users": {"pw_hash"}, "terminals": {"token_hash"}, "mobile_geraete": {"schluessel", "code_hash"}}
 # Einstellungen, die nicht gespiegelt werden (geheim bzw. Statusmeldungen des Spiegels selbst)

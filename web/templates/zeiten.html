@@ -47,7 +47,7 @@
 
 <table>
   <tr><th>{{ _('spalte.datum') }}</th><th>{{ _('spalte.buchungen') }}</th><th class="z">{{ _('spalte.brutto') }}</th><th class="z">{{ _('spalte.pause') }}</th><th class="z">{{ _('spalte.abzug') }}</th>
-      <th class="z">{{ _('spalte.netto') }}</th><th class="z">{{ _('spalte.soll') }}</th><th class="z">{{ _('spalte.diff') }}</th><th>{{ _('spalte.bemerkung') }}</th>{% if rolle_mind('hr') %}<th class="noprint"></th>{% endif %}</tr>
+      <th class="z">{{ _('spalte.netto') }}</th><th class="z">{{ _('spalte.soll') }}</th><th class="z">{{ _('spalte.diff') }}</th><th>{{ _('spalte.bemerkung') }}</th><th class="noprint"></th>{% if rolle_mind('hr') %}<th class="noprint"></th>{% endif %}</tr>
   {% for t in aw.tage %}
   <tr class="{{ 'we' if t.datum.weekday() >= 5 and not t.bloecke }} {{ 'ft' if t.feiertag }} {{ 'heute' if t.datum == heute }}">
     <td>{{ t.wt }} {{ t.datum|datum('datum_kurz') }}</td>
@@ -59,15 +59,17 @@
     <td class="z">{{ fmt(t.netto) if t.netto }}</td>
     <td class="z">{{ fmt(t.soll) if t.soll }}</td>
     <td class="z">{{ diff(t.diff) if t.diff }}</td>
-    <td>{{ t.feiertag }}{% if t.abwesenheit %} <span class="tag-chip">{{ t.abwesenheit }}</span>{% endif %}
+    <td>{% if t.montage %}<span class="tag-chip" title="{{ _('montage.info') }}">🔧 {{ _('montage.kurzname') }}</span> {% endif %}{{ t.feiertag }}{% if t.abwesenheit %} <span class="tag-chip">{{ t.abwesenheit }}</span>{% endif %}
       {% for f in t.fehler %}<div class="fehler">⚠ {{ f }}</div>{% endfor %}
-      {% if t.unvalidiert %}<div class="muted">{{ _('zeiten.n_nicht_validiert', n=t.unvalidiert) }}</div>{% endif %}</td>
+      {% if t.unvalidiert %}<div class="muted">{{ _('zeiten.n_nicht_validiert', n=t.unvalidiert) }}</div>{% endif %}
+      {% if auftraege_aktiv and (t.auftrag_min or (t.netto and not t.zukunft)) %}<div class="{{ 'muted' if t.auftrag_min >= t.netto - 1 else 'fehler' }}">{{ _('zeiten.auftraege', ist=fmt(t.auftrag_min), netto=fmt(t.netto)) }}</div>{% endif %}</td>
+    <td class="noprint"><a href="{{ url_for('tag_seite', datum=t.datum.isoformat()) }}{{ '?user=' ~ ziel.id if ziel.id != me.id else '' }}" title="{{ _('tagseite.titel') }}">{{ _('zeiten.tag_link') }}</a></td>
     {% if rolle_mind('hr') %}<td class="noprint"><a href="{{ url_for('tag_bearbeiten', mid=ziel.id, datum=t.datum.isoformat()) }}">{{ _('allg.bearbeiten') }}</a></td>{% endif %}
   </tr>
   {% endfor %}
   <tr class="summe"><td>{{ _('spalte.summe') }}</td><td></td><td class="z">{{ fmt(s.brutto) }}</td><td class="z">{{ fmt(s.pause) }}</td>
     <td class="z">{{ fmt(s.abzug) }}</td><td class="z">{{ fmt(s.netto) }}</td><td class="z">{{ fmt(s.soll) }}</td>
-    <td class="z">{{ diff(s.diff) }}</td><td colspan="2"></td></tr>
+    <td class="z">{{ diff(s.diff) }}</td><td colspan="3"></td></tr>
 </table>
 <p class="muted">{{ _('zeiten.legende') }}</p>
 {% endblock %}

@@ -12,6 +12,11 @@
   </div>
   <p class="muted">{{ _('einst.begruessung_info') }}</p>
   <p><label style="color:inherit"><input type="checkbox" name="pausenabzug" value="1" {{ 'checked' if w.pausenabzug=='1' }}> {{ _('einst.pausenabzug') }}</label></p>
+  <p><label style="color:inherit"><input type="checkbox" name="montage_mitarbeiter" value="1" {{ 'checked' if w.montage_mitarbeiter=='1' }}> {{ _('einst.montage_mitarbeiter') }}</label></p>
+  <p class="muted">{{ _('einst.montage_info') }}</p>
+  <h2>{{ _('nav.auftraege') }}</h2>
+  <p><label style="color:inherit"><input type="checkbox" name="auftraege_aktiv" value="1" {{ 'checked' if w.auftraege_aktiv=='1' }}> {{ _('einst.auftraege_aktiv') }}</label></p>
+  <p class="muted">{{ _('einst.auftraege_info') }}</p>
   <h2>{{ _('nav.mobil') }}</h2>
   <p><label style="color:inherit"><input type="checkbox" name="mobil_aktiv" value="1" {{ 'checked' if w.mobil_aktiv=='1' }}> {{ _('einst.mobil_aktiv') }}</label></p>
   <div class="grid">

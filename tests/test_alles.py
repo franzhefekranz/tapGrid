@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 """Tests ohne Hardware:  python3 -m pytest tests  oder  python3 tests/test_alles.py"""
+import io
 import json
 import os
 import re
@@ -525,6 +526,99 @@ def test_st7789():
     assert quer.bild_ruhe(_dt(2026, 12, 7, 7, 42), "Mo", "x").size == (280, 240)
 
 
+def test_auftraege_und_montage(con):
+    """Montageeinsatz ohne Pausenabzug, Aufträge (anlegen, CSV-Import), Stundenzuordnung, Auswertung, Rechte."""
+    from web.app import app
+    from zeit import auftraege
+    c = app.test_client()
+    ids = {r["username"]: r["id"] for r in con.execute("SELECT id, username FROM users")}
+    alt_pause = db.get_setting(con, "pausenabzug")
+    db.set_setting(con, "pausenabzug", "1")
+    db.set_setting(con, "auftraege_aktiv", "1")
+    db.set_setting(con, "montage_mitarbeiter", "1")
+    eva = con.execute("SELECT * FROM users WHERE id=?", (ids["eva"],)).fetchone()
+    tag = date(2026, 11, 25)
+    for ts, typ in (("07:00", "in"), ("15:30", "out")):
+        con.execute("INSERT INTO bookings(user_id, ts, typ, quelle) VALUES (?,?,?,'terminal')",
+                    (eva["id"], f"{tag} {ts}:00", typ))
+    con.commit()
+    t0 = calc.auswertung(con, eva, tag, tag)["tage"][0]
+    assert t0["brutto"] == 510 and t0["abzug"] == 30 and t0["netto"] == 480 and not t0["montage"]
+
+    # Dauer-Eingaben
+    assert [auftraege.minuten_lesen(x) for x in ("2:30", "2,5", "1.5h", "45m", "3", "0", "abc", "25")] == \
+        [150, 150, 90, 45, 180, None, None, None]
+
+    # HR: Aufträge anlegen und per CSV importieren (Kopfzeile mit ERP-Namen, Semikolon, Windows-1252)
+    tok = login(c, "hr")
+    assert c.post("/v/auftraege", data={"csrf": tok, "aktion": "neu", "nummer": "A-1001",
+                                        "bezeichnung": "Heizung Müller", "kunde": "Müller"}).status_code == 302
+    csv_daten = ("Auftragsnr;Beschreibung;Kunde;Status\r\nA-1001;Heizung Müller EG;Müller;offen\r\n"
+                 "A-1002;Lüftung Halle 3;Schmidt GmbH;offen\r\nA-0999;Altauftrag;Meier;erledigt\r\n;ohne Nummer;;\r\n")
+    r = c.post("/v/auftraege", data={"csrf": tok, "aktion": "import",
+                                     "datei": (io.BytesIO(csv_daten.encode("cp1252")), "auftraege.csv")},
+               content_type="multipart/form-data")
+    assert r.status_code == 302
+    a = {r["nummer"]: r for r in con.execute("SELECT * FROM auftraege")}
+    assert a["A-1001"]["bezeichnung"] == "Heizung Müller EG" and a["A-1002"]["kunde"] == "Schmidt GmbH"
+    assert a["A-0999"]["aktiv"] == 0 and len(a) == 3
+    # ohne Kopfzeile, Komma getrennt
+    erg = auftraege.csv_import(con, "B-1,Wartung,Kunde X\nB-2,Service,Kunde Y\n".encode())
+    assert erg["neu"] == 2, erg
+    con.commit()
+
+    # Mitarbeiterin: eigener Tag – Montage und Zuordnung
+    tok = login(c, "eva")
+    assert c.get("/v/auftraege").status_code == 403
+    assert c.get(f"/tag/{tag}").status_code == 200
+    assert c.get(f"/tag/{tag}?user={ids['max']}").status_code == 403
+    assert c.post(f"/tag/{tag}", data={"csrf": tok, "aktion": "montage", "montage": "1"}).status_code == 302
+    t1 = calc.auswertung(con, eva, tag, tag)["tage"][0]
+    assert t1["montage"] and t1["abzug"] == 0 and t1["netto"] == 510
+    for nr, dauer in (("A-1001", "5:30"), ("A-1002", "3")):
+        assert c.post(f"/tag/{tag}", data={"csrf": tok, "aktion": "zuordnen", "auftrag": a[nr]["id"],
+                                           "dauer": dauer, "notiz": "Montage"}).status_code == 302
+    # abgeschlossener Auftrag, ungültige Dauer und Zukunft werden abgelehnt
+    for daten in ({"auftrag": a["A-0999"]["id"], "dauer": "1"}, {"auftrag": a["A-1001"]["id"], "dauer": "x"}):
+        c.post(f"/tag/{tag}", data={"csrf": tok, "aktion": "zuordnen", **daten})
+    zukunft = date.today() + timedelta(days=3)
+    c.post(f"/tag/{zukunft}", data={"csrf": tok, "aktion": "zuordnen", "auftrag": a["A-1001"]["id"], "dauer": "1"})
+    assert con.execute("SELECT COUNT(*) FROM auftrag_zeiten").fetchone()[0] == 2
+    t2 = calc.auswertung(con, eva, tag, tag)["tage"][0]
+    assert t2["auftrag_min"] == 510
+    seite = c.get(f"/zeiten?monat={tag:%Y-%m}").get_data(as_text=True)
+    assert "🔧" in seite and "8:30" in seite
+    # Montage am eigenen Tag nicht erlaubt, wenn ausgeschaltet
+    db.set_setting(con, "montage_mitarbeiter", "0")
+    con.commit()
+    assert c.post(f"/tag/{tag}", data={"csrf": tok, "aktion": "montage"}).status_code == 403
+    # Export der Monatszeiten nennt den Montageeinsatz
+    assert "Montageeinsatz".encode() in c.get(f"/export?von={tag}&bis={tag}&format=csv").data
+
+    # HR: Auswertung und Export, Zuordnung entfernen
+    tok = login(c, "hr")
+    r = c.get(f"/v/auftraege/auswertung?von=2026-11-01&bis=2026-11-30")
+    assert r.status_code == 200 and "A-1002" in r.get_data(as_text=True)
+    aw = auftraege.auswertung(con, date(2026, 11, 1), date(2026, 11, 30), a["A-1001"]["id"])
+    assert aw["summe"] == 330 and len(aw["je_mitarbeiter"]) == 1
+    r = c.get("/v/auftraege/auswertung?von=2026-11-01&bis=2026-11-30&format=csv")
+    assert r.status_code == 200 and b"A-1001" in r.data and b"5:30" in r.data
+    r = c.get("/v/auftraege/auswertung?von=2026-11-01&bis=2026-11-30&format=xlsx")
+    assert r.status_code == 200 and r.data[:2] == b"PK"
+    zid = con.execute("SELECT id FROM auftrag_zeiten WHERE auftrag_id=?", (a["A-1002"]["id"],)).fetchone()[0]
+    assert c.post(f"/tag/{tag}?user={ids['eva']}", data={"csrf": tok, "aktion": "entfernen",
+                                                        "zid": zid}).status_code == 302
+    assert c.post(f"/tag/{tag}?user={ids['eva']}", data={"csrf": tok, "aktion": "montage"}).status_code == 302
+    assert calc.auswertung(con, eva, tag, tag)["tage"][0]["abzug"] == 30
+    assert c.post("/v/auftraege", data={"csrf": tok, "aktion": "abschliessen",
+                                        "id": a["A-1001"]["id"]}).status_code == 302
+    assert con.execute("SELECT aktiv FROM auftraege WHERE nummer='A-1001'").fetchone()[0] == 0
+    assert con.execute("SELECT COUNT(*) FROM audit WHERE aktion LIKE 'auftrag%' OR aktion='montage'").fetchone()[0] >= 6
+    db.set_setting(con, "pausenabzug", alt_pause)
+    db.set_setting(con, "montage_mitarbeiter", "1")
+    con.commit()
+
+
 def test_farben():
     """Touch-Display, Pi-Farbdisplay und ESP32 benutzen dieselben Farben aus terminal/farben.py."""
     from terminal import farben, st7789
@@ -554,6 +648,7 @@ if __name__ == "__main__":
     test_api_und_client(con)
     test_mobil(con)
     test_kartennummer(con)
+    test_auftraege_und_montage(con)
     test_st7789()
     test_farben()
     test_puffer_ort()

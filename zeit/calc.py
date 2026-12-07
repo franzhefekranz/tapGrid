@@ -9,7 +9,8 @@ Alle Werte werden in **Minuten** (float) gerechnet und erst zur Anzeige formatie
   Nachtschicht von 22:00 bis 06:00 nicht auf zwei Tage zerfällt.
 * **brutto:** Summe der Blöcke eines Tages; **pause:** Lücken zwischen den Blöcken.
 * **abzug:** was nach § 4 ArbZG an Pause fehlt (30 min ab 6 h, 45 min ab 9 h) und automatisch
-  abgezogen wird, wenn die Einstellung ``pausenabzug`` an ist. Tatsächlich gemachte Pausen
+  abgezogen wird, wenn die Einstellung ``pausenabzug`` an ist – außer an Tagen, die als
+  Montageeinsatz markiert sind (Tabelle ``tage``). Tatsächlich gemachte Pausen
   (gestempelt) werden angerechnet.
 * **netto** = brutto − abzug.
 * **soll:** Wochensoll geteilt durch die Zahl der Arbeitstage; 0 an freien Tagen, Feiertagen
@@ -182,7 +183,8 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
     Rückgabe: ``{"tage": [...], "summe": {...}, "von", "bis", "user"}``. Jeder Tag enthält u. a.
     ``bloecke`` (Liste ``(kommen, gehen, laufend)``), ``buchungen``, ``fehler``, ``brutto``, ``pause``,
     ``abzug``, ``netto``, ``soll``, ``gutschrift``, ``diff`` (``None`` für Tage in der Zukunft),
-    ``feiertag``, ``abwesenheit`` und ``unvalidiert`` (Anzahl noch nicht bestätigter Buchungen).
+    ``feiertag``, ``abwesenheit``, ``unvalidiert`` (Anzahl noch nicht bestätigter Buchungen), ``montage``
+    (Montageeinsatz, kein Pausenabzug) und ``auftrag_min`` (schon Aufträgen zugeordnete Minuten).
     Die Summe enthält dieselben Größen plus ``soll_bis_heute``, ``arbeitstage``, ``urlaub`` und ``krank``
     (in Tagen).
     """
@@ -202,7 +204,8 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         tage[d] = {"datum": d, "wt": i18n.wochentag(d.weekday()), "bloecke": [], "buchungen": [],
                    "fehler": [], "brutto": 0.0, "pause": 0.0, "abzug": 0, "netto": 0.0,
                    "soll": 0.0, "gutschrift": 0.0, "diff": None, "feiertag": "", "abwesenheit": "",
-                   "abw_art": "", "laufend": False, "zukunft": d > heute, "unvalidiert": 0}
+                   "abw_art": "", "laufend": False, "zukunft": d > heute, "unvalidiert": 0,
+                   "montage": False, "auftrag_min": 0}
         d += timedelta(days=1)
 
     def echt(r, ts):
@@ -247,9 +250,17 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         "SELECT * FROM absences WHERE user_id=? AND datum BETWEEN ? AND ?",
         (user["id"], von.isoformat(), bis.isoformat()))}
 
+    # Montageeinsätze (ohne Pausenabzug) und schon Aufträgen zugeordnete Minuten je Tag
+    montage = {date.fromisoformat(r["datum"]) for r in con.execute(
+        "SELECT datum FROM tage WHERE user_id=? AND montage=1 AND datum BETWEEN ? AND ?",
+        (user["id"], von.isoformat(), bis.isoformat()))}
+    auftrag_min = {date.fromisoformat(r["datum"]): r["m"] for r in con.execute(
+        "SELECT datum, SUM(minuten) AS m FROM auftrag_zeiten WHERE user_id=? AND datum BETWEEN ? AND ? "
+        "GROUP BY datum", (user["id"], von.isoformat(), bis.isoformat()))}
+
     summe = {"brutto": 0.0, "pause": 0.0, "abzug": 0, "netto": 0.0, "soll": 0.0, "soll_bis_heute": 0.0,
              "gutschrift": 0.0, "diff": 0.0, "fehler": 0, "arbeitstage": 0, "urlaub": 0.0, "krank": 0.0,
-             "unvalidiert": 0}
+             "unvalidiert": 0, "montage": 0, "auftrag_min": 0}
     # je Tag: Dauern, Pausen, gesetzlicher Abzug, Soll, Abwesenheit und Differenz
     for d, t in tage.items():
         echt_bloecke = t.pop("echt", [])
@@ -257,8 +268,11 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
             t["brutto"] += max(0.0, (b - a).total_seconds() / 60)
         for (a1, b1), (a2, b2) in zip(echt_bloecke, echt_bloecke[1:]):
             t["pause"] += max(0.0, (a2 - b1).total_seconds() / 60)
-        if pausenabzug:
-            # nur die fehlende Pause abziehen, nie mehr als gearbeitet wurde
+        t["montage"] = d in montage
+        t["auftrag_min"] = auftrag_min.get(d, 0)
+        if pausenabzug and not t["montage"]:
+            # nur die fehlende Pause abziehen, nie mehr als gearbeitet wurde.
+            # Montageeinsatz: kein automatischer Abzug (Pausen dort nach Absprache selbst stempeln)
             t["abzug"] = max(0, gesetzliche_pause(t["brutto"]) - int(t["pause"]))
             t["abzug"] = min(t["abzug"], int(t["brutto"]))
         t["netto"] = t["brutto"] - t["abzug"]
@@ -284,6 +298,8 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
             summe[k] += t[k]
         summe["fehler"] += len(t["fehler"])
         summe["unvalidiert"] += t["unvalidiert"]
+        summe["montage"] += 1 if t["montage"] else 0
+        summe["auftrag_min"] += t["auftrag_min"]
         if t["bloecke"]:
             summe["arbeitstage"] += 1
 

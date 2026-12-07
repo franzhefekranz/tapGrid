@@ -176,6 +176,39 @@ CREATE TABLE IF NOT EXISTS unknown_cards (
     last_seen TEXT NOT NULL,
     terminal  TEXT
 );
+-- Angaben zu einem Arbeitstag, die nicht an einer Buchung hängen
+CREATE TABLE IF NOT EXISTS tage (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL REFERENCES users(id),
+    datum        TEXT NOT NULL,
+    montage      INTEGER NOT NULL DEFAULT 0,   -- Montageeinsatz: keine automatische Pause abziehen
+    notiz        TEXT,
+    geaendert_von INTEGER,
+    geaendert_am TEXT,
+    UNIQUE (user_id, datum)
+);
+-- Aufträge (Kunden-, Projekt- oder Montageaufträge), denen Arbeitsstunden zugeordnet werden
+CREATE TABLE IF NOT EXISTS auftraege (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    nummer      TEXT NOT NULL UNIQUE,
+    bezeichnung TEXT,
+    kunde       TEXT,
+    aktiv       INTEGER NOT NULL DEFAULT 1,   -- 0 = abgeschlossen: keine neuen Zuordnungen
+    created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+-- Stunden eines Mitarbeiters an einem Tag für einen Auftrag (nachträglich zugeordnet)
+CREATE TABLE IF NOT EXISTS auftrag_zeiten (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    datum       TEXT NOT NULL,
+    auftrag_id  INTEGER NOT NULL REFERENCES auftraege(id),
+    minuten     INTEGER NOT NULL CHECK (minuten > 0),
+    notiz       TEXT,
+    erfasst_von INTEGER,
+    erfasst_am  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_auftrag_zeiten_tag ON auftrag_zeiten(user_id, datum);
+CREATE INDEX IF NOT EXISTS idx_auftrag_zeiten_auftrag ON auftrag_zeiten(auftrag_id, datum);
 """
 
 DEFAULT_SETTINGS = {
@@ -189,6 +222,8 @@ DEFAULT_SETTINGS = {
     "mobil_aktiv": "0",           # Mobil stempeln (Handy) erlaubt
     "mobil_max_tage": "30",       # mobile Buchungen älter als X Tage gehen zur Prüfung an HR
     "mobil_max_stunden": "14",    # längere Arbeitsblöcke gehen zur Prüfung an HR
+    "auftraege_aktiv": "0",       # Stunden Aufträgen zuordnen (Menü „Aufträge“)
+    "montage_mitarbeiter": "1",   # Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren
 }
 
 
