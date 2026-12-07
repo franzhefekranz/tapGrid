@@ -45,6 +45,7 @@ Alle Texte kommen über ``t()`` aus ``i18n/texte.csv``; die Sprache wird je Anfr
 (:func:`sprache_ermitteln`).
 """
 import functools
+import json
 import secrets
 import sqlite3
 import sys
@@ -162,6 +163,11 @@ def login_noetig(rolle="mitarbeiter"):
     return deco
 
 
+def einzelplatz() -> bool:
+    """Einzelplatz-Modus (eine selbstständige Person): Vier-Augen-Sperren entfallen, Menü ist schlanker."""
+    return db.get_setting(get_db(), "einzelplatz") == "1"
+
+
 def darf_sehen(ziel_id: int) -> bool:
     """Darf der angemeldete Benutzer die Daten dieses Mitarbeiters sehen? (eigene immer, fremde ab HR)"""
     u = aktueller_user()
@@ -268,7 +274,7 @@ def _ctx():
             "quelle": lambda q: t("quelle." + q) if i18n.hat("quelle." + q) else q,
             "aktion": lambda a: t("aktion." + a) if i18n.hat("aktion." + a) else a,
             "ortszeit": mobil.ortszeit_text, "lokal_offset": _lokal_offset, "stundenformat": calc.STUNDEN["format"],
-            "auftraege_aktiv": db.get_setting(get_db(), "auftraege_aktiv") == "1"}
+            "auftraege_aktiv": db.get_setting(get_db(), "auftraege_aktiv") == "1", "einzelplatz": einzelplatz()}
 
 
 def _lokal_offset(b):
@@ -721,8 +727,9 @@ def tag_bearbeiten(mid, datum):
                 except (ValueError, KeyError, AssertionError):
                     abort(400)
                 ts = datetime.combine(date.fromisoformat(alt["ts"][:10]), uhr).strftime("%Y-%m-%d %H:%M:%S")
-                con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by) VALUES (?,?,?,?,?,?)",
-                            (mid, ts, typ, "korrektur", grund, aktueller_user()["id"]))
+                con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, notiz, created_by, auftrag_id) "
+                            "VALUES (?,?,?,?,?,?,?)", (mid, ts, typ, "korrektur", grund, aktueller_user()["id"],
+                                                       alt["auftrag_id"] if typ == "in" else None))
                 protokoll("buchung_geaendert", f"MA {mid}: {alt['typ']} {alt['ts']} -> {typ} {ts} – {grund}")
             else:
                 protokoll("buchung_geloescht", f"MA {mid}: {alt['typ']} {alt['ts']} – {grund}")
@@ -737,6 +744,8 @@ def tag_bearbeiten(mid, datum):
                             "ON CONFLICT(user_id, datum) DO UPDATE SET art=excluded.art, halbtag=excluded.halbtag, "
                             "notiz=excluded.notiz", (mid, d.isoformat(), art, halb, grund, aktueller_user()["id"]))
                 protokoll("abwesenheit", f"MA {mid}: {d} {art}{' ½' if halb else ''}")
+        auftraege.aus_buchungen(con, mid, d)                     # gestempelte Auftragsblöcke neu berechnen
+        auftraege.aus_buchungen(con, mid, d - timedelta(days=1))
         con.commit()
         flash(t("meld.gespeichert"), "ok")
         return redirect(request.path)
@@ -793,7 +802,7 @@ def tag_seite(datum):
                 return redirect(request.full_path)
             protokoll("auftrag_zeit", f"MA {z['id']}: {d} {calc.fmt_min(minuten)} -> Zuordnung {zid}")
         elif aktion == "entfernen":
-            alt = con.execute("SELECT * FROM auftrag_zeiten WHERE id=? AND user_id=?",
+            alt = con.execute("SELECT * FROM auftrag_zeiten WHERE id=? AND user_id=? AND buchung_id IS NULL",
                               (int(request.form.get("zid", 0) or 0), z["id"])).fetchone()
             if alt is None:
                 abort(404)
@@ -1045,11 +1054,11 @@ def einstellungen():
     con = get_db()
     felder = ["firma", "bundesland", "sprache", "pausenabzug", "offen_max_stunden", "begruessung", "sperrzeit_sekunden",
               "mobil_aktiv", "mobil_max_tage", "mobil_max_stunden", "auftraege_aktiv", "montage_mitarbeiter",
-              "stundenformat"]
+              "stundenformat", "einzelplatz"]
     if request.method == "POST":
         for k in felder:
             v = request.form.get(k, "")
-            if k in ("pausenabzug", "mobil_aktiv", "auftraege_aktiv", "montage_mitarbeiter"):
+            if k in ("pausenabzug", "mobil_aktiv", "auftraege_aktiv", "montage_mitarbeiter", "einzelplatz"):
                 v = "1" if v else "0"
             elif k in ("offen_max_stunden", "sperrzeit_sekunden", "mobil_max_tage", "mobil_max_stunden"):
                 try:
@@ -1215,7 +1224,8 @@ def validierung():
         for bid in ids:
             b = con.execute("SELECT b.*, u.role FROM bookings b JOIN users u ON u.id=b.user_id "
                             "WHERE b.id=? AND b.validiert=0 AND b.geloescht=0", (bid,)).fetchone()
-            if b is None or b["user_id"] == me["id"] or (b["role"] == "admin" and me["role"] != "admin"):
+            if b is None or (b["user_id"] == me["id"] and not einzelplatz()) or \
+                    (b["role"] == "admin" and me["role"] != "admin"):
                 continue
             if aktion == "validieren":
                 con.execute("UPDATE bookings SET validiert=1, validiert_von=?, validiert_am=? WHERE id=?",
@@ -1226,6 +1236,7 @@ def validierung():
                             "notiz=COALESCE(notiz,'')||?||? WHERE id=?",
                             (me["id"], db.now_str(), " | " + t("notiz.abgelehnt") + ": ", grund, bid))
                 protokoll("buchung_abgelehnt", f"MA {b['user_id']}: {b['typ']} {b['ts']} – {grund}")
+                auftraege.aus_buchungen(con, b["user_id"], date.fromisoformat(b["ts"][:10]))
             n += 1
         con.commit()
         flash(t("meld.validiert" if aktion == "validieren" else "meld.abgelehnt", n=n), "ok")
@@ -1242,7 +1253,8 @@ def validierung():
         alle = con.execute("SELECT * FROM bookings WHERE user_id=? AND substr(ts,1,10)=? AND geloescht=0 ORDER BY ts",
                            (uid, tag)).fetchall()
         liste.append({"ziel": ziel, "tag": tg, "offen": bs, "alle": alle,
-                      "eigen": uid == me["id"] or (ziel["role"] == "admin" and me["role"] != "admin")})
+                      "eigen": (uid == me["id"] and not einzelplatz())
+                      or (ziel["role"] == "admin" and me["role"] != "admin")})
     return render_template("v_validierung.html", liste=liste)
 
 
@@ -1272,6 +1284,13 @@ def mobil_verwaltung():
             con.execute("UPDATE mobile_geraete SET aktiv=? WHERE id=?",
                         (1 if aktion == "freigeben" else 0, int(request.form["gid"])))
             protokoll("mobil_" + aktion, request.form["gid"])
+        elif aktion == "import":
+            erg = _mobil_datei_import(con, request.files.get("datei"))
+            if erg is None:
+                flash(t("mobil.import_ungueltig"), "error")
+            else:
+                flash(t("mobil.import_ergebnis", neu=erg["neu"], pruefen=erg["pruefen"], bis=erg["bis_seq"]),
+                      "ok" if not erg["pruefen"] else "warn")
         elif aktion == "angesehen":
             ids = [int(x) for x in request.form.getlist("bid")]
             for bid in ids:
@@ -1290,10 +1309,39 @@ def mobil_verwaltung():
         "WHERE b.quelle='mobil' AND b.geloescht=0" + ("" if alle else " AND COALESCE(b.stichprobe,0)=0") +
         " ORDER BY b.ts_utc DESC LIMIT 300").fetchall()
     return render_template("v_mobil.html", geraete=geraete, buchungen=buchungen, code=code, alle=alle,
+                           adressen=_server_adressen(),
                            mitarbeiter=mitarbeiter_liste(), aktiv=db.get_setting(con, "mobil_aktiv") == "1",
                            server=request.host_url.rstrip("/"), ortszeit=mobil.ortszeit_text,
                            serverzeit=lambda b: datetime.fromisoformat(b["ts_utc"]).astimezone().strftime("%H:%M")
                            if b["ts_utc"] else "")
+
+
+def _mobil_datei_import(con, datei):
+    """Vom Handy exportierte Datei übernehmen (Übertragung ohne gemeinsames Netz, z. B. per USB oder Cloud).
+
+    Format: JSON ``{"format": "tapgrid-mobil-1", "geraet", "ms", "mac", "eintraege"}``; ``mac`` signiert
+    Gerät und Exportzeit mit dem Geräteschlüssel (``seq = "export"``), jeder Eintrag trägt seine eigene
+    Signatur wie bei der Übertragung per WLAN. Schon übernommene Einträge (gleiche oder kleinere Nummer)
+    werden übersprungen – dieselbe Datei kann also gefahrlos zweimal importiert werden.
+    Gibt das Ergebnis von :func:`zeit.mobil.uebertragen` zurück oder ``None`` bei ungültiger Datei.
+    """
+    if not datei or not datei.filename:
+        return None
+    try:
+        d = json.loads(datei.read(5_000_000).decode("utf-8-sig"))
+        gid, ms = int(d["geraet"]), int(d["ms"])
+        assert d.get("format") == "tapgrid-mobil-1" and isinstance(d.get("eintraege"), list)
+    except (ValueError, KeyError, TypeError, AssertionError, UnicodeDecodeError):
+        return None
+    g_ = con.execute("SELECT * FROM mobile_geraete WHERE id=?", (gid,)).fetchone()
+    if g_ is None or not g_["schluessel"] or not g_["aktiv"]:
+        return None
+    erwartet = mobil.signatur(g_["schluessel"], {"seq": "export", "typ": gid, "ms": ms})
+    if not secrets.compare_digest(erwartet, str(d.get("mac", ""))):
+        return None
+    erg = mobil.uebertragen(con, g_, d["eintraege"][:5000], ms, datei=True)
+    protokoll("mobil_import", f"Gerät {gid}: {erg['neu']} Buchungen, bis Nr. {erg['bis_seq']}")
+    return erg
 
 
 # --------------------------------------------------------------------------- Mobil stempeln (Handy-Seite)
@@ -1418,7 +1466,49 @@ def api_mobil_sync():
     letzte, _ = mobil._letzte_buchung(con, u["id"], mobil.server_ms() + mobil.ZUKUNFT_MS)   # zeitlich, in UTC
     if letzte:
         erg["letzte"] = {"typ": letzte["typ"], "ts": letzte["ts"]}
+        if letzte["typ"] == "in" and letzte["auftrag_id"]:
+            a = con.execute("SELECT nummer FROM auftraege WHERE id=?", (letzte["auftrag_id"],)).fetchone()
+            erg["letzte"]["auftrag"] = a["nummer"] if a else ""
+    # Auswahlliste für die Auftragswahl beim Kommen (nur wenn Aufträge eingeschaltet sind)
+    erg["auftraege"] = [{"nummer": a["nummer"], "bezeichnung": a["bezeichnung"] or "", "kunde": a["kunde"] or ""}
+                        for a in auftraege.auftraege(con, nur_aktiv=True)] \
+        if db.get_setting(con, "auftraege_aktiv") == "1" else []
+    erg["stundenformat"] = calc.STUNDEN["format"]
+    erg["adressen"] = _server_adressen()
     return erg
+
+
+def _server_adressen():
+    """Adressen, unter denen das Handy diesen Server sonst noch erreicht (andere IP, z. B. im Handy-Hotspot).
+
+    Die App probiert sie der Reihe nach, wenn die gewohnte Adresse nicht antwortet. Sie müssen im
+    Server-Zertifikat stehen; :mod:`zeit.zertifikat` nimmt alle IPs des Rechners auf.
+    """
+    from zeit import zertifikat
+    try:
+        ips = zertifikat.eigene_ips()
+    except OSError:
+        ips = []
+    eigene = request.host_url.rstrip("/")
+    return [eigene] + [f"https://{ip}" for ip in ips if f"https://{ip}" != eigene]
+
+
+@app.after_request
+def _cors_mobil(resp):
+    """Handy-API auch von einer anderen Adresse desselben Servers aus erreichbar machen (CORS).
+
+    Die App wurde unter einer Adresse installiert (z. B. der IP im Heim-WLAN); im Hotspot hat das
+    Notebook eine andere. Die Endpunkte sind ohne Cookies und mit Geräteschlüssel signiert, deshalb ist
+    jede https-Herkunft unbedenklich.
+    """
+    herkunft = request.headers.get("Origin", "")
+    if request.path.startswith("/api/mobil/") and herkunft.startswith("https://"):
+        resp.headers["Access-Control-Allow-Origin"] = herkunft
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        resp.headers["Access-Control-Max-Age"] = "86400"
+        resp.headers["Vary"] = "Origin"
+    return resp
 
 
 # --------------------------------------------------------------------------- Terminals (Admin)

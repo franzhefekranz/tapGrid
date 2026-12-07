@@ -37,9 +37,9 @@
       <th class="z">{{ _('auftrag.spalte.stunden') }}</th><th>{{ _('auftrag.spalte.notiz') }}</th>{% if darf %}<th></th>{% endif %}</tr>
   {% for z in zuordnungen %}
   <tr><td>{{ z.nummer }}</td><td>{{ z.bezeichnung or '' }}</td><td>{{ z.kunde or '' }}</td><td class="z">{{ fmt(z.minuten) }}</td>
-    <td>{{ z.notiz or '' }}</td>
-    {% if darf %}<td><form method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="zid" value="{{ z.id }}">
-      <button name="aktion" value="entfernen" class="rot">{{ _('allg.loeschen') }}</button></form></td>{% endif %}</tr>
+    <td>{% if z.buchung_id %}<span class="tag-chip" title="{{ _('tagseite.gestempelt_info') }}">⏱ {{ _('tagseite.gestempelt') }}</span> {% endif %}{{ z.notiz or '' }}</td>
+    {% if darf %}<td>{% if not z.buchung_id %}<form method="post" style="margin:0">{{ csrf() }}<input type="hidden" name="zid" value="{{ z.id }}">
+      <button name="aktion" value="entfernen" class="rot">{{ _('allg.loeschen') }}</button></form>{% endif %}</td>{% endif %}</tr>
   {% else %}<tr><td colspan="6" class="muted">{{ _('tagseite.keine') }}</td></tr>{% endfor %}
 </table>
 {% if darf and d <= heute %}

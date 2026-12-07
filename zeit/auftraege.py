@@ -18,7 +18,7 @@ Die Pausenpflicht nach § 4 ArbZG gilt trotzdem; der Betrieb regelt, wie sie dor
 import csv
 import io
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from zeit import db
 
@@ -171,6 +171,42 @@ def zuordnen(con, user_id, datum: date, auftrag_id, minuten, notiz, von_user_id)
                       "VALUES (?,?,?,?,?,?)", (user_id, datum.isoformat(), a["id"], minuten,
                                                (notiz or "").strip() or None, von_user_id))
     return cur.lastrowid
+
+
+def aus_buchungen(con, user_id, datum: date) -> int:
+    """Automatische Zuordnungen eines Tages aus den Buchungen neu berechnen; gibt die Zahl der Blöcke zurück.
+
+    Ein Block beginnt mit einem „Kommen“, das einen Auftrag trägt (am Handy gewählt), und endet mit dem
+    nächsten „Gehen“ – auch nach Mitternacht; er zählt zum Tag des Kommens. Seine Dauer wird über die
+    echten Zeitpunkte (``ts_utc``) gerechnet, sodass Zeitzonen keine Rolle spielen. Die automatischen
+    Zeilen (``buchung_id`` gesetzt) werden jedes Mal komplett ersetzt; so stimmen sie auch nach einer
+    Korrektur, Ablehnung oder Löschung von Buchungen. Von Hand eingetragene Zuordnungen bleiben unberührt.
+    Commit macht der Aufrufer.
+    """
+    con.execute("DELETE FROM auftrag_zeiten WHERE user_id=? AND datum=? AND buchung_id IS NOT NULL",
+                (user_id, datum.isoformat()))
+    rows = con.execute("SELECT * FROM bookings WHERE user_id=? AND geloescht=0 AND ts>=? AND ts<? ORDER BY ts, id",
+                       (user_id, datum.isoformat(), (datum + timedelta(days=2)).isoformat())).fetchall()
+
+    def zeit(r):
+        if r["ts_utc"]:
+            return datetime.fromisoformat(r["ts_utc"]).astimezone().replace(tzinfo=None)
+        return datetime.fromisoformat(r["ts"])
+
+    n = 0
+    for i, r in enumerate(rows):
+        if r["typ"] != "in" or not r["auftrag_id"] or r["ts"][:10] != datum.isoformat():
+            continue
+        ende = rows[i + 1] if i + 1 < len(rows) else None
+        if ende is None or ende["typ"] != "out":
+            continue                                    # Block noch offen oder Gehen fehlt
+        minuten = int(round((zeit(ende) - zeit(r)).total_seconds() / 60))
+        if minuten <= 0:
+            continue
+        con.execute("INSERT INTO auftrag_zeiten(user_id, datum, auftrag_id, minuten, buchung_id) VALUES (?,?,?,?,?)",
+                    (user_id, datum.isoformat(), r["auftrag_id"], min(minuten, 24 * 60), r["id"]))
+        n += 1
+    return n
 
 
 def montage(con, user_id, datum: date) -> bool:

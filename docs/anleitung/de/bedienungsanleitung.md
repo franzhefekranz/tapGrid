@@ -196,9 +196,13 @@ Wenn die Personalabteilung es für Sie eingerichtet hat, stempeln Sie unterwegs 
 - **NFC-Tag (Android):** **NFC-Tag lesen** tippen, dann den Tag (z. B. Ihre Firmenkarte) ans Handy halten. Kommen und Gehen wechseln sich ab.
 - **Tag, der die App öffnet (Android und iPhone):** Mit **Tag beschreiben** (Android) wird ein NFC-Aufkleber so beschrieben, dass Antippen die App öffnet und sofort bucht. Auf dem iPhone richtet die IT dafür einen Kurzbefehl ein (Kapitel 14).
 
+**Auftrag wählen** (wenn Ihr Betrieb Aufträge eingeschaltet hat): Vor **Kommen** einen Auftrag aus der Liste wählen. Die Zeit bis zum nächsten **Gehen** wird diesem Auftrag gutgeschrieben; unter dem Knopf steht, welcher Auftrag gerade läuft. Wechseln Sie beim selben Kunden zu einem anderen Auftrag, neuen Auftrag wählen und **Auftrag wechseln** tippen – das bucht Gehen und sofort wieder Kommen. Sie können beliebig oft am Tag kommen und gehen. Die Auswahl ist freiwillig: Zeit ohne Auftrag verteilen Sie später auf der Tagesseite (3.8). Die Liste kommt bei jeder Übertragung neu vom Server und steht daher auch ohne Netz bereit.
+
 Jede Buchung wird mit der **Ortszeit** gespeichert. Auf einer Montage in Shanghai steht im Zeitnachweis also 07:30 Ortszeit, nicht 00:30 deutscher Zeit; die Dauer wird trotzdem richtig berechnet, auch wenn Sie unterwegs die Zeitzone wechseln. In **Meine Zeiten** sind solche Buchungen mit 🌐 markiert.
 
-**Ohne Netz:** Die Buchung erscheint unter **noch nicht übertragen**. Zurück im Firmen-WLAN die App einmal öffnen (oder **Jetzt übertragen** tippen); danach steht die Zahl wieder auf 0 und **heute** und **Saldo** sind aktuell. Während die App offen ist, versucht sie es jede Minute selbst.
+**Ohne Netz:** Die Buchung erscheint unter **noch nicht übertragen**. Zurück im Firmen-WLAN die App einmal öffnen (oder **Jetzt übertragen** tippen); danach steht die Zahl wieder auf 0 und **heute** und **Saldo** sind aktuell. Während die App offen ist, versucht sie es jede Minute selbst. Antwortet die gewohnte Adresse nicht, probiert die App alle Adressen, die der Server zuletzt genannt hat, und die von Hand eingetragenen (**Weitere Adresse des Servers**, z. B. die IP-Adresse eines Notebooks im Handy-Hotspot – sie steht in tapGrid unter **Mobil stempeln**).
+
+**Als Datei übertragen:** Gibt es kein gemeinsames Netz mit dem Server, tippen Sie **Als Datei übertragen**. Die App erzeugt eine signierte Datei mit allen noch nicht übertragenen Buchungen und bietet sie zum Teilen an (Mail, Messenger, Cloud) oder speichert sie als Download. HR oder Sie selbst lesen sie unter **Mobil stempeln → Datei vom Handy importieren** ein (4.11). Die Buchungen bleiben auf dem Handy, bis sie per WLAN bestätigt sind oder Sie nach dem Einlesen **Exportierte löschen** tippen; doppelt eingelesene oder zusätzlich per WLAN übertragene Buchungen erkennt der Server und übernimmt sie nur einmal.
 
 ![Bild 8d: Gebucht ohne Netz – die Buchung wartet auf dem Handy](../bilder/de/bild24.png){width=30%}
 
@@ -223,6 +227,7 @@ In der Monatsansicht (3.2) führt der Link **Tag** am Ende jeder Zeile zur Tages
 - Die Zuordnung ändert weder Ihre Buchungen noch Ihren Saldo; sie zeigt nur, wofür die Zeit verwendet wurde.
 - Stunden lassen sich für heute und vergangene Tage eintragen, nicht im Voraus.
 - In der Liste stehen nur offene Aufträge. Fehlt ein Auftrag, wenden Sie sich an die Personalabteilung.
+- Zeilen mit **⏱ gestempelt** stammen aus Blöcken, die Sie mit dem Handy bei einem Auftrag gestempelt haben (3.7). Sie werden aus den Buchungen berechnet und ändern sich mit ihnen; zum Ändern korrigieren Sie die Buchung, nicht die Zeile.
 - Wer mehr verteilt, als er gearbeitet hat, sieht einen roten Hinweis; gespeichert wird trotzdem, damit nichts verloren geht. Bitte prüfen, ob eine Buchung fehlt.
 
 ## 4. Personalabteilung (HR)
@@ -349,6 +354,10 @@ Unter **Mobil stempeln** (nur sichtbar, wenn der Administrator es in den Einstel
 2. Der grüne Kasten zeigt den Code und die Adresse. Beides dem Mitarbeiter geben. Der Code gilt 24 Stunden und nur einmal; ein Mitarbeiter kann mehrere Handys haben.
 3. Der Mitarbeiter koppelt im Firmen-WLAN (3.7). In der Liste steht dann **gekoppelt** mit Datum statt **wartet auf Kopplung**.
 
+**Datei vom Handy importieren:** Hat ein Handy keine Verbindung zum Server, bringt der Mitarbeiter die Datei aus der App (3.7) z. B. per Mail mit. Datei wählen und **Importieren**. Der Server prüft die Signatur des Handys und jeder Buchung genauso wie bei der WLAN-Übertragung; die Meldung nennt, wie viele Buchungen neu übernommen wurden. Bereits übertragene Buchungen werden übersprungen, eine veränderte Datei wird abgewiesen. Jedes Einlesen steht im Protokoll.
+
+**Adressen des Servers:** Darunter stehen alle Adressen, unter denen Handys den Server erreichen. Wechselt der Server das Netz (Notebook im Handy-Hotspot), kommt die neue Adresse automatisch dazu, und das Zertifikat wird binnen 30 Sekunden erneuert.
+
 **Sperren:** Ein verlorenes, verkauftes oder ausgetauschtes Handy sofort **sperren**. Es kann dann nichts mehr übertragen, auch keine noch gespeicherten Buchungen. **Freigeben** hebt das auf (z. B. Handy wiedergefunden). Für ein neues Handy einen neuen Code erzeugen.
 
 **Wie der Server prüft:** Jede Buchung ist auf dem Handy signiert und mit der vorigen verkettet. Beim Übertragen prüft der Server Signatur, Lückenlosigkeit, ob die Handyuhr verstellt wurde, ob die Zeit vor der letzten Übertragung oder in der Zukunft liegt oder zu alt ist, ob Kommen und Gehen sich abwechseln und ob ein Arbeitsblock ungewöhnlich lang ist (Grenzen in den Einstellungen, 5.3).
@@ -380,6 +389,8 @@ Der Menüpunkt **Aufträge** erscheint, sobald der Administrator „Stunden Auft
 Ohne erkennbare Kopfzeile gilt die Reihenfolge Nummer, Bezeichnung, Kunde. Neue Nummern werden angelegt, vorhandene aktualisiert; gelöscht wird nichts. Die Meldung nach dem Import nennt, wie viele Aufträge neu, geändert oder unverändert sind, und welche Zeilen keine Nummer hatten. Den Import können Sie beliebig oft wiederholen, z. B. jede Woche mit dem aktuellen Export aus der Warenwirtschaft.
 
 **Abschließen:** Fertige Aufträge mit **Abschließen** aus der Auswahlliste der Mitarbeiter nehmen. Die bereits zugeordneten Stunden bleiben erhalten; **Wieder öffnen** macht das rückgängig.
+
+**Mit dem Handy gestempelte Aufträge:** Wählt ein Mitarbeiter beim Kommen einen Auftrag (3.7), erscheint der Block bis zum Gehen automatisch als Zeile **⏱ gestempelt** auf der Tagesseite und in der Auswertung. Wird die Buchung korrigiert oder abgelehnt, rechnet tapGrid die Zeile neu. Ist die Auftragsnummer am Server unbekannt (z. B. inzwischen gelöscht), wird die Buchung ohne Auftrag übernommen und trägt einen Hinweis.
 
 **Stunden anderer Mitarbeiter verteilen:** In der Monatsansicht eines Mitarbeiters (4.5) auf **Tag** klicken – dieselbe Seite wie in 3.8, hier auch zum Markieren eines Montageeinsatzes, wenn Mitarbeiter das nicht selbst dürfen.
 
@@ -419,6 +430,7 @@ In der Mitarbeiterliste steht für Administratoren hinter jedem aktiven Mitarbei
 | Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren | an (Standard): jeder markiert seine Tage selbst (3.8); aus: nur HR |
 | Stunden Aufträgen zuordnen | schaltet den Menüpunkt **Aufträge** (4.12) und die Stundenverteilung auf der Tagesseite (3.8) frei |
 | Mobil stempeln mit dem Handy erlauben | schaltet Menüpunkt **Mobil stempeln** und die Handy-Seite `/mobil/` frei (4.11); aus: Handys können weder koppeln noch übertragen |
+| Einzelplatz | für Selbstständige mit einem einzigen Benutzer (Einrichtungsanleitung 0.6): blendet Anträge, Anwesenheit, Karten und Terminals aus und erlaubt, eigene Buchungen selbst zu validieren. In Firmen ausgeschaltet lassen – dort gilt das Vier-Augen-Prinzip |
 | Mobile Buchungen älter als … Tage zur Prüfung | Standard 30; ältere Buchungen werden übernommen, aber als nicht validiert markiert |
 | Arbeitsblöcke länger als … Stunden zur Prüfung | Standard 14; längere Blöcke zwischen Kommen und Gehen gehen zur Prüfung |
 

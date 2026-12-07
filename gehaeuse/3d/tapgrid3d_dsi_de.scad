@@ -34,10 +34,11 @@ module rbox(w, h, d, rr) {   // Quader mit runden senkrechten Kanten, Ecke unten
   hull() for (x = [rr2, w - rr2], y = [rr2, h - rr2]) translate([x, y, 0]) cylinder(r = rr2, h = d);
 }
 
-module rahmen(cx, cy, iw, ih, z0, hh) {
+module rahmen(cx, cy, iw, ih, z0, hh, ir = 0) {
   translate([cx - iw / 2 - rahmen_w, cy - ih / 2 - rahmen_w, z0]) difference() {
     cube([iw + 2 * rahmen_w, ih + 2 * rahmen_w, hh]);
-    translate([rahmen_w, rahmen_w, -1]) cube([iw, ih, hh + 2]);
+    translate([rahmen_w, rahmen_w, -1]) if (ir > 0) hull() for (x = [ir, iw - ir], y = [ir, ih - ir])
+      translate([x, y, 0]) cylinder(r = ir, h = hh + 2); else cube([iw, ih, hh + 2]);
   }
 }
 
@@ -55,8 +56,8 @@ module gehaeuse() {   // zusammengebaut: Front oben (z = D), offen nach unten, s
         translate([0, 0, wand]) rbox(W, H, D - wand, r);
         translate([wand, wand, wand - 1]) rbox(W - 2 * wand, H - 2 * wand, D - 2 * wand + 1, r - wand);
       }
-      rahmen(64.000, 106.100, 106.500, 68.200, D - wand - rahmen_h, rahmen_h + 0.01);
-      rahmen(64.000, 41.000, 60.500, 40.000, D - wand - rahmen_h, rahmen_h + 0.01);
+      rahmen(64.000, 106.100, 106.500, 68.200, D - wand - 2.5, 2.5 + 0.01, 0.00);
+      rahmen(64.000, 41.000, 60.500, 40.000, D - wand - 2.5, 2.5 + 0.01, 0.00);
     }
     translate([0, 0, D - wand - 1]) linear_extrude(wand + 2) front_loecher();
     translate([0, 0, D - gravur]) linear_extrude(gravur + 1) front_gravur();

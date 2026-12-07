@@ -54,8 +54,10 @@ const offene = () => tx("eintraege", "readonly", (s) => req(s.getAll()));
 // sonst stimmt keine Signatur mehr.
 const hex = (buf) => Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
 const bytes = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
-const FELDER = ["seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"];
-const kanonisch = (e) => FELDER.map((k) => (e[k] === undefined || e[k] === null ? "" : String(e[k]))).join("|");
+const FELDER = ["seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag", "auftrag"];
+// „auftrag“ nur, wenn der Eintrag das Feld hat (Anfrage-Signaturen und alte Einträge ohne) – wie zeit/mobil.py
+const kanonisch = (e) => FELDER.filter((k) => k !== "auftrag" || e.auftrag !== undefined)
+  .map((k) => (e[k] === undefined || e[k] === null ? "" : String(e[k]))).join("|");
 
 // HMAC-SHA256 über den kanonischen Text mit dem Geräteschlüssel aus der Kopplung.
 async function signieren(e) {
@@ -72,11 +74,12 @@ async function fingerabdruck(e) {
 // Buchung auf dem Handy anlegen – funktioniert ohne Netz.
 // typ: "in", "out" oder null (= Wechsel zur letzten Buchung); quelle: knopf, nfc oder link; tag: Seriennummer des NFC-Tags.
 // Dieselbe Art innerhalb von 60 s wird nicht doppelt gebucht. Danach sofort ein Übertragungsversuch.
-async function stempeln(typ, quelle, tag) {
+// auftrag: Auftragsnummer für „Kommen“ (undefined = aus der Auswahl); spaeter: ms später buchen (Auftrag wechseln)
+async function stempeln(typ, quelle, tag, auftrag, spaeter) {
   const geraet = await holen("geraet");
   if (!geraet) return;
   const letzte = await holen("letzte");
-  const jetzt = Date.now();
+  const jetzt = Date.now() + (spaeter || 0);
   if (!typ) typ = letzte && letzte.typ === "in" ? "out" : "in";
   if (letzte && letzte.typ === typ && jetzt - letzte.ms < SPERRE_MS) {
     melden(T.schon_gebucht, "warn");
@@ -89,13 +92,14 @@ async function stempeln(typ, quelle, tag) {
     offset: -new Date(jetzt).getTimezoneOffset(),
     vorher: (await holen("hash")) || "",
     quelle, tag: tag || "",
+    auftrag: typ === "in" ? (auftrag !== undefined ? auftrag : ($("auftrag") ? $("auftrag").value : "")) : "",
   };
   e.mac = await signieren(e);
   const fp = await fingerabdruck(e);
   await tx("eintraege", "readwrite", (s) => { s.put(e); });
   await setzen("seq", seq);
   await setzen("hash", fp);
-  await setzen("letzte", { typ, ms: jetzt });
+  await setzen("letzte", { typ, ms: jetzt, auftrag: e.auftrag });
   if (navigator.vibrate) navigator.vibrate(typ === "in" ? 80 : [60, 60, 60]);
   melden((typ === "in" ? T.gebucht_kommen : T.gebucht_gehen).replace("{zeit}", zeit(jetzt)), "ok");
   await anzeigen();
@@ -114,21 +118,37 @@ async function mitTimeout(url, opt, ms) {
 // gespeichert. Die Anfrage selbst ist signiert (seq = "sync"), damit niemand fremde Geräte-IDs benutzen kann.
 // Nach der Antwort werden alle Einträge bis bis_seq gelöscht; Heute, Saldo und die letzte Buchung vom Server
 // werden für die Anzeige gemerkt (die letzte Buchung kann auch von einem Terminal stammen).
+// Adresse des Servers suchen: zuerst die, unter der die App läuft, dann die zuletzt erfolgreiche und alle,
+// die der Server bei der letzten Übertragung genannt hat (Notebook im Heim-WLAN oder im Handy-Hotspot)
+async function serverSuchen() {
+  const kandidaten = [""];
+  const zuletzt = await holen("basis");
+  if (zuletzt) kandidaten.push(zuletzt);
+  for (const a of (await holen("adressen")) || []) if (!kandidaten.includes(a) && a !== location.origin) kandidaten.push(a);
+  for (const basis of kandidaten) {
+    try {
+      const r = await mitTimeout(basis + "/api/mobil/ping", {}, basis ? 2500 : 4000);
+      if (r.ok) { await setzen("basis", basis); return { basis, p: await r.json() }; }
+    } catch (err) { /* nächste Adresse */ }
+  }
+  return null;
+}
+
 async function uebertragen() {
   const geraet = await holen("geraet");
   if (!geraet || laeuft) return;
   laeuft = true;
   try {
-    const ping = await mitTimeout("/api/mobil/ping", {}, 4000);
-    if (!ping.ok) throw new Error("ping");
-    const p = await ping.json();
+    const gefunden = await serverSuchen();
+    if (!gefunden) throw new Error("ping");
+    const { basis, p } = gefunden;
     if (!p.aktiv) { verbindung(T.verbindung_aus, false); return; }
     const eintraege = (await offene()).sort((a, b) => a.seq - b.seq);
     const ms = Date.now();
     const key = await holen("schluessel");
     const mac = hex(await crypto.subtle.sign("HMAC", key,
       new TextEncoder().encode(kanonisch({ seq: "sync", typ: geraet, ms }))));
-    const r = await mitTimeout("/api/mobil/sync", {
+    const r = await mitTimeout(basis + "/api/mobil/sync", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ geraet, ms, mac, eintraege }),
     }, 20000);
@@ -140,9 +160,15 @@ async function uebertragen() {
       for (const e of eintraege) if (e.seq <= a.bis_seq) s.delete(e.seq);
     });
     await setzen("status", { name: a.name, heute: a.heute_min, saldo: a.saldo_min, sync: Date.now(), letzte: a.letzte });
+    if (Array.isArray(a.auftraege)) await setzen("auftraege", a.auftraege);
+    if (Array.isArray(a.adressen)) {           // vom Server genannte und von Hand eingetragene Adressen
+      const alt = (await holen("adressen")) || [];
+      await setzen("adressen", [...new Set([...a.adressen.filter((x) => x.startsWith("https://")), ...alt])].slice(0, 12));
+    }
+    if (a.stundenformat) T._stundenformat = a.stundenformat;
     if (a.letzte && (await offene()).length === 0) {
       const l = await holen("letzte");
-      if (!l || l.typ !== a.letzte.typ) await setzen("letzte", { typ: a.letzte.typ, ms: 0 });
+      if (!l || l.typ !== a.letzte.typ) await setzen("letzte", { typ: a.letzte.typ, ms: 0, auftrag: a.letzte.auftrag || "" });
     }
     if (a.neu) melden(T.uebertragen.replace("{n}", a.neu), "ok");
     verbindung(T.verbindung_ok, true);
@@ -152,6 +178,65 @@ async function uebertragen() {
     laeuft = false;
     anzeigen();
   }
+}
+
+// ------------------------------------------------------------------ Als Datei übertragen (ohne gemeinsames Netz)
+// Die Datei enthält alle noch nicht übertragenen Einträge mit ihren Signaturen und ist selbst signiert.
+// Am Notebook: tapGrid → Mobil stempeln → Datei importieren. Die Einträge bleiben auf dem Handy, bis
+// „Exportierte löschen“ getippt wird (nach dem Import) oder eine Übertragung per WLAN sie bestätigt.
+async function exportieren() {
+  const geraet = await holen("geraet");
+  const eintraege = (await offene()).sort((a, b) => a.seq - b.seq);
+  if (!geraet || !eintraege.length) { melden(T.export_leer, "warn"); return; }
+  const ms = Date.now();
+  const key = await holen("schluessel");
+  const mac = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(kanonisch({ seq: "export", typ: geraet, ms }))));
+  const daten = JSON.stringify({ format: "tapgrid-mobil-1", geraet, ms, mac, eintraege });
+  const name = `tapgrid_${new Date(ms).toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
+  const datei = new File([daten], name, { type: "application/json" });
+  await setzen("exportiert_bis", eintraege[eintraege.length - 1].seq);
+  if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+    try { await navigator.share({ files: [datei], title: name }); } catch (err) { /* abgebrochen */ }
+  } else {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(datei); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  melden(T.export_fertig.replace("{n}", eintraege.length), "ok");
+  await anzeigen();
+}
+
+async function exportierteLoeschen() {
+  const bis = await holen("exportiert_bis");
+  if (!bis) return;
+  if (!window.confirm(T.export_loeschen_frage.replace("{n}", bis))) return;
+  await tx("eintraege", "readwrite", (s) => { s.delete(IDBKeyRange.upperBound(bis)); });
+  await setzen("exportiert_bis", 0);
+  melden(T.export_geloescht, "ok");
+  await anzeigen();
+}
+
+// Weitere Adresse des Servers von Hand eintragen (z. B. die IP des Notebooks im Handy-Hotspot,
+// angezeigt in tapGrid unter Mobil stempeln). Nur https; die App probiert sie bei jeder Übertragung.
+async function adresseHinzufuegen() {
+  let a = $("adresse").value.trim().replace(/\/+$/, "").replace(/\/mobil$/, "");
+  if (!a) return;
+  if (!/^https?:\/\//.test(a)) a = "https://" + a;
+  a = a.replace(/^http:/, "https:");
+  const liste = (await holen("adressen")) || [];
+  if (!liste.includes(a)) liste.push(a);
+  await setzen("adressen", liste);
+  $("adresse").value = "";
+  await anzeigen();
+  uebertragen();
+}
+
+// Auftrag wechseln: „Gehen“ für den laufenden Auftrag und eine Sekunde später „Kommen“ mit dem gewählten
+async function auftragWechseln() {
+  const letzte = await holen("letzte");
+  if (!letzte || letzte.typ !== "in") { await stempeln("in", "knopf"); return; }
+  await stempeln("out", "knopf");
+  await stempeln("in", "knopf", undefined, 1000);
 }
 
 // ------------------------------------------------------------------ Koppeln
@@ -250,6 +335,28 @@ async function anzeigen() {
   const liste = (await offene()).sort((a, b) => b.seq - a.seq);
   $("name").textContent = st.name || "";
   $("naechste").textContent = letzte && letzte.typ === "in" ? T.naechste_gehen : T.naechste_kommen;
+  const auftraege = (await holen("auftraege")) || [];
+  $("auftrag_wahl").hidden = !auftraege.length;
+  if (auftraege.length) {
+    const sel = $("auftrag"), alt = sel.value;
+    sel.innerHTML = "";
+    const leer = document.createElement("option"); leer.value = ""; leer.textContent = T.auftrag_keiner; sel.appendChild(leer);
+    for (const a of auftraege) {
+      const o = document.createElement("option");
+      o.value = a.nummer; o.textContent = a.nummer + (a.bezeichnung ? " – " + a.bezeichnung : "") + (a.kunde ? " (" + a.kunde + ")" : "");
+      sel.appendChild(o);
+    }
+    sel.value = alt;
+    const lauf = letzte && letzte.typ === "in" && letzte.auftrag;
+    $("auftrag_laeuft").textContent = lauf ? T.auftrag_laeuft.replace("{nr}", letzte.auftrag) : "";
+    $("wechseln").hidden = !(letzte && letzte.typ === "in");
+  }
+  const bis = (await holen("exportiert_bis")) || 0;
+  $("export_loeschen").hidden = !bis;
+  $("adressen_liste").innerHTML = "";
+  for (const a of (await holen("adressen")) || []) {
+    const li = document.createElement("li"); li.textContent = a; $("adressen_liste").appendChild(li);
+  }
   $("heute").textContent = hm(st.heute);
   $("saldo").textContent = hm(st.saldo);
   $("sync").textContent = st.sync ? datumZeit(st.sync) : "–";
@@ -277,6 +384,10 @@ async function start() {
   $("kommen").addEventListener("click", () => stempeln("in", "knopf"));
   $("gehen").addEventListener("click", () => stempeln("out", "knopf"));
   $("jetzt_uebertragen").addEventListener("click", uebertragen);
+  $("exportieren").addEventListener("click", exportieren);
+  $("export_loeschen").addEventListener("click", exportierteLoeschen);
+  $("wechseln").addEventListener("click", auftragWechseln);
+  $("adresse_knopf").addEventListener("click", adresseHinzufuegen);
   if ("NDEFReader" in window) {
     $("nfc").hidden = false;
     $("nfc_lesen").addEventListener("click", nfcLesen);

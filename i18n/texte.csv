@@ -784,3 +784,29 @@ gehaeuse.masse_tft_platine;gehaeuse;;;Display-Platine, {w} × {h} mm, Anschlüss
 einst.stundenformat;web;;;Stunden anzeigen als;Show hours as
 einst.stunden_dezimal;web;;;Dezimalzahl (7,75 h);decimal number (7.75 h)
 einst.stunden_hhmm;web;;;Stunden:Minuten (7:45 h);hours:minutes (7:45 h)
+mobil.auftrag;mobil;;;Auftrag (optional);Order (optional)
+mobil.auftrag_keiner;mobil;;;– ohne Auftrag –;– no order –
+mobil.auftrag_laeuft;mobil;;{nr};Läuft für Auftrag {nr};Running for order {nr}
+mobil.wechseln;mobil;;;Auftrag wechseln (Gehen + Kommen);Switch order (clock out + in)
+mobil.exportieren;mobil;;;Als Datei übertragen;Transfer as file
+mobil.export_loeschen;mobil;;;Exportierte löschen;Delete exported
+mobil.export_leer;mobil;;;Keine offenen Buchungen zum Übertragen.;No open bookings to transfer.
+mobil.export_fertig;mobil;;{n};{n} Buchungen als Datei exportiert. Am Notebook unter Mobil stempeln importieren, danach hier Exportierte löschen.;{n} bookings exported as a file. Import them on the notebook under Mobile clocking, then tap Delete exported here.
+mobil.export_loeschen_frage;mobil;;{n};Wurde die Datei am Notebook importiert? Buchungen bis Nr. {n} vom Handy löschen?;Has the file been imported on the notebook? Delete bookings up to no. {n} from this phone?
+mobil.export_geloescht;mobil;;;Exportierte Buchungen gelöscht.;Exported bookings deleted.
+mobil.auftrag_unbekannt;allg;;{nummer};Auftrag {nummer} unbekannt;Order {nummer} unknown
+mobil.import_titel;web;;;Datei vom Handy importieren;Import file from phone
+mobil.import_datei;web;;;Exportierte Datei (tapgrid_….json);Exported file (tapgrid_….json)
+mobil.import_knopf;web;;;Importieren;Import
+mobil.import_info;web;;;Für Handys ohne gemeinsames Netz mit diesem Rechner: In der Handy-App Als Datei übertragen tippen, die Datei per USB, Cloud oder Mail hierher holen und importieren. Signaturen und Reihenfolge werden wie bei der Übertragung per WLAN geprüft, doppelt importierte Buchungen werden übersprungen.;For phones without a shared network with this computer: tap Transfer as file in the phone app, bring the file here via USB, cloud or e-mail and import it. Signatures and order are checked as for Wi-Fi transfer, duplicates are skipped.
+mobil.import_ergebnis;web;;{neu} {pruefen} {bis};Import: {neu} Buchungen übernommen, davon {pruefen} zur Prüfung. Am Handy jetzt Exportierte löschen (bis Nr. {bis}).;Import: {neu} bookings taken over, {pruefen} of them for review. Now tap Delete exported on the phone (up to no. {bis}).
+mobil.import_ungueltig;web;;;Die Datei ist keine gültige tapGrid-Datei, gehört zu keinem gekoppelten Handy oder die Signatur stimmt nicht.;The file is not a valid tapGrid file, belongs to no paired phone or its signature is wrong.
+mobil.adressen;web;;;Adressen dieses Rechners für Handys;Addresses of this computer for phones
+tagseite.gestempelt;web;;;gestempelt;clocked
+tagseite.gestempelt_info;web;;;Aus Kommen/Gehen mit Auftrag am Handy – ändern über die Buchungen;From clock-in/out with order on the phone – change via the bookings
+einst.einzelplatz;web;;;Einzelplatz: eine Person (Selbstständige);Single user: one person (self-employed)
+einst.einzelplatz_info;web;;;Sie sind Chef und Mitarbeiter zugleich: eigene Buchungen dürfen Sie selbst validieren und korrigieren, Menüpunkte für Anträge, Anwesenheit, Karten und Terminals entfallen.;You are boss and employee at the same time: you may validate and correct your own bookings yourself, menu items for requests, attendance, cards and terminals are hidden.
+aktion.mobil_import;web;;Protokoll;Handy-Datei importiert;Phone file imported
+mobil.adresse_titel;mobil;;;Weitere Adresse des Servers (Notebook im Hotspot);Another server address (notebook on hotspot)
+mobil.adresse_info;mobil;;;Steht in tapGrid unter Mobil stempeln, z. B. 192.168.43.17. Die App versucht alle bekannten Adressen, wenn die gewohnte nicht antwortet.;Shown in tapGrid under Mobile clocking, e.g. 192.168.43.17. The app tries all known addresses when the usual one does not answer.
+mobil.adresse_knopf;mobil;;;Adresse hinzufügen;Add address

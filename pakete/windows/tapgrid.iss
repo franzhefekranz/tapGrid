@@ -43,6 +43,8 @@ de.AufgabeCA=Diesem PC das tapGrid-Stammzertifikat vertrauen (keine Browser-Warn
 en.AufgabeCA=Trust the tapGrid root certificate on this PC (no browser warning)
 de.AufgabeFirewall=Windows-Firewall für Port 80 und 443 öffnen (Handys, andere PCs, Terminals)
 en.AufgabeFirewall=Open Windows Firewall for ports 80 and 443 (phones, other PCs, terminals)
+de.AufgabeEinzelplatz=Einzelplatz für Selbstständige (eine Person, mit dem Handy stempeln, Aufträge)
+en.AufgabeEinzelplatz=Single user for the self-employed (one person, clocking by phone, orders)
 de.AufgabeTerminal=Terminal bei der Anmeldung starten
 en.AufgabeTerminal=Start terminal at logon
 de.Gruppe=Weitere Aufgaben:
@@ -68,6 +70,7 @@ en.Einrichten=Setting up tapGrid …
 Name: "server"; Description: "{cm:AufgabeServer}"; GroupDescription: "{cm:Gruppe}"
 Name: "server\ca"; Description: "{cm:AufgabeCA}"
 Name: "server\firewall"; Description: "{cm:AufgabeFirewall}"
+Name: "server\einzelplatz"; Description: "{cm:AufgabeEinzelplatz}"; Flags: unchecked
 Name: "terminal"; Description: "{cm:AufgabeTerminal}"; GroupDescription: "{cm:Gruppe}"; Flags: unchecked
 
 [Dirs]
@@ -92,6 +95,7 @@ Name: "{userstartup}\tapGrid Terminal"; Filename: "{app}\tapgrid-terminal.exe"; 
 Filename: "{app}\tapgrid-server.exe"; Parameters: "--konfiguration"; Flags: runhidden waituntilterminated
 ; Datenbank, erster Administrator, Zertifikate (beim Update bleibt alles erhalten)
 Filename: "{app}\tapgrid-server.exe"; Parameters: "--einrichten"; StatusMsg: "{cm:Einrichten}"; Flags: runhidden waituntilterminated; Tasks: server
+Filename: "{app}\tapgrid-server.exe"; Parameters: "--einrichten --einzelplatz"; Flags: runhidden waituntilterminated; Tasks: server\einzelplatz
 Filename: "{sys}\certutil.exe"; Parameters: "-f -addstore Root ""{#Daten}\tls\ca.crt"""; Flags: runhidden waituntilterminated; Tasks: server\ca
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""tapGrid"""; Flags: runhidden waituntilterminated; Tasks: server\firewall
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""tapGrid"" dir=in action=allow protocol=TCP localport=80,443"; Flags: runhidden waituntilterminated; Tasks: server\firewall

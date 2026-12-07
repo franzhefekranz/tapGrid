@@ -14,6 +14,8 @@
       <option value="hhmm" {{ 'selected' if w.stundenformat == 'hhmm' }}>{{ _('einst.stunden_hhmm') }}</option></select></div>
   </div>
   <p class="muted">{{ _('einst.begruessung_info') }}</p>
+  <p><label style="color:inherit"><input type="checkbox" name="einzelplatz" value="1" {{ 'checked' if w.einzelplatz=='1' }}> {{ _('einst.einzelplatz') }}</label></p>
+  <p class="muted">{{ _('einst.einzelplatz_info') }}</p>
   <p><label style="color:inherit"><input type="checkbox" name="pausenabzug" value="1" {{ 'checked' if w.pausenabzug=='1' }}> {{ _('einst.pausenabzug') }}</label></p>
   <p><label style="color:inherit"><input type="checkbox" name="montage_mitarbeiter" value="1" {{ 'checked' if w.montage_mitarbeiter=='1' }}> {{ _('einst.montage_mitarbeiter') }}</label></p>
   <p class="muted">{{ _('einst.montage_info') }}</p>

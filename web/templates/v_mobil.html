@@ -27,6 +27,14 @@
   <button name="aktion" value="koppeln">{{ _('mobil.v_code_erzeugen') }}</button>
 </form>
 
+<h2>{{ _('mobil.import_titel') }}</h2>
+<form class="box zeile" method="post" enctype="multipart/form-data">{{ csrf() }}
+  <div style="flex:1"><label>{{ _('mobil.import_datei') }}</label><input type="file" name="datei" accept=".json,application/json" required></div>
+  <button name="aktion" value="import">{{ _('mobil.import_knopf') }}</button>
+</form>
+<p class="muted">{{ _('mobil.import_info') }}</p>
+<p class="muted">{{ _('mobil.adressen') }}: {% for a in adressen %}<code>{{ a }}/mobil/</code>{{ ' · ' if not loop.last }}{% endfor %}</p>
+
 <h2>{{ _('mobil.v_stichprobe') }}</h2>
 <p class="muted">{{ _('mobil.v_stichprobe_info') }}
   {% if alle %}<a href="{{ url_for('mobil_verwaltung') }}">{{ _('mobil.v_nur_neue') }}</a>{% else %}<a href="{{ url_for('mobil_verwaltung', alle=1) }}">{{ _('mobil.v_alle') }}</a>{% endif %}</p>

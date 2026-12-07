@@ -74,6 +74,7 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
         if variante == "dsi":
             fw, fh = g.AKTIV_W + 2 * g.FENSTER_RAND, g.AKTIV_H + 2 * g.FENSTER_RAND
             fcx, fcy = W / 2, g.DISP_OBEN + g.DISP_H / 2 + dd
+            fr = 3.0
         elif variante == "tft":
             # Platine des Farbdisplays (gestrichelt, hinter dem Rahmen) mit Maßen ab Oberkante
             tw, th = g.TFT_PLATINE_W, g.TFT_PLATINE_H
@@ -92,10 +93,12 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
                 o.append(f'<text x="{X(tx + tw) + 8}" y="{Y(ty + th / 2) + i * 17}" class="klein">{zeile}</text>')
             fw, fh = g.TFT_AKTIV_W + 2 * g.TFT_FENSTER_RAND, g.TFT_AKTIV_H + 2 * g.TFT_FENSTER_RAND
             fcx, fcy = W / 2, ty + th / 2 + g.TFT_GLAS_DY
+            fr = g.TFT_AKTIV_R + g.TFT_FENSTER_RAND
         else:
             fw, fh = g.LCD_RAHMEN_W, g.LCD_RAHMEN_H
             fcx, fcy = W / 2, g.LCD_OBEN + 18.0 + dd
-        o.append(f'<rect x="{X(fcx - fw / 2)}" y="{Y(fcy - fh / 2)}" width="{fw * S}" height="{fh * S}" rx="3" class="fenster"/>')
+            fr = 0.8
+        o.append(f'<rect x="{X(fcx - fw / 2)}" y="{Y(fcy - fh / 2)}" width="{fw * S}" height="{fh * S}" rx="{fr * S}" class="fenster"/>')
         rx, ry, rw, rh = m["rahmen"]
         o.append(f'<rect x="{X(rx)}" y="{Y(ry)}" width="{rw * S}" height="{rh * S}" class="rahmen"/>')
         px, py, pw, ph = m["platine"]

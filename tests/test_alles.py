@@ -620,6 +620,107 @@ def test_auftraege_und_montage(con):
     con.commit()
 
 
+def test_mobil_auftraege_datei_einzelplatz(con):
+    """Auftrag beim Stempeln am Handy, automatische Zuordnung je Block, Datei-Import, CORS, Einzelplatz."""
+    import json as _json
+    from web.app import app
+    from zeit import mobil
+    c = app.test_client()
+    con.execute("INSERT INTO users(vorname,nachname,username,pw_hash,role,eintritt,pw_aendern) "
+                "VALUES ('Otto','Monteur','otto',?,'mitarbeiter','2026-01-01',0)", (generate_password_hash("geheim123"),))
+    db.set_setting(con, "mobil_aktiv", "1")
+    db.set_setting(con, "auftraege_aktiv", "1")
+    con.commit()
+    otto = con.execute("SELECT * FROM users WHERE username='otto'").fetchone()
+    tok = login(c, "hr")
+    r = c.post("/v/mobil", data={"csrf": tok, "aktion": "koppeln", "user": otto["id"], "name": "Handy Otto"})
+    code = re.search(r'monospace">([A-Z0-9]{4} [A-Z0-9]{4})<', r.get_data(as_text=True)).group(1)
+    k = c.post("/api/mobil/koppeln", json={"code": code, "ms": mobil.server_ms()}).get_json()
+    gid, key = k["geraet"], k["schluessel"]
+    con.execute("UPDATE mobile_geraete SET letzte_sync_ms=letzte_sync_ms-86400000 WHERE id=?", (gid,))  # seit gestern offline
+    con.commit()
+    kette = {"seq": 0, "hash": ""}
+
+    def eintrag(typ, ms, auftrag=None):
+        e = {"seq": kette["seq"] + 1, "typ": typ, "ms": ms, "tz": "Europe/Berlin", "offset": 60,
+             "vorher": kette["hash"], "quelle": "knopf", "tag": ""}
+        if auftrag is not None:              # neue App: Feld immer da; alte App: ohne Feld
+            e["auftrag"] = auftrag
+        e["mac"] = mobil.signatur(key, e)
+        kette["seq"], kette["hash"] = e["seq"], mobil.fingerabdruck(e)
+        return e
+
+    h, jetzt = 3600000, mobil.server_ms()
+    eintraege = [eintrag("in", jetzt - 4 * h, "A-1002"), eintrag("out", jetzt - 2 * h, ""),
+                 eintrag("in", jetzt - 2 * h + 1000, "B-1"), eintrag("out", jetzt - h, ""),
+                 eintrag("in", jetzt - h // 2)]                                       # alte App, ohne Auftrag
+    ms = mobil.server_ms()
+    r = c.post("/api/mobil/sync", headers={"Origin": "https://10.0.0.5"},
+               json={"geraet": gid, "ms": ms, "mac": mobil.signatur(key, {"seq": "sync", "typ": gid, "ms": ms}),
+                     "eintraege": eintraege})
+    erg = r.get_json()
+    assert erg["neu"] == 5 and erg["pruefen"] == 0, erg
+    assert r.headers["Access-Control-Allow-Origin"] == "https://10.0.0.5"
+    assert any(a["nummer"] == "A-1002" for a in erg["auftraege"]) and erg["adressen"]
+    assert not any(a["nummer"] == "A-1001" for a in erg["auftraege"])              # abgeschlossen
+    auto = con.execute("SELECT z.minuten, a.nummer FROM auftrag_zeiten z JOIN auftraege a ON a.id=z.auftrag_id "
+                       "WHERE z.user_id=? AND z.buchung_id IS NOT NULL ORDER BY z.id", (otto["id"],)).fetchall()
+    assert [(r["nummer"], r["minuten"]) for r in auto] == [("A-1002", 120), ("B-1", 60)], [tuple(r) for r in auto]
+    assert c.options("/api/mobil/sync", headers={"Origin": "https://10.0.0.5"}).headers.get(
+        "Access-Control-Allow-Methods")
+
+    # Datei: Gehen offline gestempelt, als Datei exportiert und am Notebook importiert
+    abstand_vorher = con.execute("SELECT uhr_abstand_ms FROM mobile_geraete WHERE id=?", (gid,)).fetchone()[0]
+    datei_eintraege = [eintrag("out", mobil.server_ms() + 30000, "")]                # nach der letzten Übertragung
+    export_ms = jetzt + 3 * 86400000                                                  # 3 Tage später exportiert
+    datei = {"format": "tapgrid-mobil-1", "geraet": gid, "ms": export_ms,
+             "mac": mobil.signatur(key, {"seq": "export", "typ": gid, "ms": export_ms}), "eintraege": datei_eintraege}
+    for erwartet in (1, 0):                                                           # zweiter Import: nichts neu
+        r = c.post("/v/mobil", data={"csrf": tok, "aktion": "import",
+                                     "datei": (io.BytesIO(_json.dumps(datei).encode()), "tapgrid.json")},
+                   content_type="multipart/form-data")
+        assert r.status_code == 302
+        n = con.execute("SELECT COUNT(*) FROM bookings WHERE user_id=?", (otto["id"],)).fetchone()[0]
+        assert n == 6, n
+    assert con.execute("SELECT uhr_abstand_ms FROM mobile_geraete WHERE id=?", (gid,)).fetchone()[0] == abstand_vorher
+    letzte = con.execute("SELECT * FROM bookings WHERE user_id=? ORDER BY id DESC", (otto["id"],)).fetchone()
+    assert letzte["validiert"] == 1, letzte["notiz"]                                 # Uhr gilt nicht als verstellt
+    falsch = dict(datei, mac="00" * 32)
+    r = c.post("/v/mobil", data={"csrf": tok, "aktion": "import",
+                                 "datei": (io.BytesIO(_json.dumps(falsch).encode()), "x.json")},
+               content_type="multipart/form-data", follow_redirects=True)
+    assert "keine gültige" in r.get_data(as_text=True)
+
+    # Korrektur: gelöschtes Gehen -> automatische Zuordnung des Blocks entfällt
+    b_out = con.execute("SELECT * FROM bookings WHERE user_id=? AND typ='out' ORDER BY ts LIMIT 1 OFFSET 1",
+                        (otto["id"],)).fetchone()
+    assert c.post(f"/v/tag/{otto['id']}/{b_out['ts'][:10]}", data={"csrf": tok, "aktion": "loeschen",
+                                                                  "bid": b_out["id"], "grund": "Test"}).status_code == 302
+    nummern = [r[0] for r in con.execute("SELECT a.nummer FROM auftrag_zeiten z JOIN auftraege a ON a.id=z.auftrag_id "
+                                         "WHERE z.user_id=? AND z.buchung_id IS NOT NULL", (otto["id"],))]
+    assert nummern == ["A-1002"], nummern
+    assert "⏱" in c.get(f"/tag/{b_out['ts'][:10]}?user={otto['id']}").get_data(as_text=True)
+
+    # Einzelplatz: Admin validiert eigene Buchungen, schlankes Menü
+    adm = con.execute("SELECT * FROM users WHERE username='admin'").fetchone()
+    con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, validiert) VALUES (?, '2026-11-20 08:00:00', 'in', "
+                "'selbst', 0)", (adm["id"],))
+    con.commit()
+    bid = con.execute("SELECT MAX(id) FROM bookings").fetchone()[0]
+    tok = login(c, "admin")
+    c.post("/v/validierung", data={"csrf": tok, "aktion": "validieren", "bid": bid})
+    assert con.execute("SELECT validiert FROM bookings WHERE id=?", (bid,)).fetchone()[0] == 0   # Vier-Augen
+    assert 'href="/antraege"' in c.get("/").get_data(as_text=True)
+    db.set_setting(con, "einzelplatz", "1")
+    con.commit()
+    c.post("/v/validierung", data={"csrf": tok, "aktion": "validieren", "bid": bid})
+    assert con.execute("SELECT validiert FROM bookings WHERE id=?", (bid,)).fetchone()[0] == 1
+    seite = c.get("/").get_data(as_text=True)
+    assert 'href="/antraege"' not in seite and 'href="/a/terminals"' not in seite
+    db.set_setting(con, "einzelplatz", "0")
+    con.commit()
+
+
 def test_stundenformat(con):
     """Stunden dezimal (Standard) oder h:mm – Einstellung wirkt auf Web, API (Terminals) und Formatierung."""
     from web.app import app
@@ -680,6 +781,7 @@ if __name__ == "__main__":
     test_mobil(con)
     test_kartennummer(con)
     test_auftraege_und_montage(con)
+    test_mobil_auftraege_datei_einzelplatz(con)
     test_stundenformat(con)
     test_st7789()
     test_farben()

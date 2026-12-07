@@ -24,6 +24,7 @@
   .gross { font-size:22px; font-weight:600; padding:26px 10px; color:#fff; }
   #kommen { background:var(--gruen); } #gehen { background:var(--rot); }
   .sek { background:#e6eaee; color:var(--dunkel); }
+  select { font:inherit; width:100%; padding:12px; border:1px solid #c9d1d9; border-radius:10px; background:#fff; }
   input { font:inherit; width:100%; padding:12px; border:1px solid #c9d1d9; border-radius:10px; letter-spacing:.15em; text-transform:uppercase; }
   .werte { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; margin-top:10px; }
   .werte b { display:block; font-size:20px; }
@@ -50,7 +51,13 @@
     <div class="karte">
       <h1 id="name"></h1>
       <div class="klein" id="naechste"></div>
+      <div id="auftrag_wahl" hidden style="margin-top:10px">
+        <label class="klein" for="auftrag">{{ _('mobil.auftrag') }}</label>
+        <select id="auftrag"></select>
+        <div class="klein" id="auftrag_laeuft"></div>
+      </div>
       <div class="knoepfe"><button id="kommen" class="gross">{{ _('mobil.kommen') }}</button><button id="gehen" class="gross">{{ _('mobil.gehen') }}</button></div>
+      <div class="knoepfe" style="grid-template-columns:1fr"><button id="wechseln" class="sek" hidden>{{ _('mobil.wechseln') }}</button></div>
       <div id="nfc" class="knoepfe" hidden><button id="nfc_lesen" class="sek">{{ _('mobil.nfc_lesen') }}</button><button id="nfc_schreiben" class="sek">{{ _('mobil.nfc_schreiben') }}</button></div>
     </div>
     <div class="karte">
@@ -63,6 +70,14 @@
       <p class="klein">{{ _('mobil.stand') }}: <span id="sync">–</span></p>
       <ul id="offen_liste"></ul>
       <div class="knoepfe" style="grid-template-columns:1fr"><button id="jetzt_uebertragen" class="sek">{{ _('mobil.jetzt_uebertragen') }}</button></div>
+      <div class="knoepfe"><button id="exportieren" class="sek">{{ _('mobil.exportieren') }}</button>
+        <button id="export_loeschen" class="sek" hidden>{{ _('mobil.export_loeschen') }}</button></div>
+      <details style="margin-top:12px"><summary class="klein">{{ _('mobil.adresse_titel') }}</summary>
+        <p class="klein">{{ _('mobil.adresse_info') }}</p>
+        <input id="adresse" inputmode="url" placeholder="192.168.43.17" style="text-transform:none;letter-spacing:0">
+        <div class="knoepfe" style="grid-template-columns:1fr"><button id="adresse_knopf" class="sek">{{ _('mobil.adresse_knopf') }}</button></div>
+        <ul id="adressen_liste"></ul>
+      </details>
     </div>
     <p class="klein">{{ _('mobil.hinweis') }}</p>
   </section>

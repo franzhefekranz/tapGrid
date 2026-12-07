@@ -146,13 +146,15 @@ def erzeugen(variante, sprache):
         name = "rfid" if abs(w - (g.RC522_W + 2 * g.RFID_RAHMEN_RAND)) < 0.01 else "display"
         if name == "display" and not (variante == "dsi" or info.get("tft")):
             continue
+        ir, hh = 0.0, RAHMEN_HOEHE
         if name == "rfid":
             iw, ih = g.RC522_W, g.RC522_H
-        elif info.get("tft"):       # Farbdisplay: Rahmen um das Glas
+        elif info.get("tft"):       # Farbdisplay: Rahmen um das Glas, Ecken gerundet, so hoch wie das Glas dick
             iw, ih = g.TFT_GLAS_W + g.TFT_SPIEL, g.TFT_GLAS_H + g.TFT_SPIEL
+            ir, hh = g.TFT_GLAS_R + g.TFT_SPIEL / 2, g.TFT_GLAS_D
         else:
             iw, ih = g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL
-        rahmen.append((cx, H - cy, iw, ih))
+        rahmen.append((cx, H - cy, iw, ih, ir, hh))
     leisten = []
     if variante.replace("_tft", "") in ("esp32", "c3"):
         for (cx, cy, w, h) in rueck.gravur_hinten:          # U aus drei Leisten, unten offen
@@ -190,10 +192,11 @@ def erzeugen(variante, sprache):
         "  hull() for (x = [rr2, w - rr2], y = [rr2, h - rr2]) translate([x, y, 0]) cylinder(r = rr2, h = d);",
         "}",
         "",
-        "module rahmen(cx, cy, iw, ih, z0, hh) {",
+        "module rahmen(cx, cy, iw, ih, z0, hh, ir = 0) {",
         "  translate([cx - iw / 2 - rahmen_w, cy - ih / 2 - rahmen_w, z0]) difference() {",
         "    cube([iw + 2 * rahmen_w, ih + 2 * rahmen_w, hh]);",
-        "    translate([rahmen_w, rahmen_w, -1]) cube([iw, ih, hh + 2]);",
+        "    translate([rahmen_w, rahmen_w, -1]) if (ir > 0) hull() for (x = [ir, iw - ir], y = [ir, ih - ir])",
+        "      translate([x, y, 0]) cylinder(r = ir, h = hh + 2); else cube([iw, ih, hh + 2]);",
         "  }",
         "}",
         "",
@@ -212,8 +215,8 @@ def erzeugen(variante, sprache):
         "        translate([wand, wand, wand - 1]) rbox(W - 2 * wand, H - 2 * wand, D - 2 * wand + 1, r - wand);",
         "      }",
     ]
-    for (cx, cy, iw, ih) in rahmen:
-        zeilen.append(f"      rahmen({cx:.3f}, {cy:.3f}, {iw:.3f}, {ih:.3f}, D - wand - rahmen_h, rahmen_h + 0.01);")
+    for (cx, cy, iw, ih, ir, hh) in rahmen:
+        zeilen.append(f"      rahmen({cx:.3f}, {cy:.3f}, {iw:.3f}, {ih:.3f}, D - wand - {hh}, {hh} + 0.01, {ir:.2f});")
     zeilen += [
         "    }",
         "    translate([0, 0, D - wand - 1]) linear_extrude(wand + 2) front_loecher();",

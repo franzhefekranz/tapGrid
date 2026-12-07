@@ -80,9 +80,12 @@ def kanonisch(e: dict) -> str:
     übereinstimmen.
 
     Felder in fester Reihenfolge, mit ``|`` getrennt: laufende Nummer, Art, Handyzeit (ms UTC),
-    Zeitzone, UTC-Abstand (min), Fingerabdruck des Vorgängers, Quelle (Knopf, NFC, Link) und Tag-Inhalt.
+    Zeitzone, UTC-Abstand (min), Fingerabdruck des Vorgängers, Quelle (Knopf, NFC, Link), Tag-Inhalt und –
+    seit es die Auftragswahl gibt – die Auftragsnummer. Einträge älterer App-Versionen haben kein Feld
+    ``auftrag``; für sie gilt der Text ohne dieses Feld, damit ihre Signatur gültig bleibt.
     """
-    return "|".join(str(e.get(k, "")) for k in ("seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"))
+    felder = ["seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"] + (["auftrag"] if "auftrag" in e else [])
+    return "|".join("" if e.get(k) is None else str(e.get(k)) for k in felder)
 
 
 def signatur(schluessel_hex: str, e: dict) -> str:
@@ -125,7 +128,7 @@ def _letzte_buchung(con, user_id: int, utc_ms: int):
     return beste, beste_zeit
 
 
-def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int) -> dict:
+def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int, datei=False) -> dict:
     """Gepufferte Einträge eines Handys prüfen und als Buchungen eintragen.
 
     Rückgabe: ``{"bis_seq": n, "neu": a, "pruefen": b}`` – das Handy löscht danach alle Einträge bis
@@ -142,11 +145,24 @@ def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int) -> dict:
     Die Handyzeit wird mit dem *aktuellen* Uhrabstand auf Serverzeit umgerechnet. Hat sich dieser
     Abstand seit der letzten Verbindung um mehr als ``UHR_TOLERANZ_MS`` geändert, wurde die Handyuhr
     verstellt; das betrifft dann alle Einträge dieser Übertragung.
+
+    datei: Die Einträge kommen als exportierte Datei (Import am Notebook), Tage nach dem Export. Dann
+    sagt der Vergleich „Handyzeit beim Export ↔ Serverzeit jetzt“ nichts über die Handyuhr; es gilt der
+    Uhrabstand der letzten direkten Verbindung (sonst 0), und der gespeicherte Abstand bleibt unverändert.
+
+    Ein Eintrag „Kommen“ mit Auftragsnummer setzt ``auftrag_id`` der Buchung; der Block bis zum nächsten
+    „Gehen“ wird über :func:`zeit.auftraege.aus_buchungen` automatisch diesem Auftrag zugeordnet.
     """
+    from zeit import auftraege
     jetzt = server_ms()
-    abstand = jetzt - int(handy_jetzt_ms)
-    uhr_verstellt = (geraet["uhr_abstand_ms"] is not None
-                     and abs(abstand - geraet["uhr_abstand_ms"]) > UHR_TOLERANZ_MS)
+    if datei:
+        abstand = geraet["uhr_abstand_ms"] or 0
+        uhr_verstellt = False
+    else:
+        abstand = jetzt - int(handy_jetzt_ms)
+        uhr_verstellt = (geraet["uhr_abstand_ms"] is not None
+                         and abs(abstand - geraet["uhr_abstand_ms"]) > UHR_TOLERANZ_MS)
+    tage = set()
     max_tage = db.get_int(con, "mobil_max_tage", 30)
     max_std = db.get_int(con, "mobil_max_stunden", 14)
     seq, vorher = geraet["letzte_seq"], geraet["letzter_hash"]
@@ -188,16 +204,32 @@ def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int) -> dict:
         ort = _ortszeit(utc_ms, e_off)
         utc_iso = datetime.fromtimestamp(utc_ms / 1000, timezone.utc).isoformat(timespec="seconds")
         notiz = i18n.t("mobil.notiz") + (": " + "; ".join(gruende) if gruende else "")
+        auftrag_id = None
+        nummer = str(e.get("auftrag") or "").strip()
+        if nummer and typ == "in":
+            a = con.execute("SELECT id FROM auftraege WHERE nummer=?", (nummer,)).fetchone()
+            if a:
+                auftrag_id = a["id"]
+            else:
+                notiz += " · " + i18n.t("mobil.auftrag_unbekannt", nummer=nummer)
         con.execute("INSERT INTO bookings(user_id, ts, typ, quelle, terminal, notiz, validiert, ts_utc, tz, "
-                    "utc_offset, geraet_id, stichprobe) VALUES (?,?,?,?,?,?,?,?,?,?,?,0)",
+                    "utc_offset, geraet_id, stichprobe, auftrag_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?)",
                     (geraet["user_id"], ort.strftime("%Y-%m-%d %H:%M:%S"), typ, "mobil", terminal, notiz,
-                     0 if gruende else 1, utc_iso, str(e.get("tz", ""))[:64], e_off, geraet["id"]))
+                     0 if gruende else 1, utc_iso, str(e.get("tz", ""))[:64], e_off, geraet["id"], auftrag_id))
+        tage.add(ort.date())
         neu += 1
         pruefen += 1 if gruende else 0
         seq, vorher, letzte_ms = e_seq, fingerabdruck(e), e_ms
-    con.execute("UPDATE mobile_geraete SET letzte_seq=?, letzter_hash=?, uhr_abstand_ms=?, letzte_sync_ms=?, "
-                "letzte_sync=? WHERE id=?", (max(seq, geraet["letzte_seq"]), vorher, abstand, jetzt, db.now_str(),
-                                             geraet["id"]))
+    if datei:
+        con.execute("UPDATE mobile_geraete SET letzte_seq=?, letzter_hash=? WHERE id=?",
+                    (max(seq, geraet["letzte_seq"]), vorher, geraet["id"]))
+    else:
+        con.execute("UPDATE mobile_geraete SET letzte_seq=?, letzter_hash=?, uhr_abstand_ms=?, letzte_sync_ms=?, "
+                    "letzte_sync=? WHERE id=?", (max(seq, geraet["letzte_seq"]), vorher, abstand, jetzt,
+                                                 db.now_str(), geraet["id"]))
+    # Blöcke mit Auftrag zuordnen; auch der Vortag, falls ein Block über Mitternacht dort begann
+    for d in sorted(tage | {d - timedelta(days=1) for d in tage}):
+        auftraege.aus_buchungen(con, geraet["user_id"], d)
     if neu:
         db.audit(con, None, "mobil_uebertragen", f"Gerät {geraet['id']} ({geraet['name']}): {neu} Buchungen, "
                                                  f"{pruefen} zur Prüfung")

@@ -16,20 +16,20 @@
     <a href="{{ url_for('index') }}" class="{{ 'akt' if ep=='index' }}">{{ _('nav.uebersicht') }}</a>
     <a href="{{ url_for('zeiten') }}" class="{{ 'akt' if ep=='zeiten' }}">{{ _('nav.zeiten') }}</a>
     {% if rolle_mind('selbst') %}<a href="{{ url_for('erfassen') }}" class="{{ 'akt' if ep=='erfassen' }}">{{ _('nav.erfassen') }}</a>{% endif %}
-    <a href="{{ url_for('antraege') }}" class="{{ 'akt' if ep=='antraege' }}">{{ _('nav.antraege') }}</a>
+    {% if not einzelplatz %}<a href="{{ url_for('antraege') }}" class="{{ 'akt' if ep=='antraege' }}">{{ _('nav.antraege') }}</a>{% endif %}
     {% if rolle_mind('hr') %}
-    <a href="{{ url_for('anwesenheit') }}" class="{{ 'akt' if ep=='anwesenheit' }}">{{ _('nav.anwesenheit') }}</a>
+    {% if not einzelplatz %}<a href="{{ url_for('anwesenheit') }}" class="{{ 'akt' if ep=='anwesenheit' }}">{{ _('nav.anwesenheit') }}</a>{% endif %}
     <a href="{{ url_for('mitarbeiter') }}" class="{{ 'akt' if ep in ('mitarbeiter','mitarbeiter_form') }}">{{ _('nav.mitarbeiter') }}</a>
-    <a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">{{ _('nav.antraege_pruefen') }}</a>
+    {% if not einzelplatz %}<a href="{{ url_for('antraege_bearbeiten') }}" class="{{ 'akt' if ep=='antraege_bearbeiten' }}">{{ _('nav.antraege_pruefen') }}</a>{% endif %}
     <a href="{{ url_for('validierung') }}" class="{{ 'akt' if ep=='validierung' }}">{{ _('nav.validierung') }}</a>
     <a href="{{ url_for('mobil_verwaltung') }}" class="{{ 'akt' if ep=='mobil_verwaltung' }}">{{ _('nav.mobil') }}</a>
     {% if auftraege_aktiv %}<a href="{{ url_for('auftraege_seite') }}" class="{{ 'akt' if ep in ('auftraege_seite','auftraege_auswertung') }}">{{ _('nav.auftraege') }}</a>{% endif %}
-    <a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">{{ _('nav.karten') }}</a>
+    {% if not einzelplatz %}<a href="{{ url_for('karten') }}" class="{{ 'akt' if ep=='karten' }}">{{ _('nav.karten') }}</a>{% endif %}
     <a href="{{ url_for('feiertage_seite') }}" class="{{ 'akt' if ep=='feiertage_seite' }}">{{ _('nav.feiertage') }}</a>
     {% endif %}
     {% if rolle_mind('admin') %}
     <a href="{{ url_for('einstellungen') }}" class="{{ 'akt' if ep=='einstellungen' }}">{{ _('nav.einstellungen') }}</a>
-    <a href="{{ url_for('terminals') }}" class="{{ 'akt' if ep=='terminals' }}">{{ _('nav.terminals') }}</a>
+    {% if not einzelplatz %}<a href="{{ url_for('terminals') }}" class="{{ 'akt' if ep=='terminals' }}">{{ _('nav.terminals') }}</a>{% endif %}
     <a href="{{ url_for('protokoll_seite') }}" class="{{ 'akt' if ep=='protokoll_seite' }}">{{ _('nav.protokoll') }}</a>
     {% endif %}
   </nav>

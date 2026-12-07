@@ -229,6 +229,16 @@ def paket_tapgrid(bau: Path) -> Path:
     (sd / "tapgrid-sicherung.timer").write_text(
         "[Unit]\nDescription=tapGrid Datensicherung taeglich (30 Tage)\n\n[Timer]\nOnCalendar=*-*-* 02:15\n"
         "Persistent=true\n\n[Install]\nWantedBy=timers.target\n")
+    # Neue IP-Adresse (Notebook im Handy-Hotspot, anderes WLAN): Zertifikat ergänzen und nginx neu laden,
+    # damit Handys das Notebook auch unter der neuen Adresse erreichen
+    nm = z / "etc" / "NetworkManager" / "dispatcher.d" / "90-tapgrid-zertifikat"
+    nm.parent.mkdir(parents=True)
+    nm.write_text('#!/bin/sh\n# tapGrid: bei neuer IP-Adresse das Server-Zertifikat ergänzen (nur wenn nginx läuft)\n'
+                  'case "$2" in up|dhcp4-change|connectivity-change) ;; *) exit 0 ;; esac\n'
+                  '[ -d /etc/tapgrid/tls ] && systemctl is-active --quiet nginx || exit 0\n'
+                  f'cd {PROG} && python3 -m zeit.zertifikat --ordner /etc/tapgrid/tls 2>/dev/null | '
+                  'grep -qi "neu\\|new" && systemctl reload nginx\nexit 0\n')
+    nm.chmod(0o755)
     nginx = z / "etc" / "nginx" / "sites-available" / "tapgrid"
     nginx.parent.mkdir(parents=True)
     shutil.copy2(WURZEL / "systemd" / "nginx-tapgrid.conf", nginx)

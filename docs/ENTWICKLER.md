@@ -111,7 +111,10 @@ Die Handy-App (`/mobil/`) ist eine Web-App ohne App Store. Ablauf:
 2. **Stempeln** (offline): Jede Buchung erhält laufende Nummer, Handyzeit (UTC), Zeitzone, UTC-Abstand, den Fingerabdruck der vorigen Buchung und eine HMAC-SHA256-Signatur. Gespeichert wird in IndexedDB.
 3. **Übertragen** (`POST /api/mobil/sync`), sobald `/api/mobil/ping` erreichbar ist: `zeit.mobil.uebertragen` prüft Signatur, Kette, Uhrabstand, Zeitraum und Plausibilität. Unauffällige Buchungen gelten sofort (Stichprobe durch HR), auffällige werden mit Begründung als „nicht validiert“ eingetragen.
 
-Der signierte Text (`mobil.kanonisch` in Python, Gegenstück in `mobil.js`) muss auf beiden Seiten Zeichen für Zeichen gleich sein.
+Der signierte Text (`mobil.kanonisch` in Python, Gegenstück in `mobil.js`) muss auf beiden Seiten Zeichen für Zeichen gleich sein. Das Feld `auftrag` (Auftragsnummer beim Kommen) steht nur im signierten Text, wenn die Buchung es enthält; ältere Handys ohne das Feld bleiben gültig. Die Signatur der Anfrage selbst (`seq: "sync"` bzw. `"export"`) enthält es nie.
+
+4. **Datei statt WLAN:** `exportieren()` in `mobil.js` schreibt `{"format": "tapgrid-mobil-1", "geraet", "ms", "mac", "eintraege"}` mit Anfrage-Signatur `seq: "export"`. `_mobil_datei_import` in `web/app.py` prüft sie und ruft `uebertragen(..., datei=True)`: Als Uhrabstand gilt der bei der letzten WLAN-Übertragung gemessene, weil Export- und Einlesezeit auseinanderliegen; bereits bekannte `seq` werden übersprungen.
+5. **Mehrere Adressen:** Die Sync-Antwort nennt unter `adressen` alle IPs des Servers (`zertifikat.eigene_ips`). Die App probiert der Reihe nach eigene Herkunft, letzte funktionierende Adresse, genannte und von Hand eingetragene Adressen. Für fremde Herkunft setzt `_cors_mobil` CORS-Kopfzeilen auf `/api/mobil/*` – unbedenklich, weil jede Anfrage dort per HMAC authentifiziert ist und keine Cookies gelten. `server.zertifikat_beobachten` lädt das Zertifikat im laufenden TLS-Kontext neu, sobald sich die IPs ändern (Linux-Paket: NetworkManager-Hook + nginx reload).
 
 ## 4. Datenmodell
 
@@ -139,6 +142,11 @@ users 1───n auftrag_zeiten  (user_id, datum) n───1 auftraege (auftra
 | `validiert` | 0 = selbst erfasst oder auffällig, wartet auf HR |
 | `ts_utc`, `tz`, `utc_offset` | nur Handy: echter Zeitpunkt und Zeitzone |
 | `stichprobe` | nur Handy: 0 = von HR noch nicht angesehen |
+| `auftrag_id` | nur `in` vom Handy: beim Kommen gewählter Auftrag |
+
+In `auftrag_zeiten` markiert `buchung_id IS NOT NULL` automatisch erzeugte Zeilen: `auftraege.aus_buchungen(con, user_id, datum)` löscht und erzeugt sie aus den Paaren Kommen-mit-Auftrag → nächstes Gehen neu. Aufgerufen wird es nach jeder Übertragung, Korrektur und Ablehnung für den Tag und den Vortag (Nachtschicht). Von Hand eingetragene Zeilen (`buchung_id IS NULL`) bleiben unberührt.
+
+Einstellung `einzelplatz` = 1 (Variante D): Vier-Augen-Prüfung bei Validierung entfällt, Menü ohne Anträge/Anwesenheit/Karten/Terminals; `tapgrid-server --einrichten --einzelplatz` setzt zusätzlich `mobil_aktiv`, `auftraege_aktiv`, `montage_mitarbeiter`.
 
 Auftragszeiten sind eine reine Zuordnung der Nettozeit eines Tages zu Aufträgen; sie ändern weder Buchungen noch Saldo. Montageeinsätze wirken nur auf den automatischen Pausenabzug in `calc.auswertung`.
 
@@ -161,7 +169,8 @@ Auftragszeiten sind eine reine Zuordnung der Nettozeit eines Tages zu Aufträgen
 | --- | --- |
 | `GET /api/mobil/ping` | Erreichbarkeit (nur im Firmen-WLAN), Serverzeit in ms |
 | `POST /api/mobil/koppeln` `{"code", "ms"}` | Schlüssel abholen (genau einmal) |
-| `POST /api/mobil/sync` `{"geraet", "ms", "mac", "eintraege"}` | Buchungen übertragen; Antwort mit `bis_seq`, Heute, Saldo, letzter Buchung |
+| `POST /api/mobil/sync` `{"geraet", "ms", "mac", "eintraege"}` | Buchungen übertragen; Antwort mit `bis_seq`, Heute, Saldo, letzter Buchung (mit `auftrag`), `auftraege` (offene, falls eingeschaltet), `stundenformat`, `adressen` |
+| `POST /verwaltung/mobil` `aktion=import`, Datei | Exportdatei der App einlesen (Weboberfläche, HR) |
 
 ### 5.3 Weboberfläche
 

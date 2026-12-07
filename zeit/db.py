@@ -100,7 +100,8 @@ CREATE TABLE IF NOT EXISTS bookings (
     tz         TEXT,      -- mobile Buchung: Zeitzone des Handys, z. B. Asia/Shanghai
     utc_offset INTEGER,   -- mobile Buchung: Abstand Ortszeit – UTC in Minuten
     geraet_id  INTEGER,   -- mobile Buchung: gekoppeltes Handy
-    stichprobe INTEGER    -- mobile Buchung: 0 = von HR noch nicht angesehen, 1 = angesehen
+    stichprobe INTEGER,   -- mobile Buchung: 0 = von HR noch nicht angesehen, 1 = angesehen
+    auftrag_id INTEGER    -- beim Kommen gewählter Auftrag (Handy); der Block bis zum Gehen zählt dafür
 );
 CREATE INDEX IF NOT EXISTS idx_bookings_user_ts ON bookings(user_id, ts);
 CREATE TABLE IF NOT EXISTS absences (
@@ -205,7 +206,8 @@ CREATE TABLE IF NOT EXISTS auftrag_zeiten (
     minuten     INTEGER NOT NULL CHECK (minuten > 0),
     notiz       TEXT,
     erfasst_von INTEGER,
-    erfasst_am  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    erfasst_am  TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+    buchung_id  INTEGER     -- gesetzt = automatisch aus einem gestempelten Block (Kommen mit Auftrag)
 );
 CREATE INDEX IF NOT EXISTS idx_auftrag_zeiten_tag ON auftrag_zeiten(user_id, datum);
 CREATE INDEX IF NOT EXISTS idx_auftrag_zeiten_auftrag ON auftrag_zeiten(auftrag_id, datum);
@@ -224,6 +226,7 @@ DEFAULT_SETTINGS = {
     "mobil_max_stunden": "14",    # längere Arbeitsblöcke gehen zur Prüfung an HR
     "stundenformat": "dezimal",   # Stunden als 7,75 (dezimal) oder 7:45 (hhmm); Uhrzeiten immer hh:mm
     "auftraege_aktiv": "0",       # Stunden Aufträgen zuordnen (Menü „Aufträge“)
+    "einzelplatz": "0",           # eine Person (Selbstständige): keine Vier-Augen-Sperren, schlankes Menü
     "montage_mitarbeiter": "1",   # Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren
 }
 
@@ -264,13 +267,15 @@ def migrieren(con: sqlite3.Connection) -> None:
     weil ``bookings`` auf ``users`` verweist.
     """
     for spalte, typ in (("ts_utc", "TEXT"), ("tz", "TEXT"), ("utc_offset", "INTEGER"), ("geraet_id", "INTEGER"),
-                        ("stichprobe", "INTEGER")):
+                        ("stichprobe", "INTEGER"), ("auftrag_id", "INTEGER")):
         if spalte not in _spalten(con, "bookings"):
             con.execute(f"ALTER TABLE bookings ADD COLUMN {spalte} {typ}")
     if "validiert" not in _spalten(con, "bookings"):
         con.execute("ALTER TABLE bookings ADD COLUMN validiert INTEGER NOT NULL DEFAULT 1")
         con.execute("ALTER TABLE bookings ADD COLUMN validiert_von INTEGER")
         con.execute("ALTER TABLE bookings ADD COLUMN validiert_am TEXT")
+    if _spalten(con, "auftrag_zeiten") and "buchung_id" not in _spalten(con, "auftrag_zeiten"):
+        con.execute("ALTER TABLE auftrag_zeiten ADD COLUMN buchung_id INTEGER")
     sql = con.execute("SELECT sql FROM sqlite_master WHERE name='users'").fetchone()["sql"]
     if "sprache" not in _spalten(con, "users"):
         con.execute("ALTER TABLE users ADD COLUMN sprache TEXT")

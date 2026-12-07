@@ -142,6 +142,21 @@ def http_app(ca_datei: Path, https_port: int):
     return app
 
 
+def einzelplatz_einrichten():
+    """Einstellungen für Selbstständige: eine Person, Handy stempeln, Aufträge, Montage ohne Pausenabzug selbst.
+
+    Der Administrator ist zugleich der einzige Mitarbeiter; er koppelt sein eigenes Handy unter
+    **Mobil stempeln** und bekommt den Kopplungscode wie sonst ein Mitarbeiter.
+    """
+    con = db.connect()
+    db.init(con)
+    for k, v in (("einzelplatz", "1"), ("mobil_aktiv", "1"), ("auftraege_aktiv", "1"), ("montage_mitarbeiter", "1")):
+        db.set_setting(con, k, v)
+    db.audit(con, None, "einstellungen", "Einzelplatz eingerichtet")
+    con.commit()
+    con.close()
+
+
 def _laufen(srv):
     """Anfragen bedienen bis zum Ende – cheroot heißt serve(), Werkzeug serve_forever()."""
     (getattr(srv, "serve_forever", None) or srv.serve)()
@@ -155,6 +170,7 @@ def _starten(app, port, zertifikat=None, schluessel=None):
         if zertifikat:
             from cheroot.ssl.builtin import BuiltinSSLAdapter
             srv.ssl_adapter = BuiltinSSLAdapter(str(zertifikat), str(schluessel))
+            srv.tls_kontext = srv.ssl_adapter.context      # für den Zertifikatswechsel bei neuer IP
         srv.prepare()
         return srv
     except ImportError:
@@ -164,7 +180,36 @@ def _starten(app, port, zertifikat=None, schluessel=None):
             import ssl
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             ctx.load_cert_chain(str(zertifikat), str(schluessel))
-        return make_server("0.0.0.0", port, app, threaded=True, ssl_context=ctx)
+        srv = make_server("0.0.0.0", port, app, threaded=True, ssl_context=ctx)
+        srv.tls_kontext = ctx
+        return srv
+
+
+def zertifikat_beobachten(cfg, srv, intervall=30):
+    """Hintergrund-Thread: Bekommt der Rechner eine neue IP-Adresse (Notebook im Handy-Hotspot, anderes WLAN),
+    wird das Server-Zertifikat um sie ergänzt und ohne Neustart geladen.
+
+    ``SSLContext.load_cert_chain`` auf dem laufenden Kontext gilt für alle neuen Verbindungen. So erreicht
+    das Handy das Notebook auch unter der neuen Adresse, ohne dass jemand tapGrid neu starten muss.
+    """
+    from zeit import zertifikat
+    s = cfg["server"]
+    tls = Path(s["tls_ordner"])
+    kontext = getattr(srv, "tls_kontext", None)
+    if kontext is None:
+        return
+
+    def schleife():
+        while True:
+            time.sleep(intervall)
+            try:
+                if zertifikat.erstellen(tls, s.get("name") or None)["neu"]:
+                    kontext.load_cert_chain(str(tls / "server.crt"), str(tls / "server.key"))
+                    print("Zertifikat für neue Adresse geladen:", ", ".join(zertifikat.eigene_ips()))
+            except Exception as e:          # noqa: BLE001 – nie den Server stören
+                print("Zertifikat konnte nicht erneuert werden:", e)
+
+    threading.Thread(target=schleife, daemon=True).start()
 
 
 def main(argv=None):
@@ -181,6 +226,8 @@ def main(argv=None):
     ap.add_argument("--behalten", type=int, default=30, help="Sicherungen so viele Tage aufheben (Standard 30)")
     ap.add_argument("--passwort-zuruecksetzen", metavar="BENUTZER",
                     help="neues Zufallspasswort für BENUTZER setzen (muss bei der Anmeldung geändert werden)")
+    ap.add_argument("--einzelplatz", action="store_true",
+                    help="Einzelplatz für Selbstständige einrichten: eine Person, Handy stempeln und Aufträge an")
     ap.add_argument("--version", action="version", version=VERSION)
     a = ap.parse_args(argv)
     if a.konfiguration:
@@ -204,6 +251,9 @@ def main(argv=None):
         print(f"Neues Passwort für {a.passwort_zuruecksetzen}: {pw}  (bei der Anmeldung ändern)")
         return 0
     info = einrichten(cfg, a.passwortdatei, mit_tls=not a.ohne_tls)
+    if a.einzelplatz:
+        einzelplatz_einrichten()
+        print("Einzelplatz eingerichtet: Mobil stempeln und Aufträge eingeschaltet")
     if info["passwort"]:
         print(f"Erster Administrator: admin / {info['passwort']}  (steht auch in {info['passwortdatei']})")
     if a.einrichten:
@@ -216,6 +266,7 @@ def main(argv=None):
     tls = Path(s["tls_ordner"])
     https_port, http_port = int(s["https_port"]), int(s["http_port"])
     srv = _starten(OhneWeiterleitungsKoepfe(flask_app), https_port, tls / "server.crt", tls / "server.key")
+    zertifikat_beobachten(cfg, srv)
     if http_port:
         try:
             weiter = _starten(http_app(tls / "ca.crt", https_port), http_port)
