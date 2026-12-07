@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "filename": "tapgrid_pi_st7789_en.kicad_pro",
+    "version": 1
+  },
+  "sheets": [
+    [
+      "299248d6-b1df-5c31-bcc1-30e9c50f001d",
+      "Root"
+    ]
+  ],
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  }
+}

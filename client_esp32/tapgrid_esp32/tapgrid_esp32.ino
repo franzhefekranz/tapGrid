@@ -181,10 +181,12 @@ void melden(const char *art, const String &gross, const String &titel, const Str
 // Gleiche Bildschirme wie terminal/st7789.py am Pi: Ruhe mit großer Uhr, farbige Buchungsbildschirme.
 // Die Adafruit-Schriften kennen nur ASCII – Umlaute werden umschrieben (ä -> ae).
 #ifdef ANZEIGE_ST7789
-// Farben im 16-Bit-Format des Displays (RGB565), wie FARBEN in terminal/st7789.py
-static const uint16_t F_RUHE = 0x10C4, F_KOMMEN = 0x1407, F_GEHEN = 0x1A7B, F_INFO = 0xED81,
-                      F_OFFLINE = 0xEAC1, F_FEHLER = 0xB8E3, F_WEISS = 0xFFFF, F_GRAU = 0x9D15,
-                      F_HELLGRAU = 0xD6BB, F_BLAU = 0x653F, F_DUNKEL = 0x10C4;
+// Farben im 16-Bit-Format des Displays (RGB565) aus terminal/farben.py – dieselben wie am Touch-Display
+// und am Pi-Farbdisplay. Ausgeben mit:  python3 -m terminal.farben   (tests/test_alles.py prüft sie)
+static const uint16_t F_RUHE = 0x10A3, F_SCHRIFT = 0xEF7E, F_KOPF = 0x8D16, F_DATUM = 0xBE3A,
+                      F_AKZENT = 0x1B7D, F_SYMBOL = 0x5D3F,
+                      F_KOMMEN = 0x1BE6, F_GEHEN = 0x1A7B, F_INFO = 0xED81, F_INFO_SCHRIFT = 0x10C4,
+                      F_OFFLINE = 0xEAC1, F_FEHLER = 0xB103, F_WEISS = 0xFFFF;
 String farbRuheAlt;     // zuletzt gezeichneter Ruhebildschirm; leer = neu zeichnen
 
 // UTF-8 dekodieren und für die Adafruit-Schriften (nur ASCII 0x20–0x7E) umschreiben:
@@ -250,7 +252,7 @@ void farbMeldung(const char *art, const String &gross, const String &titel, cons
   uint16_t hg = F_FEHLER, schrift = F_WEISS;
   if (!strcmp(art, "kommen")) hg = F_KOMMEN;
   else if (!strcmp(art, "gehen")) hg = F_GEHEN;
-  else if (!strcmp(art, "info")) { hg = F_INFO; schrift = F_DUNKEL; }
+  else if (!strcmp(art, "info")) { hg = F_INFO; schrift = F_INFO_SCHRIFT; }
   else if (!strcmp(art, "offline")) hg = F_OFFLINE;
   farbRuheAlt = "";                                    // danach Ruhebildschirm neu zeichnen
   tft.fillScreen(hg);
@@ -270,23 +272,25 @@ void farbRuhe(const String &uhr, const String &datum, const String &zeile2, bool
   alt = schluessel;
   tft.fillScreen(F_RUHE);
   int y = 12;
-  y += tftMitte(y, TERMINAL_NAME, &FreeSans9pt7b, F_GRAU) + 40;
+  y += tftMitte(y, TERMINAL_NAME, &FreeSans9pt7b, F_KOPF) + 40;
   tft.setTextSize(2);                                   // Uhr: 24-pt-Schrift doppelt
-  y += tftMitte(y, uhr, &FreeSansBold24pt7b, F_WEISS) + 24;
+  y += tftMitte(y, uhr, &FreeSansBold24pt7b, F_SCHRIFT) + 24;
   tft.setTextSize(1);
-  y += tftMitte(y, datum, &FreeSansBold12pt7b, F_HELLGRAU) + 30;
+  y += tftMitte(y, datum, &FreeSansBold12pt7b, F_DATUM) + 26;
   int cx = tft.width() / 2;                             // Kartensymbol mit Funkwellen
-  tft.drawRoundRect(cx - 30, y, 40, 26, 4, F_BLAU); tft.drawRoundRect(cx - 29, y + 1, 38, 24, 4, F_BLAU);
+  tft.drawRoundRect(cx - 30, y, 40, 26, 4, F_SYMBOL); tft.drawRoundRect(cx - 29, y + 1, 38, 24, 4, F_SYMBOL);
   for (int r = 8; r <= 20; r += 6) for (int d = -2; d <= 2; d++) {
     float a = d * 0.33f;
-    tft.fillCircle(cx + 14 + r * cosf(a), y + 13 + r * sinf(a), 1, F_BLAU);
+    tft.fillCircle(cx + 14 + r * cosf(a), y + 13 + r * sinf(a), 1, F_SYMBOL);
   }
-  y += 44;
+  y += 38;
   if (fehler) {
     tft.fillRect(0, tft.height() - 36, tft.width(), 36, F_FEHLER);
     tftMitte(tft.height() - 28, zeile2, &FreeSansBold12pt7b, F_WEISS);
   } else {
-    tftMitte(y, zeile2, &FreeSansBold12pt7b, F_BLAU);
+    // Aufforderung als blaues Feld mit weißer Schrift – wie „Karte vorhalten“ am Touch-Display
+    tft.fillRoundRect(12, y, tft.width() - 24, 38, 10, F_AKZENT);
+    tftMitte(y + 9, zeile2, &FreeSansBold12pt7b, F_WEISS);
   }
 }
 #endif
@@ -297,8 +301,8 @@ void farbText(const String &z1, const String &z2) {
   farbRuheAlt = "";
   tft.fillScreen(F_RUHE);
   int y = tft.height() / 2 - 40;
-  y += tftMitte(y, z1, &FreeSansBold12pt7b, F_WEISS) + 16;
-  tftAbsatz(y, z2, &FreeSans9pt7b, F_HELLGRAU, 6);
+  y += tftMitte(y, z1, &FreeSansBold12pt7b, F_SCHRIFT) + 16;
+  tftAbsatz(y, z2, &FreeSans9pt7b, F_DATUM, 6);
 }
 #else
 void farbText(const String &, const String &) {}

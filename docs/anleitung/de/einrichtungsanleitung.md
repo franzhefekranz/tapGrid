@@ -827,7 +827,7 @@ Die Platine (60 × 39,5 mm) sitzt waagerecht und mittig, die Stiftleiste rechts 
 - [ ] Pi startet nach Stromunterbrechung ohne Eingriff, Terminal erscheint im Vollbild
 - [ ] Display geht auch nach 15 Minuten ohne Berührung nicht aus
 - [ ] Uhrzeit am Terminal stimmt (`timedatectl`: synchronized yes)
-- [ ] Karte durch das Holz lesbar: grün „KOMMEN“, zweites Vorhalten nach 60 s orange „GEHEN“
+- [ ] Karte durch das Holz lesbar: grün „KOMMEN“, zweites Vorhalten nach 60 s blau „GEHEN“
 - [ ] LEDs und Summer reagieren
 - [ ] Unbekannte Karte erscheint unter **Karten** in der Weboberfläche
 - [ ] Weboberfläche von einem Büro-PC erreichbar, Anmeldung als Admin klappt
@@ -842,7 +842,7 @@ Zusätzlich bei Server und Clients:
 - [ ] `sudo hwclock -r` liefert die richtige Zeit; nach Neustart ohne Netzwerkkabel stimmt die Uhr
 - [ ] Weboberfläche nur noch per `https://` erreichbar, `http://` leitet um; kein Zertifikatsfehler auf den Büro-PCs
 - [ ] Jeder Client erscheint unter **Terminals** als online
-- [ ] Netzwerkkabel am Client ziehen, Karte vorhalten: lila „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche
+- [ ] Netzwerkkabel am Client ziehen, Karte vorhalten: orange „GESPEICHERT“; Kabel wieder stecken: Buchung erscheint innerhalb von 30 s in der Weboberfläche
 - [ ] Clients: `findmnt /` zeigt `overlay`, `sudo tapgrid-puffer-einrichten status` zeigt `TGPUFFER eingehängt`
 - [ ] Netzwerkkabel am Client ziehen, Karte vorhalten, Client vom Strom trennen und wieder starten, Kabel stecken: Buchung kommt trotzdem an
 - [ ] Spiegelung (falls eingerichtet): Einstellungen zeigen „Synchron“, neue Buchung ist in der externen Datenbank sichtbar
@@ -1170,8 +1170,9 @@ GPIO8 und GPIO9 sind Boot-Pins und müssen beim Start auf high liegen; die Pull-
 
 Alle Schaltungen gibt es zusätzlich als KiCad-Projekt (KiCad 8 oder 9) im Ordner `schaltplan/kicad/`, mit eigener Bauteilbibliothek `tapgrid.kicad_sym`. Verbunden wird über Netzlabels: gleiche Namen sind miteinander verbunden. Die Pinbelegung ist dieselbe wie in Kapitel 3 und 12; die elektrische Regelprüfung (ERC) meldet keine Fehler.
 
-- **Ansehen und drucken:** `schaltplan/kicad/export/tapGrid_Schaltplaene_de.pdf` enthält alle drei Pläne (englisch: `tapGrid_schematics_en.pdf`), dazu je Plan eine SVG-Datei.
-- **Bearbeiten:** `tapgrid_pi.kicad_pro`, `tapgrid_esp32.kicad_pro` oder `tapgrid_esp32c3.kicad_pro` in KiCad öffnen.
+- **Ansehen und drucken:** `schaltplan/kicad/export/tapGrid_Schaltplaene_de.pdf` enthält alle Pläne (englisch: `tapGrid_schematics_en.pdf`), dazu je Plan eine SVG-Datei.
+- **Farbdisplay ST7789:** Dieselben drei Pläne mit Farbdisplay statt LCD 1602 heißen `tapgrid_pi_st7789`, `tapgrid_esp32_st7789` und `tapgrid_esp32c3_st7789`. Am ESP32 entfällt der Pegelwandler, weil Display und RC522 beide mit 3,3 V arbeiten.
+- **Bearbeiten:** die passende `.kicad_pro`-Datei (z. B. `tapgrid_pi.kicad_pro`) in KiCad öffnen.
 - **Neu erzeugen:** Die Pläne entstehen aus `python3 schaltplan/kicad/kicad_erzeugen.py`; nach dem Push prüft der Workflow „KiCad-Schaltpläne“ sie mit KiCad und exportiert PDF und SVG neu.
 
 ![Bild 5: Raspberry Pi (Terminal oder Server) mit RC522, LEDs, Summer, LCD 1602 und DS3231](../bilder/de/e_kicad_pi.png)

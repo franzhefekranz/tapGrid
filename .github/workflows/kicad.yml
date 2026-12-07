@@ -36,8 +36,12 @@ jobs:
           done
           # je Sprache ein gemeinsames PDF mit allen Schaltplänen
           sudo apt-get install -y -qq poppler-utils > /dev/null
-          pdfunite export/tapgrid_pi.pdf export/tapgrid_esp32.pdf export/tapgrid_esp32c3.pdf export/tapGrid_Schaltplaene_de.pdf
-          pdfunite export/tapgrid_pi_en.pdf export/tapgrid_esp32_en.pdf export/tapgrid_esp32c3_en.pdf export/tapGrid_schematics_en.pdf
+          pdfunite export/tapgrid_pi.pdf export/tapgrid_esp32.pdf export/tapgrid_esp32c3.pdf \
+            export/tapgrid_pi_st7789.pdf export/tapgrid_esp32_st7789.pdf export/tapgrid_esp32c3_st7789.pdf \
+            export/tapGrid_Schaltplaene_de.pdf
+          pdfunite export/tapgrid_pi_en.pdf export/tapgrid_esp32_en.pdf export/tapgrid_esp32c3_en.pdf \
+            export/tapgrid_pi_st7789_en.pdf export/tapgrid_esp32_st7789_en.pdf export/tapgrid_esp32c3_st7789_en.pdf \
+            export/tapGrid_schematics_en.pdf
           ls -la export
           cat export/*.erc.txt | head -150
           exit $fehler

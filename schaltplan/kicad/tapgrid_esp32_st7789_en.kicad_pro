@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "filename": "tapgrid_esp32_st7789_en.kicad_pro",
+    "version": 1
+  },
+  "sheets": [
+    [
+      "ae7a2ffc-b0bc-5282-9723-848ee5ce89bf",
+      "Root"
+    ]
+  ],
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  }
+}

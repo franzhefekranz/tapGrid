@@ -49,8 +49,8 @@ Nach dem Vorhalten erscheint für etwa 5 Sekunden eine farbige Meldung mit Ihrem
 | Farbe | Meldung | Ton | LED | Bedeutung |
 | --- | --- | --- | --- | --- |
 | Grün | KOMMEN 07:42 | 1 kurzer Piep | grün leuchtet | Arbeitsbeginn gebucht |
-| Orange | GEHEN 16:31 | 2 kurze Pieps | grün blinkt 2× | Arbeitsende gebucht |
-| Blau | Schon gebucht | 1 leiser Piep | grün flackert | Karte innerhalb von 60 Sekunden erneut vorgehalten; nichts wurde gebucht |
+| Blau | GEHEN 16:31 | 2 kurze Pieps | grün blinkt 2× | Arbeitsende gebucht |
+| Gelb | Schon gebucht | 1 leiser Piep | grün flackert | Karte innerhalb von 60 Sekunden erneut vorgehalten; nichts wurde gebucht |
 | Rot | Karte unbekannt / gesperrt | langer Ton | rot leuchtet | Karte ist niemandem zugeordnet oder gesperrt; bei HR melden und die angezeigte UID nennen |
 
 ### Pausen
@@ -68,7 +68,7 @@ Haben Sie morgens oder abends nicht gestempelt, beantragen Sie die fehlende Buch
 
 ### Server nicht erreichbar
 
-Weitere Terminals (z. B. in Werkstatt oder Lager) buchen über das Netzwerk beim zentralen Server. Ist die Verbindung kurz unterbrochen, zeigt das Terminal eine lila Meldung „GESPEICHERT“: Die Buchung wird zwischengespeichert und automatisch nachgereicht, sobald der Server wieder erreichbar ist. Ob es „Kommen“ oder „Gehen“ wird, entscheidet dann der Server. In der Monatsansicht erscheint die Buchung violett mit dem Hinweis „offline nachgereicht“.
+Weitere Terminals (z. B. in Werkstatt oder Lager) buchen über das Netzwerk beim zentralen Server. Ist die Verbindung kurz unterbrochen, zeigt das Terminal eine orange Meldung „GESPEICHERT“: Die Buchung wird zwischengespeichert und automatisch nachgereicht, sobald der Server wieder erreichbar ist. Ob es „Kommen“ oder „Gehen“ wird, entscheidet dann der Server. In der Monatsansicht erscheint die Buchung violett mit dem Hinweis „offline nachgereicht“.
 
 ![Bild 3a: Terminal ohne Serververbindung](../bilder/de/bild3a.png)
 
@@ -413,10 +413,10 @@ In den **Einstellungen** gilt die neue **Sperrzeit gleiche Karte** für alle Ter
 | --- | --- | --- |
 | Terminal zeigt rot „Karte unbekannt“ | Karte ist niemandem zugeordnet | HR ordnet die Karte unter **Karten** zu (4.4) |
 | Terminal zeigt rot „Karte gesperrt“ | Mitarbeiter ist inaktiv | HR oder Admin setzt den Mitarbeiter wieder auf aktiv |
-| Terminal zeigt blau „Schon gebucht“ | Karte innerhalb von 60 s erneut vorgehalten | nichts tun; nach 60 s ist wieder eine Buchung möglich |
+| Terminal zeigt gelb „Schon gebucht“ | Karte innerhalb von 60 s erneut vorgehalten | nichts tun; nach 60 s ist wieder eine Buchung möglich |
 | Karte piept nicht | Karte zu weit weg, schräg oder kein 13,56-MHz-Chip (MIFARE) | Karte flach und mittig auf das Symbol legen; Statuszeile am Terminal prüfen |
 | Statuszeile „RFID-Leser Fehler“ | Leser nicht erreichbar | IT: Verkabelung und SPI prüfen (siehe README) |
-| Terminal zeigt lila „GESPEICHERT“ | Server kurz nicht erreichbar | nichts tun, die Buchung wird nachgereicht; bei längerer Störung IT informieren |
+| Terminal zeigt orange „GESPEICHERT“ | Server kurz nicht erreichbar | nichts tun, die Buchung wird nachgereicht; bei längerer Störung IT informieren |
 | Terminal meldet „Terminal am Server nicht freigegeben“ | Terminal gesperrt oder Token falsch | Admin prüft unter **Terminals** |
 
 ### Zeiten und Weboberfläche

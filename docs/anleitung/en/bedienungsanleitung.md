@@ -52,8 +52,8 @@ After holding the card, a coloured message appears for about 5 seconds with your
 | Colour | Message | Sound | LED | Meaning |
 | --- | --- | --- | --- | --- |
 | Green | CLOCK IN 07:42 | 1 short beep | green on | start of work recorded |
-| Orange | CLOCK OUT 16:31 | 2 short beeps | green flashes 2× | end of work recorded |
-| Blue | Already recorded | 1 soft beep | green flickers | card held again within 60 seconds; nothing was recorded |
+| Blue | CLOCK OUT 16:31 | 2 short beeps | green flashes 2× | End of work booked |
+| Yellow | Already booked | 1 soft beep | green flickers | Card presented again within 60 seconds; nothing was booked |
 | Red | Unknown card / card blocked | long tone | red on | the card is not assigned to anyone or is blocked; tell HR and give the UID shown |
 
 ### Breaks
@@ -71,7 +71,7 @@ If you did not clock in the morning or in the evening, request the missing entry
 
 ### Server not reachable
 
-Additional terminals (e.g. in the workshop or warehouse) record entries on the central server via the network. If the connection is briefly interrupted, the terminal shows a purple message “SAVED”: the entry is buffered and submitted automatically as soon as the server is reachable again. Whether it becomes “clock in” or “clock out” is then decided by the server. In the monthly view the entry appears in purple with the note “submitted after being offline”.
+Further terminals (e.g. in the workshop or warehouse) book via the network at the central server. If the connection is briefly interrupted, the terminal shows an orange “SAVED” message: the booking is buffered and submitted automatically as soon as the server is reachable again. Whether it becomes “clock in” or “clock out” is then decided by the server. In the monthly view the booking appears in purple with the note “submitted after being offline”.
 
 ![Figure 3a: Terminal without server connection](../bilder/en/bild3a.png)
 
@@ -416,10 +416,10 @@ In the **Settings**, the **lock time for the same card** applies to all terminal
 | --- | --- | --- |
 | Terminal shows red “Unknown card” | card is not assigned to anyone | HR assigns the card under **Cards** (4.4) |
 | Terminal shows red “Card blocked” | employee is inactive | HR or admin sets the employee to active again |
-| Terminal shows blue “Already recorded” | card held again within 60 s | do nothing; another entry is possible after 60 s |
+| Terminal shows yellow “Already booked” | Card presented again within 60 s | do nothing; a booking is possible again after 60 s |
 | Card does not beep | card too far away, at an angle, or not a 13.56 MHz chip (MIFARE) | place the card flat and centred on the symbol; check the status line on the terminal |
 | Status line “RFID reader error” | reader not reachable | IT: check wiring and SPI (see README) |
-| Terminal shows purple “SAVED” | server briefly unreachable | do nothing, the entry is submitted later; inform IT if the problem lasts |
+| Terminal shows orange “SAVED” | Server briefly unreachable | do nothing, the booking will be submitted later; inform IT if the fault persists |
 | Terminal reports “Terminal not authorised on the server” | terminal blocked or wrong token | admin checks under **Terminals** |
 
 ### Times and web interface

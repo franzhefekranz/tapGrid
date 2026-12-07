@@ -238,7 +238,7 @@ body{margin:0;font-family:'DejaVu Sans',sans-serif;background:#fff}
  background:#1f6feb;border-radius:14px;padding:12px 24px}
 .status{position:absolute;bottom:12px;width:100%;text-align:center;font-size:15px;color:#6f8193}
 .m{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px;box-sizing:border-box}
-.kommen{background:#1a7f37}.gehen{background:#9a6700}.fehler{background:#b42318}.info{background:#1f4f8a}.offline{background:#5b3e96}
+__MELDUNGSFARBEN__
 .mt{font-size:36px;font-weight:600}.mg{font-size:72px;font-weight:700;margin:6px 0}.mx{font-size:26px;white-space:pre-line}
 .raster{display:grid;grid-template-columns:400px 400px;gap:6px;width:806px}
 .raster .t{width:400px;height:240px}.raster .mt{font-size:18px}.raster .mg{font-size:30px;margin:3px 0;white-space:nowrap}.raster .mx{font-size:13px}
@@ -247,6 +247,11 @@ body{margin:0;font-family:'DejaVu Sans',sans-serif;background:#fff}
  color:#e6f1ff;font-size:26px;line-height:1.25;letter-spacing:4px;white-space:pre;box-shadow:inset 0 0 18px #00153a}
 .cap{font-size:13px;color:#555;margin-top:5px;font-family:'DejaVu Sans',sans-serif;letter-spacing:0}
 """
+# Meldungsfarben aus terminal/farben.py – wie am echten Touch-Display
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from terminal import farben as _farben  # noqa: E402
+TERMINAL_CSS = TERMINAL_CSS.replace("__MELDUNGSFARBEN__", "".join(
+    f".{art}{{background:{hg};color:{schrift}}}" for art, (hg, schrift) in _farben.MELDUNG.items()))
 
 
 def _e(s):

@@ -33,21 +33,21 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+try:
+    from terminal import farben as _f
+except ImportError:                       # direkt aus dem Ordner terminal/ gestartet
+    import farben as _f
+
 # ST7789-Befehle (Datenblatt Sitronix ST7789V)
 SWRESET, SLPOUT, NORON, INVON, DISPON = 0x01, 0x11, 0x13, 0x21, 0x29
 CASET, RASET, RAMWR, MADCTL, COLMOD = 0x2A, 0x2B, 0x2C, 0x36, 0x3A
 # MADCTL je Drehung: Zeilen-/Spaltenreihenfolge und Vertauschen von x und y
 MADCTL_DREHUNG = {0: 0x00, 90: 0x60, 180: 0xC0, 270: 0xA0}
 
-# Farben (RGB) der Bildschirme – passend zu den LEDs: grün = Kommen, rot = Fehler
-FARBEN = {
-    "kommen": ((22, 128, 61), (255, 255, 255)),     # Hintergrund, Schrift
-    "gehen": ((29, 78, 216), (255, 255, 255)),
-    "info": ((234, 179, 8), (17, 24, 39)),
-    "offline": ((234, 88, 12), (255, 255, 255)),
-    "fehler": ((185, 28, 28), (255, 255, 255)),
-    "ruhe": ((17, 24, 39), (243, 244, 246)),
-}
+# Farben (RGB) der Bildschirme aus terminal/farben.py – dieselben wie am Touch-Display
+FARBEN = {art: (_f.rgb(hg), _f.rgb(schrift)) for art, (hg, schrift) in _f.MELDUNG.items()}
+FARBEN["ruhe"] = (_f.rgb(_f.RUHE["hintergrund"]), _f.rgb(_f.RUHE["schrift"]))
+RUHE = {name: _f.rgb(wert) for name, wert in _f.RUHE.items()}
 SCHRIFT_ORDNER = ("/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/usr/share/fonts/TTF")
 
 
@@ -223,21 +223,24 @@ class Farbanzeige:
         """Ruhebildschirm: Name/Firma oben, große Uhr, Datum, Aufforderung, ggf. „Server offline“."""
         img, d, farbe = self._leer("ruhe")
         quer = self.breite > self.hoehe
-        self._zentriert(d, 10, titel, _schrift(18, False), (156, 163, 175))
+        self._zentriert(d, 10, titel, _schrift(18, False), RUHE["kopf"])
         uhr_gross = 74 if not quer else 84
         y = self.hoehe * (0.22 if not quer else 0.18)
         h = self._zentriert(d, y, f"{jetzt:%H:%M}", _schrift(uhr_gross), farbe)
         y += h + 22
-        h = self._zentriert(d, y, wochentag_datum, _schrift(22, False), (209, 213, 219))
-        y += h + 26
+        h = self._zentriert(d, y, wochentag_datum, _schrift(22, False), RUHE["datum"])
+        y += h + 22
         # Kartensymbol mit Funkwellen über der Aufforderung (wie auf der Front graviert)
         if not quer:
             cx = self.breite / 2
-            d.rounded_rectangle([cx - 30, y, cx + 10, y + 26], radius=4, outline=(96, 165, 250), width=3)
+            d.rounded_rectangle([cx - 30, y, cx + 10, y + 26], radius=4, outline=RUHE["symbol"], width=3)
             for r in (8, 14, 20):
-                d.arc([cx + 14 - r, y + 13 - r, cx + 14 + r, y + 13 + r], -40, 40, fill=(96, 165, 250), width=3)
-            y += 40
-        self._zentriert(d, y, zeile, _schrift(20), (96, 165, 250))
+                d.arc([cx + 14 - r, y + 13 - r, cx + 14 + r, y + 13 + r], -40, 40, fill=RUHE["symbol"], width=3)
+            y += 38
+        # Aufforderung als blaues Feld mit weißer Schrift – wie „Karte vorhalten“ am Touch-Display
+        if online:
+            d.rounded_rectangle([12, y, self.breite - 12, y + 38], radius=10, fill=RUHE["akzent"])
+            self._zentriert(d, y + 8, zeile, _schrift(19), (255, 255, 255), self.breite - 36)
         if not online:
             d.rectangle([0, self.hoehe - 34, self.breite, self.hoehe], fill=FARBEN["fehler"][0])
             self._zentriert(d, self.hoehe - 29, "! Server offline", _schrift(18), (255, 255, 255))

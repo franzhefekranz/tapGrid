@@ -6,6 +6,7 @@
   tapgrid_pi        Raspberry Pi: RC522, LEDs, Summer, optional LCD 1602 und DS3231 (Server)
   tapgrid_esp32     ESP32 DevKit: RC522, LCD 1602 über Pegelwandler, LEDs, Summer
   tapgrid_esp32c3   ESP32-C3 Super Mini: wie ESP32
+  …_st7789          dieselben drei mit Farbdisplay ST7789 (SPI) statt LCD 1602
 
 Verbindungen laufen über Netzlabels (gleicher Name = verbunden). Die Pinbelegung ist dieselbe wie in
 der Einrichtungsanleitung (Kapitel 3 und 12) und in config.ini bzw. config.h.
@@ -50,6 +51,26 @@ TEXTE = {
                       "und SDA_3V3/SCL_3V3 direkt anschließen.\n"
                       "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C.\n"
                       "* Diode nur bei magnetischem Summer.",
+        "tft": "Farbdisplay ST7789 1,69\" (SPI)",
+        "t_pi_tft": "tapGrid – Raspberry Pi Terminal mit Farbdisplay ST7789",
+        "t_esp_tft": "tapGrid – ESP32 DevKit mit Farbdisplay ST7789",
+        "t_c3_tft": "tapGrid – ESP32-C3 Super Mini mit Farbdisplay ST7789",
+        "k_tft": "Einrichtungsanleitung 3.4 und 12.1 (Farbdisplay)",
+        "n_pi_tft": "Pin-Nummern am Raspberry Pi = physische Nummern der 40-poligen Leiste.\n"
+                    "Display und RC522 teilen sich SPI0 (SCLK, MOSI); RC522 an CE0, Display an CE1.\n"
+                    "Display nur an 3,3 V. BLK an GPIO13 oder fest an 3,3 V. DS3231 nur am Server.\n"
+                    "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C. * Diode nur bei magnetischem Summer.\n"
+                    "config.ini: anzeige=st7789, tft_spi_device=1, tft_dc_gpio=27,\n"
+                    "tft_rst_gpio=22, tft_bl_gpio=13, rst_gpio=25 (RC522)",
+        "n_esp_tft": "ESP32 DevKit: in config.h ANZEIGE_ST7789 aktivieren.\n"
+                     "Display und RC522 am selben SPI-Bus, je eigenes CS. Alles an 3,3 V,\n"
+                     "kein Pegelwandler nötig. Pinlage je nach Board (30/38 Pins) verschieden.\n"
+                     "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C. * Diode nur bei magnetischem Summer.",
+        "n_c3_tft": "ESP32-C3 Super Mini: in config.h BOARD_C3_SUPERMINI und ANZEIGE_ST7789 aktivieren.\n"
+                    "Display und RC522 am selben SPI-Bus; CS an GPIO9, DC an GPIO8 (statt LCD).\n"
+                    "RES und BLK fest an 3,3 V (es gibt keine freien Pins mehr).\n"
+                    "GPIO2 und GPIO20/21 frei lassen. Alles an 3,3 V.\n"
+                    "BC547 (flache Seite vorn): C-B-E, S8050: E-B-C. * Diode nur bei magnetischem Summer.",
     },
     "en": {
         "330": "330 Ω", "1k": "1 kΩ", "gn": "LED green", "rt": "LED red", "summer": "Buzzer 5 V",
@@ -75,6 +96,26 @@ TEXTE = {
                       "and connect SDA_3V3/SCL_3V3 directly.\n"
                       "BC547 (flat side facing you): C-B-E, S8050: E-B-C.\n"
                       "* Diode only with a magnetic buzzer.",
+        "tft": "Colour display ST7789 1.69\" (SPI)",
+        "t_pi_tft": "tapGrid – Raspberry Pi terminal with ST7789 colour display",
+        "t_esp_tft": "tapGrid – ESP32 DevKit with ST7789 colour display",
+        "t_c3_tft": "tapGrid – ESP32-C3 Super Mini with ST7789 colour display",
+        "k_tft": "Setup guide 3.4 and 12.1 (colour display)",
+        "n_pi_tft": "Pin numbers on the Raspberry Pi = physical numbers of the 40-pin header.\n"
+                    "Display and RC522 share SPI0 (SCLK, MOSI); RC522 on CE0, display on CE1.\n"
+                    "Display on 3.3 V only. BLK to GPIO13 or tied to 3.3 V. DS3231 on the server only.\n"
+                    "BC547 (flat side facing you): C-B-E, S8050: E-B-C. * Diode only with a magnetic buzzer.\n"
+                    "config.ini: anzeige=st7789, tft_spi_device=1, tft_dc_gpio=27,\n"
+                    "tft_rst_gpio=22, tft_bl_gpio=13, rst_gpio=25 (RC522)",
+        "n_esp_tft": "ESP32 DevKit: enable ANZEIGE_ST7789 in config.h.\n"
+                     "Display and RC522 on the same SPI bus, each with its own CS. Everything on 3.3 V,\n"
+                     "no level shifter needed. Pin layout differs between boards (30/38 pins).\n"
+                     "BC547 (flat side facing you): C-B-E, S8050: E-B-C. * Diode only with a magnetic buzzer.",
+        "n_c3_tft": "ESP32-C3 Super Mini: enable BOARD_C3_SUPERMINI and ANZEIGE_ST7789 in config.h.\n"
+                    "Display and RC522 on the same SPI bus; CS on GPIO9, DC on GPIO8 (instead of LCD).\n"
+                    "RES and BLK tied to 3.3 V (no free pins left).\n"
+                    "Leave GPIO2 and GPIO20/21 unused. Everything on 3.3 V.\n"
+                    "BC547 (flat side facing you): C-B-E, S8050: E-B-C. * Diode only with a magnetic buzzer.",
     },
 }
 T = TEXTE["de"]
@@ -184,6 +225,9 @@ def symbole():
                        beschreibung="RFID-Modul MFRC522, 13,56 MHz, nur 3,3 V")
     s["LCD1602_I2C"] = modul("LCD1602_I2C", "U", [("1", "GND"), ("2", "VCC"), ("3", "SDA"), ("4", "SCL")],
                              beschreibung="LCD 1602 mit I2C-Adapter PCF8574, Adresse 0x27 oder 0x3F")
+    s["ST7789_SPI"] = modul("ST7789_SPI", "U", [("1", "GND"), ("2", "VCC"), ("3", "SCL"), ("4", "SDA"),
+                                                ("5", "RES"), ("6", "DC"), ("7", "CS"), ("8", "BLK")],
+                            beschreibung="Farbdisplay ST7789 mit SPI, z. B. 1,69\" 240 × 280 (IPS-TFT), 3,3 V")
     s["DS3231"] = modul("DS3231", "U", [("1", "VCC"), ("2", "GND"), ("3", "SDA"), ("4", "SCL")],
                         beschreibung="RTC-Modul DS3231 (z. B. ZS-042), Adresse 0x68")
     s["Pegelwandler_I2C"] = modul("Pegelwandler_I2C", "U", [("1", "LV"), ("2", "LV1"), ("3", "LV2"), ("4", "GND")],
@@ -191,9 +235,11 @@ def symbole():
                                   beschreibung="bidirektionaler Pegelwandler 3,3/5 V (BSS138), 2 Kanäle")
     s["ESP32_DevKit"] = modul("ESP32_DevKit", "U",
                               [("3V3", "3V3"), ("GND", "GND"), ("VIN", "VIN (5V)"), ("27", "GPIO27"),
-                               ("25", "GPIO25"), ("26", "GPIO26"), ("33", "GPIO33")],
+                               ("25", "GPIO25"), ("26", "GPIO26"), ("33", "GPIO33"), ("13", "GPIO13"),
+                               ("4", "GPIO4")],
                               [("5", "GPIO5"), ("18", "GPIO18"), ("19", "GPIO19"), ("23", "GPIO23"),
-                               ("21", "GPIO21"), ("22", "GPIO22"), ("GND2", "GND")], breite=22.86,
+                               ("21", "GPIO21"), ("22", "GPIO22"), ("16", "GPIO16"), ("17", "GPIO17"),
+                               ("GND2", "GND")], breite=22.86,
                               beschreibung="ESP32 DevKit (ESP32-WROOM-32), nur die benutzten Pins", nummern=False)
     s["ESP32C3_SuperMini"] = modul("ESP32C3_SuperMini", "U",
                                    [("5V", "5V"), ("GND", "GND"), ("3V3", "3V3"), ("4", "GPIO4"), ("3", "GPIO3"),
@@ -413,13 +459,25 @@ def rc522(p, x, y, netze, ref=None):
 
 
 # ------------------------------------------------------------------ Pläne
-def plan_pi(sym, sprache):
-    """Schaltplan des Pi-Terminals (RC522, LEDs, Summer, LCD 1602, DS3231) in einer Sprache."""
-    p = Plan("tapgrid_pi" + ("" if sprache == "de" else "_" + sprache), T["t_pi"], sym)
+def tft_display(p, x, y, netze):
+    """Farbdisplay ST7789; netze: dict Pinname -> Netz."""
+    u = p.setzen("ST7789_SPI", x, y, T["tft"])
+    nr = {"GND": "1", "VCC": "2", "SCL": "3", "SDA": "4", "RES": "5", "DC": "6", "CS": "7", "BLK": "8"}
+    for name, n in nr.items():
+        p.label(u, n, netze[name])
+    return u
+
+
+def plan_pi(sym, sprache, tft=False):
+    """Schaltplan des Pi-Terminals (RC522, LEDs, Summer, LCD 1602 oder mit ``tft`` Farbdisplay ST7789, DS3231)."""
+    name = "tapgrid_pi" + ("_st7789" if tft else "") + ("" if sprache == "de" else "_" + sprache)
+    p = Plan(name, T["t_pi_tft" if tft else "t_pi"], sym)
     j = p.setzen("RaspberryPi_GPIO", 66.04, 96.52, "Raspberry Pi GPIO", "J1")
     belegt = {"1": "+3V3", "17": "+3V3", "2": "+5V", "4": "+5V", "3": "I2C_SDA", "5": "I2C_SCL",
               "12": "SUMMER", "16": "LED_GN", "18": "LED_RT", "19": "SPI_MOSI", "21": "SPI_MISO",
               "22": "RC522_RST", "23": "SPI_SCK", "24": "SPI_CE0"}
+    if tft:   # Display an CE1, DC GPIO27, RES GPIO22, BLK GPIO13 (wie config.ini)
+        belegt.update({"26": "SPI_CE1", "13": "TFT_DC", "15": "TFT_RST", "33": "TFT_BL"})
     for i, name in enumerate(PI_PINS, start=1):
         if str(i) in belegt:
             p.label(j, str(i), belegt[str(i)])
@@ -429,49 +487,73 @@ def plan_pi(sym, sprache):
             p.frei(j, str(i))
     rc522(p, 152.4, 63.5, {"SDA": "SPI_CE0", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
                           "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
-    lcd = p.setzen("LCD1602_I2C", 152.4, 101.6, T["lcd_opt"])
-    for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "I2C_SDA"), ("4", "I2C_SCL")):
-        p.label(lcd, n, netz)
-    rtc = p.setzen("DS3231", 152.4, 129.54, T["rtc"])
+    if tft:
+        tft_display(p, 152.4, 101.6, {"GND": "GND", "VCC": "+3V3", "SCL": "SPI_SCK", "SDA": "SPI_MOSI",
+                                      "RES": "TFT_RST", "DC": "TFT_DC", "CS": "SPI_CE1", "BLK": "TFT_BL"})
+        y_rtc = 134.62
+    else:
+        lcd = p.setzen("LCD1602_I2C", 152.4, 101.6, T["lcd_opt"])
+        for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "I2C_SDA"), ("4", "I2C_SCL")):
+            p.label(lcd, n, netz)
+        y_rtc = 129.54
+    rtc = p.setzen("DS3231", 152.4, y_rtc, T["rtc"])
     for n, netz in (("1", "+3V3"), ("2", "GND"), ("3", "I2C_SDA"), ("4", "I2C_SCL")):
         p.label(rtc, n, netz)
     leds_und_summer(p, 205.74, 63.5, ("LED_GN", "LED_RT", "SUMMER"))
-    p.text(T["n_pi"], 190.5, 116.84, 1.27)
-    p.speichern([T["k_pi"], "github.com/franzhefekranz/tapGrid"])
+    p.text(T["n_pi_tft" if tft else "n_pi"], 190.5, 116.84, 1.27)
+    p.speichern([T["k_tft" if tft else "k_pi"], "github.com/franzhefekranz/tapGrid"])
 
 
-def plan_esp(sym, sprache, c3=False):
-    """Schaltplan des ESP32-Terminals (DevKit oder mit ``c3`` der C3 Super Mini) in einer Sprache."""
-    name = ("tapgrid_esp32c3" if c3 else "tapgrid_esp32") + ("" if sprache == "de" else "_" + sprache)
-    p = Plan(name, T["t_c3" if c3 else "t_esp"], sym)
+def plan_esp(sym, sprache, c3=False, tft=False):
+    """Schaltplan des ESP32-Terminals (DevKit oder mit ``c3`` der C3 Super Mini), mit LCD 1602 über Pegelwandler
+    oder mit ``tft`` Farbdisplay ST7789 (Pins wie in config.example.h)."""
+    name = ("tapgrid_esp32c3" if c3 else "tapgrid_esp32") + ("_st7789" if tft else "") + \
+        ("" if sprache == "de" else "_" + sprache)
+    titel = ("t_c3" if c3 else "t_esp") + ("_tft" if tft else "")
+    p = Plan(name, T[titel], sym)
     if c3:
         u = p.setzen("ESP32C3_SuperMini", 66.04, 96.52, "ESP32-C3 Super Mini", "U1")
         belegt = {"5V": "+5V", "GND": "GND", "3V3": "+3V3", "4": "SPI_SCK", "5": "SPI_MISO", "6": "SPI_MOSI",
                   "7": "SPI_SS", "10": "RC522_RST", "8": "SDA_3V3", "9": "SCL_3V3", "0": "LED_GN",
                   "1": "LED_RT", "3": "SUMMER"}
+        if tft:   # CS und DC auf den bisherigen I2C-Pins
+            belegt.update({"9": "TFT_CS", "8": "TFT_DC"})
         frei = ["2", "20", "21"]
     else:
         u = p.setzen("ESP32_DevKit", 66.04, 96.52, "ESP32 DevKit", "U1")
         belegt = {"3V3": "+3V3", "GND": "GND", "GND2": "GND", "VIN": "+5V", "5": "SPI_SS", "18": "SPI_SCK",
                   "19": "SPI_MISO", "23": "SPI_MOSI", "27": "RC522_RST", "21": "SDA_3V3", "22": "SCL_3V3",
                   "25": "LED_GN", "26": "LED_RT", "33": "SUMMER"}
-        frei = []
+        if tft:
+            for nr in ("21", "22"):
+                del belegt[nr]
+            belegt.update({"13": "TFT_CS", "4": "TFT_DC", "16": "TFT_RST", "17": "TFT_BL"})
+            frei = ["21", "22"]
+        else:
+            frei = ["13", "4", "16", "17"]
     for nr, netz in belegt.items():
         p.label(u, nr, netz)
     for nr in frei:
         p.frei(u, nr)
     rc522(p, 152.4, 63.5, {"SDA": "SPI_SS", "SCK": "SPI_SCK", "MOSI": "SPI_MOSI", "MISO": "SPI_MISO",
                           "GND": "GND", "RST": "RC522_RST", "3.3V": "+3V3"})
-    pw = p.setzen("Pegelwandler_I2C", 152.4, 101.6, T["pw"])
-    for n, netz in (("1", "+3V3"), ("2", "SDA_3V3"), ("3", "SCL_3V3"), ("4", "GND"),
-                    ("5", "+5V"), ("6", "SDA_5V"), ("7", "SCL_5V"), ("8", "GND")):
-        p.label(pw, n, netz)
-    lcd = p.setzen("LCD1602_I2C", 152.4, 132.08, T["lcd"])
-    for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "SDA_5V"), ("4", "SCL_5V")):
-        p.label(lcd, n, netz)
+    if tft:
+        tft_display(p, 152.4, 104.14, {"GND": "GND", "VCC": "+3V3", "SCL": "SPI_SCK", "SDA": "SPI_MOSI",
+                                       "RES": "+3V3" if c3 else "TFT_RST", "DC": "TFT_DC", "CS": "TFT_CS",
+                                       "BLK": "+3V3" if c3 else "TFT_BL"})
+        notiz = T["n_c3_tft" if c3 else "n_esp_tft"]
+    else:
+        pw = p.setzen("Pegelwandler_I2C", 152.4, 101.6, T["pw"])
+        for n, netz in (("1", "+3V3"), ("2", "SDA_3V3"), ("3", "SCL_3V3"), ("4", "GND"),
+                        ("5", "+5V"), ("6", "SDA_5V"), ("7", "SCL_5V"), ("8", "GND")):
+            p.label(pw, n, netz)
+        lcd = p.setzen("LCD1602_I2C", 152.4, 132.08, T["lcd"])
+        for n, netz in (("1", "GND"), ("2", "+5V"), ("3", "SDA_5V"), ("4", "SCL_5V")):
+            p.label(lcd, n, netz)
+        notiz = T["n_c3" if c3 else "n_esp"] + "\n" + T["n_esp_alle"]
     leds_und_summer(p, 205.74, 63.5, ("LED_GN", "LED_RT", "SUMMER"))
-    p.text(T["n_c3" if c3 else "n_esp"] + "\n" + T["n_esp_alle"], 190.5, 116.84, 1.27)
-    p.speichern([T["k_c3" if c3 else "k_esp"], "github.com/franzhefekranz/tapGrid"])
+    p.text(notiz, 190.5, 116.84, 1.27)
+    p.speichern([T["k_tft" if tft else ("k_c3" if c3 else "k_esp")], "github.com/franzhefekranz/tapGrid"])
 
 
 def bibliothek(sym):
@@ -489,8 +571,9 @@ if __name__ == "__main__":
     bibliothek(s)
     for sprache in ("de", "en"):
         T = TEXTE[sprache]
-        plan_pi(s, sprache)
-        plan_esp(s, sprache)
-        plan_esp(s, sprache, c3=True)
+        for tft in (False, True):
+            plan_pi(s, sprache, tft)
+            plan_esp(s, sprache, tft=tft)
+            plan_esp(s, sprache, c3=True, tft=tft)
     for d in sorted(HIER.glob("*.kicad_*")):
         print(d.relative_to(HIER.parent.parent), d.stat().st_size, "Bytes")

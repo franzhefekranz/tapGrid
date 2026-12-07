@@ -21,10 +21,7 @@ from zeit import calc, db  # noqa: E402
 
 
 def setup_db():
-    """Testdatenbank mit fünf Benutzern (admin, hr, max, eva, sam – Passwort ``geheim123``) und einem Client-Terminal
-    anlegen.
-
-    """
+    """Testdatenbank mit fünf Benutzern (admin, hr, max, eva, sam – Passwort ``geheim123``) und einem Terminal."""
     con = db.connect()
     db.init(con)
     pw = generate_password_hash("geheim123")
@@ -487,7 +484,7 @@ def test_st7789():
     a = st7789.Farbanzeige()
     from datetime import datetime as _dt
     assert a.bild_ruhe(_dt(2026, 12, 7, 7, 42), "Mo 07.12.", "Karte vorhalten", False).size == (240, 280)
-    assert a.bild_meldung("kommen", "KOMMEN  07:42", "Guten Morgen, Max", "Heute: 0:00 h").getpixel((5, 5)) == (22, 128, 61)
+    assert a.bild_meldung("kommen", "KOMMEN  07:42", "Guten Morgen, Max", "Heute: 0:00 h").getpixel((5, 5)) == (26, 127, 55)
     # Treiber mit Attrappen für spidev und gpiozero: Befehle und Fenster mit Panel-Versatz prüfen
     gesendet = []
 
@@ -528,6 +525,23 @@ def test_st7789():
     assert quer.bild_ruhe(_dt(2026, 12, 7, 7, 42), "Mo", "x").size == (280, 240)
 
 
+def test_farben():
+    """Touch-Display, Pi-Farbdisplay und ESP32 benutzen dieselben Farben aus terminal/farben.py."""
+    from terminal import farben, st7789
+    # ESP32: jede Konstante F_… in der Firmware muss dem Wert aus der Tabelle entsprechen
+    ino = (Path(__file__).resolve().parent.parent / "client_esp32" / "tapgrid_esp32" / "tapgrid_esp32.ino").read_text()
+    gefunden = {n: int(w, 16) for n, w in re.findall(r"\b(F_[A-Z_]+) = 0x([0-9A-Fa-f]{4})", ino)}
+    for name, wert in farben.esp32_konstanten().items():
+        assert gefunden.get(name) == wert, f"ESP32 {name}: 0x{gefunden.get(name, 0):04X} statt 0x{wert:04X}"
+    assert set(gefunden) <= set(farben.esp32_konstanten()), set(gefunden) - set(farben.esp32_konstanten())
+    # Pi-Farbdisplay
+    for art, (hg, schrift) in farben.MELDUNG.items():
+        assert st7789.FARBEN[art] == (farben.rgb(hg), farben.rgb(schrift))
+    # Touch-Display: Stylesheet ohne PyQt6 aus dem Quelltext prüfen (Farben kommen aus der Tabelle)
+    quelle = (Path(__file__).resolve().parent.parent / "terminal" / "terminal.py").read_text()
+    assert "farben.MELDUNG.items()" in quelle and not re.search(r"meldung_\w+\s*\{\s*background: #", quelle)
+
+
 if __name__ == "__main__":
     test_migration()
     test_lcd_kodierung()
@@ -541,6 +555,7 @@ if __name__ == "__main__":
     test_mobil(con)
     test_kartennummer(con)
     test_st7789()
+    test_farben()
     test_puffer_ort()
     test_anzeige_ohne_desktop()
     test_sprachen(con)

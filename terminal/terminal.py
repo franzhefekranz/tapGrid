@@ -22,28 +22,27 @@ from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
-from terminal import kern
+from terminal import farben, kern
 from zeit import config, i18n
 from zeit.i18n import t
 from zeit.hardware import Rueckmeldung
 
-STYLE = """
-QWidget#root { background: #10161d; }
-QLabel { color: #e8edf2; }
-QLabel#kopf { color: #8fa1b3; font-size: 18px; }
-QLabel#uhr { font-size: 120px; font-weight: 300; color: #ffffff; }
-QLabel#datum { font-size: 28px; color: #b9c6d3; }
-QLabel#hinweis { font-size: 26px; color: #ffffff; background: #1f6feb; border-radius: 14px; padding: 12px 24px; }
-QLabel#status { font-size: 15px; color: #6f8193; }
-QWidget#meldung_kommen  { background: #1a7f37; }
-QWidget#meldung_gehen   { background: #9a6700; }
-QWidget#meldung_fehler  { background: #b42318; }
-QWidget#meldung_info    { background: #1f4f8a; }
-QWidget#meldung_offline { background: #5b3e96; }
-QLabel#m_titel { font-size: 36px; font-weight: 600; }
-QLabel#m_gross { font-size: 72px; font-weight: 700; }
-QLabel#m_text  { font-size: 26px; }
-"""
+# Farben aus terminal/farben.py – dieselben wie am Farbdisplay ST7789 (Pi und ESP32)
+_R = farben.RUHE
+STYLE = f"""
+QWidget#root {{ background: {_R['hintergrund']}; }}
+QLabel {{ color: {_R['schrift']}; }}
+QLabel#kopf {{ color: {_R['kopf']}; font-size: 18px; }}
+QLabel#uhr {{ font-size: 120px; font-weight: 300; color: {_R['schrift']}; }}
+QLabel#datum {{ font-size: 28px; color: {_R['datum']}; }}
+QLabel#hinweis {{ font-size: 26px; color: #ffffff; background: {_R['akzent']}; border-radius: 14px; padding: 12px 24px; }}
+QLabel#status {{ font-size: 15px; color: {_R['status']}; }}
+QLabel#m_titel {{ font-size: 36px; font-weight: 600; }}
+QLabel#m_gross {{ font-size: 72px; font-weight: 700; }}
+QLabel#m_text  {{ font-size: 26px; }}
+""" + "".join(
+    f"QWidget#meldung_{art} {{ background: {hg}; }}\nQWidget#meldung_{art} QLabel {{ color: {schrift}; }}\n"
+    for art, (hg, schrift) in farben.MELDUNG.items())
 
 
 class Bruecke(QObject):
