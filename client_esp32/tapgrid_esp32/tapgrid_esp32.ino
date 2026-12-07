@@ -19,6 +19,12 @@
 #include <Wire.h>
 #include <MFRC522.h>
 #include <LiquidCrystal_I2C.h>
+#include <Preferences.h>
+#include <time.h>
+
+#include "config.h"
+#include "texte.h"
+// erst nach config.h: dort wird ANZEIGE_ST7789 festgelegt
 #ifdef ANZEIGE_ST7789
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -26,11 +32,6 @@
 #include <Fonts/FreeSansBold12pt7b.h>
 #include <Fonts/FreeSans9pt7b.h>
 #endif
-#include <Preferences.h>
-#include <time.h>
-
-#include "config.h"
-#include "texte.h"
 
 #define VERSION "1.0"
 

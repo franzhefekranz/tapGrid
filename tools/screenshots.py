@@ -463,12 +463,103 @@ def aufbau_svg(sprache) -> str:
     return "\n".join(o)
 
 
+VARIANTEN_TEXTE = {
+    "de": {
+        "titel": "Aufbauvarianten",
+        "A": "A  Raspberry Pi als Server", "A_x": "auch selbst Terminal",
+        "B": "B  PC als Server", "B_x": "Windows oder Linux",
+        "C": "C  Server nur für Handys", "C_x": "PC oder Pi, ohne Terminal",
+        "srv_pi": "Server-Pi", "srv_pi_x": "Datenbank · Web · RC522 + Display",
+        "srv_pc": "Server-PC", "srv_pc_x": "Datenbank · Web · opt. USB-Leser",
+        "srv_c": "Server", "srv_c_x": "Datenbank · Weboberfläche",
+        "pi": "Pi-Terminal", "pi_x": "Touch, LCD oder Farbdisplay",
+        "esp": "ESP32-Terminal", "esp_x": "WLAN, LCD oder Farbdisplay",
+        "handy": "Handys", "handy_opt": "optional", "handy_x": "Web-App, im Firmen-WLAN",
+        "browser": "Browser", "browser_x": "Verwaltung, Auswertung",
+        "fuss": "Alle Geräte buchen über dieselbe HTTPS-Schnittstelle; Varianten lassen sich mischen "
+                "(z. B. PC-Server mit Pi- und ESP32-Terminals und Handys).",
+    },
+    "en": {
+        "titel": "Setup variants",
+        "A": "A  Raspberry Pi as server", "A_x": "can be a terminal itself",
+        "B": "B  PC as server", "B_x": "Windows or Linux",
+        "C": "C  Server for phones only", "C_x": "PC or Pi, no terminal",
+        "srv_pi": "Server Pi", "srv_pi_x": "database · web · RC522 + display",
+        "srv_pc": "Server PC", "srv_pc_x": "database · web · opt. USB reader",
+        "srv_c": "Server", "srv_c_x": "database · web interface",
+        "pi": "Pi terminal", "pi_x": "touch, LCD or colour display",
+        "esp": "ESP32 terminal", "esp_x": "Wi-Fi, LCD or colour display",
+        "handy": "Phones", "handy_opt": "optional", "handy_x": "web app, on company Wi-Fi",
+        "browser": "Browser", "browser_x": "administration, reports",
+        "fuss": "All devices book through the same HTTPS interface; variants can be mixed "
+                "(e.g. PC server with Pi and ESP32 terminals and phones).",
+    },
+}
+
+
+def varianten_svg(sprache) -> str:
+    """Bild e_varianten: drei Aufbauvarianten A, B, C nebeneinander."""
+    t = VARIANTEN_TEXTE.get(sprache, VARIANTEN_TEXTE["en"]).get
+
+    def kasten(x, y, w, h, rand, fuell, titel, unter, gestrichelt=False, extra=""):
+        d = ' stroke-dasharray="10 7"' if gestrichelt else ""
+        o = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{fuell}" stroke="{rand}" '
+             f'stroke-width="3"{d}/>',
+             f'<text x="{x + w / 2}" y="{y + 34}" text-anchor="middle" font-size="22" font-weight="bold">{titel}'
+             f'{extra}</text>',
+             f'<text x="{x + w / 2}" y="{y + 62}" text-anchor="middle" font-size="16" fill="#555">{unter}</text>']
+        return "".join(o)
+
+    def pfeil(x1, y1, x2, y2, gestrichelt=False):
+        d = ' stroke-dasharray="9 7"' if gestrichelt else ""
+        return (f'<path d="M{x1},{y1} L{x2},{y2}" fill="none" stroke="#555" stroke-width="3"{d} '
+                f'marker-end="url(#p)"/>')
+
+    def feld(x0, k, srv, srv_x, terminals, handy_optional):
+        o = [f'<rect x="{x0}" y="80" width="560" height="560" rx="18" fill="#fafafa" stroke="#ccc" stroke-width="2"/>',
+             f'<text x="{x0 + 25}" y="122" font-size="26" font-weight="bold">{t(k)}</text>',
+             f'<text x="{x0 + 25}" y="150" font-size="18" fill="#555">{t(k + "_x")}</text>']
+        sx, sy = x0 + 115, 330
+        o.append(kasten(sx, sy, 330, 80, "#1f5fbf", "#eef3fb", t(srv), t(srv_x)))
+        if terminals:
+            o.append(kasten(x0 + 25, 185, 240, 80, "#2e7d32", "#eef7ee", t("pi"), t("pi_x")))
+            o.append(kasten(x0 + 295, 185, 240, 80, "#2e7d32", "#eef7ee", t("esp"), t("esp_x")))
+            o.append(pfeil(x0 + 145, 267, sx + 115, sy - 4))
+            o.append(pfeil(x0 + 415, 267, sx + 215, sy - 4))
+        hy = 500
+        extra = f' <tspan font-size="16" font-weight="normal" fill="#9a6700">({t("handy_opt")})</tspan>' \
+            if handy_optional else ""
+        o.append(kasten(x0 + 25, hy, 240, 80, "#9a6700", "#fff8e6", t("handy"), t("handy_x"),
+                        gestrichelt=handy_optional, extra=extra))
+        o.append(kasten(x0 + 295, hy, 240, 80, "#888", "#f5f5f5", t("browser"), t("browser_x")))
+        o.append(pfeil(x0 + 145, hy - 2, sx + 115, sy + 84, gestrichelt=handy_optional))
+        o.append(pfeil(x0 + 415, hy - 2, sx + 215, sy + 84))
+        return "".join(o)
+
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="720" viewBox="0 0 1800 720" '
+         'font-family="DejaVu Sans, sans-serif">',
+         '<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+         '<path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>',
+         '<rect width="1800" height="720" fill="white"/>',
+         f'<text x="30" y="50" font-size="30" font-weight="bold">{t("titel")}</text>',
+         feld(20, "A", "srv_pi", "srv_pi_x", True, True),
+         feld(620, "B", "srv_pc", "srv_pc_x", True, True),
+         feld(1220, "C", "srv_c", "srv_c_x", False, False),
+         f'<text x="30" y="690" font-size="18" fill="#555">{t("fuss")}</text>',
+         '</svg>']
+    return "\n".join(o)
+
+
 def diagramme(sprache, ziel: Path):
     """e_aufbau.png und e_schaltplan.png für eine Sprache (braucht rsvg-convert)."""
     ziel.mkdir(parents=True, exist_ok=True)
     svg = ziel / "e_aufbau.svg"
     svg.write_text(aufbau_svg(sprache), encoding="utf-8")
     subprocess.run(["rsvg-convert", "-o", str(ziel / "e_aufbau.png"), str(svg)], check=True)
+    svg.unlink()
+    svg = ziel / "e_varianten.svg"
+    svg.write_text(varianten_svg(sprache), encoding="utf-8")
+    subprocess.run(["rsvg-convert", "-o", str(ziel / "e_varianten.png"), str(svg)], check=True)
     svg.unlink()
     alt = Path.cwd()
     try:
@@ -504,7 +595,7 @@ def diagramme(sprache, ziel: Path):
     from terminal import st7789
     st7789.vorschau(sprache, ziel / "e_st7789.png")
     kicad_bilder(sprache, ziel)
-    print("  ", ziel, "e_st7789, e_rc522_masse, e_aufbau, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
+    print("  ", ziel, "e_st7789, e_rc522_masse, e_aufbau, e_varianten, e_schaltplan, e_esp32_schaltplan, e_gehaeuse_*, e_kicad_*")
 
 
 def kicad_bilder(sprache, ziel: Path):
