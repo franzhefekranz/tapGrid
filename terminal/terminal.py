@@ -19,10 +19,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QKeySequence, QShortcut
+from PyQt6.QtGui import QFont, QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
-from terminal import farben, kern
+from terminal import farben, kern, piktogramme
 from zeit import config, i18n
 from zeit.i18n import t
 from zeit.hardware import Rueckmeldung
@@ -139,11 +139,12 @@ class Terminal(QWidget):
         v = QVBoxLayout(self.meldung)
         v.setContentsMargins(30, 30, 30, 30)
         c = Qt.AlignmentFlag.AlignCenter
+        self.m_bild = QLabel(alignment=c)          # Piktogramm (terminal/piktogramme.py)
         self.m_titel = QLabel(objectName="m_titel", alignment=c)
         self.m_gross = QLabel(objectName="m_gross", alignment=c)
         self.m_text = QLabel(objectName="m_text", alignment=c, wordWrap=True)
         v.addStretch()
-        for wdg in (self.m_titel, self.m_gross, self.m_text):
+        for wdg in (self.m_bild, self.m_titel, self.m_gross, self.m_text):
             v.addWidget(wdg)
         v.addStretch()
 
@@ -155,8 +156,13 @@ class Terminal(QWidget):
         self.meldung.setObjectName("meldung_" + m.art)
         self.meldung.style().unpolish(self.meldung)
         self.meldung.style().polish(self.meldung)
+        name = piktogramme.fuer_meldung(m.art, m.gross)
+        schrift = farben.MELDUNG.get(m.art, ("", "#ffffff"))[1]
+        self.m_bild.setPixmap(QPixmap.fromImage(piktogramme.qt_bild(name, 150, schrift)) if name else QPixmap())
+        self.m_bild.setVisible(bool(name))
         self.m_titel.setText(m.titel)
         self.m_gross.setText(m.gross)
+        self.m_gross.setVisible(not (name and m.gross.strip() in ("✖", "⚠", "?")))   # Piktogramm statt Fehlerzeichen
         self.m_text.setText(m.text)
         self.stack.setCurrentIndex(1)
         self.zurueck_timer.start(m.dauer_ms)

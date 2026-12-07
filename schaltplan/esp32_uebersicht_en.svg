@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="640" viewBox="0 0 1160 640" font-family="DejaVu Sans, Arial" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="760" viewBox="0 0 1160 760" font-family="DejaVu Sans, Arial" font-size="13">
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="20" y="32" font-size="20" font-weight="bold">tapGrid terminal with ESP32 (WiFi) – circuit diagram</text>
-<text x="20" y="52" fill="#555">ESP32 DevKit (30 or 38 pins) · RC522 (VSPI) · LCD 1602 (I²C) · status LEDs · buzzer · powered via USB</text>
-<rect x="60" y="90" width="250" height="414" rx="8" fill="#eef3fb" stroke="#1f5fbf" stroke-width="2"/>
+<text x="20" y="52" fill="#555">ESP32 DevKit (30 or 38 pins) · RC522 (VSPI) · LCD 1602 (I²C) or ST7789 (SPI) · status LEDs · buzzer · powered via USB</text>
+<rect x="60" y="90" width="250" height="526" rx="8" fill="#eef3fb" stroke="#1f5fbf" stroke-width="2"/>
 <text x="185" y="114" text-anchor="middle" font-weight="bold">ESP32 DevKit – pins used</text>
 <circle cx="100" cy="142" r="8" fill="#ff7f00" stroke="#333"/>
 <text x="118" y="146">3V3</text>
@@ -30,50 +30,73 @@
 <text x="118" y="454">GPIO26</text>
 <circle cx="100" cy="478" r="8" fill="#d35400" stroke="#333"/>
 <text x="118" y="482">GPIO33</text>
+<circle cx="100" cy="506" r="8" fill="#0e4d64" stroke="#333"/>
+<text x="118" y="510">GPIO13 TFT CS</text>
+<circle cx="100" cy="534" r="8" fill="#0e4d64" stroke="#333"/>
+<text x="118" y="538">GPIO4 TFT DC</text>
+<circle cx="100" cy="562" r="8" fill="#e67e22" stroke="#333"/>
+<text x="118" y="566">GPIO16 TFT RES</text>
+<circle cx="100" cy="590" r="8" fill="#e67e22" stroke="#333"/>
+<text x="118" y="594">GPIO17 TFT BLK</text>
 <text x="360" y="90" font-size="15" font-weight="bold">Wiring</text>
 <rect x="360" y="107" width="14" height="14" fill="#ff7f00"/>
 <text x="382" y="118" font-weight="bold">RC522 3.3V</text>
-<text x="520" y="118">3V3 (never 5 V)</text>
+<text x="538" y="118">3V3 (never 5 V)</text>
 <rect x="360" y="133" width="14" height="14" fill="#000000"/>
 <text x="382" y="144" font-weight="bold">RC522 GND</text>
-<text x="520" y="144">GND</text>
+<text x="538" y="144">GND</text>
 <rect x="360" y="159" width="14" height="14" fill="#16a085"/>
 <text x="382" y="170" font-weight="bold">RC522 SDA (CS)</text>
-<text x="520" y="170">GPIO5</text>
+<text x="538" y="170">GPIO5</text>
 <rect x="360" y="185" width="14" height="14" fill="#f1c40f"/>
 <text x="382" y="196" font-weight="bold">RC522 SCK</text>
-<text x="520" y="196">GPIO18</text>
+<text x="538" y="196">GPIO18</text>
 <rect x="360" y="211" width="14" height="14" fill="#2c7be5"/>
 <text x="382" y="222" font-weight="bold">RC522 MOSI</text>
-<text x="520" y="222">GPIO23</text>
+<text x="538" y="222">GPIO23</text>
 <rect x="360" y="237" width="14" height="14" fill="#8e44ad"/>
 <text x="382" y="248" font-weight="bold">RC522 MISO</text>
-<text x="520" y="248">GPIO19</text>
+<text x="538" y="248">GPIO19</text>
 <rect x="360" y="263" width="14" height="14" fill="#7f8c8d"/>
 <text x="382" y="274" font-weight="bold">RC522 RST</text>
-<text x="520" y="274">GPIO27</text>
+<text x="538" y="274">GPIO27</text>
 <rect x="360" y="289" width="14" height="14" fill="#cccccc"/>
 <text x="382" y="300" font-weight="bold">RC522 IRQ</text>
-<text x="520" y="300">not connected</text>
+<text x="538" y="300">not connected</text>
 <rect x="360" y="315" width="14" height="14" fill="#e00000"/>
 <text x="382" y="326" font-weight="bold">LCD VCC</text>
-<text x="520" y="326">VIN / 5V (USB)</text>
+<text x="538" y="326">VIN / 5V (USB)</text>
 <rect x="360" y="341" width="14" height="14" fill="#000000"/>
 <text x="382" y="352" font-weight="bold">LCD GND</text>
-<text x="520" y="352">GND</text>
+<text x="538" y="352">GND</text>
 <rect x="360" y="367" width="14" height="14" fill="#1abc9c"/>
 <text x="382" y="378" font-weight="bold">LCD SDA / SCL</text>
-<text x="520" y="378">GPIO21 (SDA), GPIO22 (SCL) – via level shifter or remove the adapter's pull-ups</text>
+<text x="538" y="378">GPIO21 (SDA), GPIO22 (SCL) – via level shifter or remove the adapter's pull-ups</text>
 <rect x="360" y="393" width="14" height="14" fill="#27ae60"/>
 <text x="382" y="404" font-weight="bold">LED green</text>
-<text x="520" y="404">GPIO25 → 330 Ω → anode; cathode → GND</text>
+<text x="538" y="404">GPIO25 → 330 Ω → anode · cathode → GND</text>
 <rect x="360" y="419" width="14" height="14" fill="#c0392b"/>
 <text x="382" y="430" font-weight="bold">LED red</text>
-<text x="520" y="430">GPIO26 → 330 Ω → anode; cathode → GND</text>
+<text x="538" y="430">GPIO26 → 330 Ω → anode · cathode → GND</text>
 <rect x="360" y="445" width="14" height="14" fill="#d35400"/>
 <text x="382" y="456" font-weight="bold">Buzzer</text>
-<text x="520" y="456">GPIO33 → 1 kΩ → base BC547; emitter → GND; collector → buzzer −; buzzer + → VIN (5 V)</text>
-<text x="60" y="570" fill="#555" font-size="12.5">• The ESP32 works with 3.3 V: RC522 on 3V3; the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter).</text>
-<text x="60" y="592" fill="#555" font-size="12.5">• Pin names are printed on the board (GPIO number); the position of the pins differs between 30-pin and 38-pin boards.</text>
-<text x="60" y="614" fill="#555" font-size="12.5">• Do not use GPIO 6–11 (flash) and 34–39 (input only). Power: 5 V / 1 A USB power supply at the board's USB port.</text>
+<text x="538" y="456">GPIO33 → 1 kΩ → base BC547 · emitter → GND · collector → buzzer − · buzzer + → VIN (5 V)</text>
+<rect x="360" y="471" width="14" height="14" fill="#0e4d64"/>
+<text x="382" y="482" font-weight="bold">ST7789 (opt.)</text>
+<text x="538" y="482">colour display instead of LCD 1602 – no level shifter, all 3.3 V</text>
+<rect x="360" y="497" width="14" height="14" fill="#ff7f00"/>
+<text x="382" y="508" font-weight="bold">ST7789 VCC / GND</text>
+<text x="538" y="508">3V3 / GND</text>
+<rect x="360" y="523" width="14" height="14" fill="#f1c40f"/>
+<text x="382" y="534" font-weight="bold">ST7789 SCL / SDA</text>
+<text x="538" y="534">GPIO18 / GPIO23 (shared with RC522)</text>
+<rect x="360" y="549" width="14" height="14" fill="#0e4d64"/>
+<text x="382" y="560" font-weight="bold">ST7789 CS / DC</text>
+<text x="538" y="560">GPIO13 / GPIO4</text>
+<rect x="360" y="575" width="14" height="14" fill="#e67e22"/>
+<text x="382" y="586" font-weight="bold">ST7789 RES / BLK</text>
+<text x="538" y="586">GPIO16 / GPIO17</text>
+<text x="60" y="690" fill="#555" font-size="12.5">• The ESP32 works with 3.3 V: RC522 on 3V3 – the LCD needs 5 V, but its I²C lines only 3.3 V (BSS138 level shifter or remove the pull-ups on the adapter).</text>
+<text x="60" y="712" fill="#555" font-size="12.5">• Pin names are printed on the board (GPIO number) – the position of the pins differs between 30-pin and 38-pin boards.</text>
+<text x="60" y="734" fill="#555" font-size="12.5">• Do not use GPIO 6–11 (flash) and 34–39 (input only). Power: 5 V / 1 A USB power supply at the board's USB port.</text>
 </svg>

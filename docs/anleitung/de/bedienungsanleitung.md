@@ -46,12 +46,17 @@ Nach dem Vorhalten erscheint für etwa 5 Sekunden eine farbige Meldung mit Ihrem
 
 ![Bild 3: Meldungen am Terminal (Kommen, Gehen, Schon gebucht, Karte unbekannt)](../bilder/de/bild03.png)
 
-| Farbe | Meldung | Ton | LED | Bedeutung |
-| --- | --- | --- | --- | --- |
-| Grün | KOMMEN 07:42 | 1 kurzer Piep | grün leuchtet | Arbeitsbeginn gebucht |
-| Blau | GEHEN 16:31 | 2 kurze Pieps | grün blinkt 2× | Arbeitsende gebucht |
-| Gelb | Schon gebucht | 1 leiser Piep | grün flackert | Karte innerhalb von 60 Sekunden erneut vorgehalten; nichts wurde gebucht |
-| Rot | Karte unbekannt / gesperrt | langer Ton | rot leuchtet | Karte ist niemandem zugeordnet oder gesperrt; bei HR melden und die angezeigte UID nennen |
+| Farbe | Bild | Meldung | Ton | LED | Bedeutung |
+| --- | --- | --- | --- | --- | --- |
+| Grün | Pfeil hinein in die offene Tür | KOMMEN 07:42 | 1 kurzer Piep | grün leuchtet | Arbeitsbeginn gebucht |
+| Blau | Pfeil weg von der geschlossenen Tür | GEHEN 16:31 | 2 kurze Pieps | grün blinkt 2× | Arbeitsende gebucht |
+| Gelb | Uhr | Schon gebucht | 1 leiser Piep | grün flackert | Karte innerhalb von 60 Sekunden erneut vorgehalten; nichts wurde gebucht |
+| Orange | WLAN durchgestrichen | Gespeichert | 1 leiser Piep | grün flackert | Server nicht erreichbar, Buchung wird nachgereicht (siehe unten) |
+| Rot | Karte mit Fragezeichen | Karte unbekannt | langer Ton | rot leuchtet | Karte ist niemandem zugeordnet; bei HR melden und die angezeigte UID nennen |
+| Rot | Karte mit X | Karte gesperrt | langer Ton | rot leuchtet | Karte wurde gesperrt; bei HR melden |
+| Rot | Warndreieck | Fehler | langer Ton | rot leuchtet | anderer Fehler, der Text nennt den Grund |
+
+Die Bilder erscheinen auf dem Touch-Bildschirm und dem Farbdisplay gleich, damit man die Meldung auch ohne Lesen auf einen Blick erkennt. Das zweizeilige LCD zeigt nur Text.
 
 ### Pausen
 

@@ -24,16 +24,21 @@ VERBINDUNGEN = [
     ("LCD SDA / SCL", "esp.lcd_i2c", "#1abc9c"),
     ("plan.led_gruen", "esp.led_gruen", "#27ae60"), ("plan.led_rot", "esp.led_rot", "#c0392b"),
     ("plan.summer", "esp.summer", "#d35400"),
+    ("esp.tft", "esp.tft_x", "#0e4d64"), ("ST7789 VCC / GND", "3V3 / GND", "#ff7f00"),
+    ("ST7789 SCL / SDA", "esp.tft_spi", "#f1c40f"), ("ST7789 CS / DC", "GPIO13 / GPIO4", "#0e4d64"),
+    ("ST7789 RES / BLK", "GPIO16 / GPIO17", "#e67e22"),
 ]
 PINS = [("3V3", "#ff7f00"), ("GND", "#000"), ("VIN 5V", "#e00000"), ("GPIO5", "#16a085"), ("GPIO18", "#f1c40f"),
         ("GPIO19", "#8e44ad"), ("GPIO23", "#2c7be5"), ("GPIO27", "#7f8c8d"), ("GPIO21 SDA", "#1abc9c"),
-        ("GPIO22 SCL", "#1abc9c"), ("GPIO25", "#27ae60"), ("GPIO26", "#c0392b"), ("GPIO33", "#d35400")]
+        ("GPIO22 SCL", "#1abc9c"), ("GPIO25", "#27ae60"), ("GPIO26", "#c0392b"), ("GPIO33", "#d35400"),
+        ("GPIO13 TFT CS", "#0e4d64"), ("GPIO4 TFT DC", "#0e4d64"), ("GPIO16 TFT RES", "#e67e22"),
+        ("GPIO17 TFT BLK", "#e67e22")]
 
 
 def uebersicht(sprache="de", datei="esp32_uebersicht.svg"):
     """Übersichtsbild des ESP32-Terminals (Module, Leitungen, Pinbelegung) in einer Sprache als SVG schreiben."""
     T = lambda k: i18n.t(k, sprache)   # noqa: E731
-    W, H = 1160, 640
+    W, H = 1160, 760
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
          'font-family="DejaVu Sans, Arial" font-size="13">', '<rect width="100%" height="100%" fill="#fff"/>',
          f'<text x="20" y="32" font-size="20" font-weight="bold">{escape(T("esp.titel"))}</text>',
@@ -51,10 +56,10 @@ def uebersicht(sprache="de", datei="esp32_uebersicht.svg"):
     for i, (a, b, f) in enumerate(VERBINDUNGEN):
         yy = ty + 28 + i * 26
         b = T(b) if b.startswith("esp.") else b
-        a = T(a) if a.startswith("plan.") else a
+        a = T(a) if a.startswith(("plan.", "esp.")) else a
         o.append(f'<rect x="{tx}" y="{yy - 11}" width="14" height="14" fill="{f}"/>')
         o.append(f'<text x="{tx + 22}" y="{yy}" font-weight="bold">{escape(a)}</text>')
-        o.append(f'<text x="{tx + 160}" y="{yy}">{escape(b)}</text>')
+        o.append(f'<text x="{tx + 178}" y="{yy}">{escape(b)}</text>')
     for i in range(3):
         o.append(f'<text x="60" y="{H - 70 + i * 22}" fill="#555" font-size="12.5">• {escape(T(f"esp.h{i + 1}"))}</text>')
     o.append("</svg>")

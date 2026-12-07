@@ -60,6 +60,12 @@ class Meldung:
     lcd: list = field(default_factory=list)   # Seiten für LCD 1602: [(zeile1, zeile2), ...]
     dauer_ms: int = 5000
 
+    @property
+    def piktogramm(self) -> str:
+        """Name des Piktogramms (terminal/piktogramme.py), z. B. ``kommen`` = Pfeil in die offene Tür."""
+        from terminal import piktogramme
+        return piktogramme.fuer_meldung(self.art, self.gross)
+
 
 def lcd_text(text, ersatz=None):
     """Text für eine LCD-Zeile (16 Zeichen): zu lange Texte werden durch eine kurze Ersatzfassung ersetzt statt
@@ -100,7 +106,7 @@ def meldung_aus_ergebnis(e: dict) -> Meldung:
         info = t("terminal.info", heute=heute, saldo=saldo)
         seite2 = (t("lcd.heute", wert=f"{heute:>8}"), t("lcd.saldo", wert=f"{saldo:>8}"))
     if st == "unbekannt":
-        return Meldung("fehler", t("terminal.karte_unbekannt"), "✖",
+        return Meldung("fehler", t("terminal.karte_unbekannt"), "?",
                        t("terminal.uid_freischalten", uid=e.get("uid")),
                        [(t("lcd.karte_unbekannt"), e.get("uid", "")[:16])], 8000)
     if st == "inaktiv":

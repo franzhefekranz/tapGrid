@@ -768,6 +768,30 @@ def test_farben():
     assert "farben.MELDUNG.items()" in quelle and not re.search(r"meldung_\w+\s*\{\s*background: #", quelle)
 
 
+
+def test_piktogramme():
+    """Piktogramme: Zuordnung zu den Meldungen, Bitmaps für den ESP32 aktuell, Farbdisplay zeichnet sie."""
+    from terminal import kern, piktogramme as pk, st7789
+    ordner = Path(__file__).resolve().parent.parent / "client_esp32" / "tapgrid_esp32"
+    assert (ordner / "piktogramme.h").read_text() == pk.esp32_header(), \
+        "piktogramme.h veraltet: python3 -m terminal.piktogramme > client_esp32/tapgrid_esp32/piktogramme.h"
+    ino = (ordner / "tapgrid_esp32.ino").read_text()
+    assert '#include "piktogramme.h"' in ino and "drawBitmap" in ino
+    erwartet = {("ok", "in"): "kommen", ("ok", "out"): "gehen", ("gesperrt", "in"): "schon",
+                ("offline", None): "offline", ("unbekannt", None): "unbekannt", ("inaktiv", None): "karte",
+                ("kaputt", None): "warnung"}
+    for (st, typ), name in erwartet.items():
+        m = kern.meldung_aus_ergebnis({"status": st, "typ": typ, "name": "A B", "ts": "2026-12-07 07:42:00",
+                                       "uid": "04AA"})
+        assert m.piktogramm == name, (st, typ, m.piktogramm)
+    for name in pk.NAMEN:
+        b = pk.bitmap(name)
+        assert len(b) == pk.ESP32_GROESSE * pk.ESP32_GROESSE // 8 and 0.05 < sum(bin(x).count("1") for x in b) / (len(b) * 8) < 0.6
+        assert "<svg" in pk.svg(name)
+    # Farbdisplay: Kommen-Bildschirm hat das Piktogramm oben in Schriftfarbe
+    img = st7789.Farbanzeige().bild_meldung("kommen", "KOMMEN  07:42", "Max")
+    assert img.getpixel((120, 18 + 38)) == st7789.FARBEN["kommen"][1] or img.getpixel((60, 18 + 39)) == st7789.FARBEN["kommen"][1]
+
 if __name__ == "__main__":
     test_migration()
     test_lcd_kodierung()
@@ -785,6 +809,7 @@ if __name__ == "__main__":
     test_stundenformat(con)
     test_st7789()
     test_farben()
+    test_piktogramme()
     test_puffer_ort()
     test_anzeige_ohne_desktop()
     test_sprachen(con)

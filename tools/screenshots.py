@@ -267,6 +267,7 @@ __MELDUNGSFARBEN__
 .lcd{background:#0b3f8f;border:10px solid #1c2633;border-radius:6px;padding:8px 10px;font-family:'DejaVu Sans Mono',monospace;
  color:#e6f1ff;font-size:26px;line-height:1.25;letter-spacing:4px;white-space:pre;box-shadow:inset 0 0 18px #00153a}
 .cap{font-size:13px;color:#555;margin-top:5px;font-family:'DejaVu Sans',sans-serif;letter-spacing:0}
+.mp{line-height:0;margin-bottom:10px}.raster .mp svg{width:64px;height:64px}.raster .mp{margin-bottom:4px}
 """
 # Meldungsfarben aus terminal/farben.py – wie am echten Touch-Display
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -285,7 +286,7 @@ def terminal_seiten(sprache):
     im Design von ``terminal/terminal.py``.
 
     """
-    from terminal import kern
+    from terminal import kern, piktogramme
     from zeit import i18n
     i18n.zuruecksetzen()
     i18n.setze_standard(sprache)
@@ -301,8 +302,10 @@ def terminal_seiten(sprache):
                 f'<div class="status">{_e(status)}</div></div>')
 
     def meldung(m, cls=""):
-        """Meldungsseite in der Farbe der Art."""
-        return (f'<div class="t m {m.art} {cls}"><div class="mt">{_e(m.titel)}</div><div class="mg">{_e(m.gross)}</div>'
+        """Meldungsseite in der Farbe der Art, mit Piktogramm wie am Terminal."""
+        bild = f'<div class="mp">{piktogramme.svg(m.piktogramm, 140)}</div>' if m.piktogramm else ""
+        gross = "" if m.piktogramm and m.gross.strip() in ("✖", "⚠", "?") else f'<div class="mg">{_e(m.gross)}</div>'
+        return (f'<div class="t m {m.art} {cls}">{bild}<div class="mt">{_e(m.titel)}</div>{gross}'
                 f'<div class="mx">{_e(m.text)}</div></div>')
 
     erg = {"name": "Max Mustermann", "heute_min": 0, "saldo_min": 361}

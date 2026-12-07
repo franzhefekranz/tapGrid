@@ -35,6 +35,8 @@ TEILE = {
     "bz":   ("ZE_Buzzer", "Aktiver Summer 5 V", "BZ", ["+", "−"], "#111"),
     "lcd":  ("ZE_LCD1602_I2C", "LCD 1602 mit I²C-Adapter (optional, Client)", "LCD", ["GND", "VCC", "SDA", "SCL"], "#2a5d8f"),
     "rtc":  ("ZE_DS3231", "RTC DS3231 (Server)", "RTC", ["VCC", "GND", "SDA", "SCL"], "#6b2fa3"),
+    "tft":  ("ZE_ST7789", "Farbdisplay ST7789 1,69\" SPI (optional, statt LCD 1602)", "TFT",
+             ["GND", "VCC", "SCL", "SDA", "RES", "DC", "CS", "BLK"], "#0e4d64"),
 }
 
 # Instanzen: name -> (teil, titel, Eigenschaftstext, bb_pos, sch_pos, pcb_pos)
@@ -51,6 +53,7 @@ INSTANZEN = {
     "BZ1":   ("bz", "BZ1 Summer", "aktiv 5 V", (660, 400), (690, 360), (460, 340)),
     "LCD2":  ("lcd", "LCD 1602 I2C (optional)", "Adresse 0x27/0x3F", (620, 40), (720, 60), (460, 40)),
     "RTC1":  ("rtc", "DS3231 RTC (Server)", "I2C 0x68", (620, 170), (720, 180), (460, 200)),
+    "TFT1":  ("tft", "ST7789 Farbdisplay (optional)", "240 × 280, SPI0 CE1", (780, 40), (900, 60), (560, 40)),
 }
 
 # Verbindungen: (Instanz, Pin-Index) – (Instanz, Pin-Index), Farbe, Signal
@@ -86,6 +89,15 @@ NETZE = [
     (("RTC1", 1), ("Pi1", P(9)), "#000000", "GND RTC"),
     (("RTC1", 2), ("Pi1", P(3)), "#1abc9c", "SDA"),
     (("RTC1", 3), ("Pi1", P(5)), "#2980b9", "SCL"),
+    # optional: Farbdisplay ST7789 statt LCD 1602 – teilt SPI0 mit dem RC522, eigenes CS (CE1)
+    (("TFT1", 0), ("Pi1", P(34)), "#000000", "GND TFT"),
+    (("TFT1", 1), ("Pi1", P(1)), "#ff7f00", "3,3 V TFT"),
+    (("TFT1", 2), ("Pi1", P(23)), "#f1c40f", "SCK"),
+    (("TFT1", 3), ("Pi1", P(19)), "#2c7be5", "MOSI"),
+    (("TFT1", 4), ("Pi1", P(15)), "#95a5a6", "GPIO22 RES"),
+    (("TFT1", 5), ("Pi1", P(13)), "#e67e22", "GPIO27 DC"),
+    (("TFT1", 6), ("Pi1", P(26)), "#0e4d64", "CE1"),
+    (("TFT1", 7), ("Pi1", P(33)), "#f39c12", "GPIO13 BLK"),
 ]
 
 FONT = "Droid Sans, DejaVu Sans, Arial"
@@ -114,7 +126,7 @@ def bb_svg(key):
         teile.append(f'<text x="{w/2}" y="{h-60}" font-size="90" text-anchor="middle" fill="#fff" font-family="{FONT}">Raspberry Pi 4 – GPIO</text>')
     else:
         n = len(pins)
-        breite = {"rfid": 1600, "disp": 1400, "lcd": 1300, "rtc": 1300}.get(key, 700)
+        breite = {"rfid": 1600, "disp": 1400, "lcd": 1300, "rtc": 1300, "tft": 1500}.get(key, 700)
         w, h = breite, max(400, n * 100 + 200)
         teile.append(f'<rect x="0" y="0" width="{w}" height="{h}" rx="40" fill="{farbe}"/>')
         pos = []
@@ -134,7 +146,7 @@ def sch_svg(key):
     mid, titel, label, pins, farbe = TEILE[key]
     n = len(pins)
     rechts = key == "pi"
-    box_w = 1300 if key == "pi" else (1100 if key in ("rfid", "lcd", "rtc") else 700)
+    box_w = 1300 if key == "pi" else (1100 if key in ("rfid", "lcd", "rtc", "tft") else 700)
     h = n * 100 + 200
     w = box_w + 300
     bx = 0 if rechts else 300
@@ -324,7 +336,7 @@ def bauen():
 def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
     """Gut lesbarer Schaltplan als SVG (unabhängig von Fritzing), Beschriftung aus i18n/texte.csv."""
     T = lambda k: i18n.t("plan." + k, sprache)   # noqa: E731
-    W, H = 1160, 790
+    W, H = 1160, 855
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
          f'font-family="DejaVu Sans, Arial" font-size="13">',
          '<rect width="100%" height="100%" fill="#fff"/>',
@@ -368,6 +380,9 @@ def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
         ("", T("summer_x2"), "#555"),
         (T("lcd"), T("lcd_x"), "#1abc9c"),
         (T("rtc"), T("rtc_x"), "#6b2fa3"),
+        (T("tft"), T("tft_x"), "#0e4d64"),
+        ("", T("tft_x2"), "#0e4d64"),
+        ("", T("tft_x3"), "#e67e22"),
     ]
     zeilen = [(a, b.replace("Pin ", T("pin") + " ") if sprache != "de" else b, f) for a, b, f in zeilen]
     for i, (a, b, f) in enumerate(zeilen):
@@ -376,7 +391,7 @@ def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
         o.append(f'<text x="{tx+22}" y="{yy}" font-weight="bold">{escape(a)}</text>')
         o.append(f'<text x="{tx+160}" y="{yy}">{escape(b)}</text>')
     # Kleinschaltungen
-    sx, sy = 470, 500
+    sx, sy = 470, 565
     o.append(f'<text x="{sx}" y="{sy}" font-size="15" font-weight="bold">{escape(T("led_treiber"))}</text>')
     o.append(f'<g stroke="#000" stroke-width="2" fill="none">'
              f'<line x1="{sx}" y1="{sy+30}" x2="{sx+40}" y2="{sy+30}"/><rect x="{sx+40}" y="{sy+22}" width="50" height="16"/>'
@@ -386,7 +401,7 @@ def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
              f'<line x1="{sx+190}" y1="{sy+22}" x2="{sx+190}" y2="{sy+38}"/></g>')
     o.append(f'<text x="{sx}" y="{sy+22}" font-size="11">GPIO</text><text x="{sx+45}" y="{sy+56}" font-size="11">330 Ω</text>'
              f'<text x="{sx+198}" y="{sy+34}" font-size="11">GND</text>')
-    bx, by = 760, 500
+    bx, by = 760, 565
     o.append(f'<text x="{bx}" y="{by}" font-size="15" font-weight="bold">{escape(T("summer_treiber"))}</text>')
     o.append(f'<g stroke="#000" stroke-width="2" fill="none">'
              f'<line x1="{bx}" y1="{by+80}" x2="{bx+30}" y2="{by+80}"/><rect x="{bx+30}" y="{by+72}" width="44" height="16"/>'
@@ -400,7 +415,7 @@ def uebersicht(sprache="de", datei="schaltplan_uebersicht.svg"):
              f'<text x="{bx+156}" y="{by+38}" font-size="11">{escape(T("summer_aktiv"))}</text><text x="{bx+142}" y="{by+12}" font-size="11">+5 V</text>'
              f'<text x="{bx+142}" y="{by+85}" font-size="11">BC547</text><text x="{bx+152}" y="{by+129}" font-size="11">GND</text>')
     for i, hinweis in enumerate(T(f"h{n}") for n in range(1, 6)):
-        o.append(f'<text x="60" y="{680 + i * 19}" fill="#555" font-size="12.5">• {escape(hinweis)}</text>')
+        o.append(f'<text x="60" y="{745 + i * 19}" fill="#555" font-size="12.5">• {escape(hinweis)}</text>')
     o.append('</svg>')
     with open(datei, "w", encoding="utf-8") as f:
         f.write("\n".join(o))

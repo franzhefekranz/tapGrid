@@ -35,8 +35,10 @@ from pathlib import Path
 
 try:
     from terminal import farben as _f
+    from terminal import piktogramme as _p
 except ImportError:                       # direkt aus dem Ordner terminal/ gestartet
     import farben as _f
+    import piktogramme as _p
 
 # ST7789-Befehle (Datenblatt Sitronix ST7789V)
 SWRESET, SLPOUT, NORON, INVON, DISPON = 0x01, 0x11, 0x13, 0x21, 0x29
@@ -247,13 +249,18 @@ class Farbanzeige:
         return img
 
     def bild_meldung(self, art: str, gross: str, titel: str, text: str = ""):
-        """Buchungsbildschirm: farbiger Hintergrund, Symbol, große Zeile (z. B. „KOMMEN 07:42“), Name, Info."""
+        """Buchungsbildschirm: farbiger Hintergrund, Piktogramm (terminal/piktogramme.py, z. B. Pfeil in die offene
+        Tür), große Zeile (z. B. „KOMMEN 07:42“), Name, Info.
+        """
         img, d, farbe = self._leer(art)
-        symbol = {"kommen": "→", "gehen": "←", "info": "i", "offline": "↻", "fehler": "✖"}.get(art, "")
-        y = 26
-        if symbol and gross not in ("✖", "⚠"):
-            y += self._zentriert(d, y, symbol, _schrift(46), farbe) + 12
-        y += self._zentriert(d, y, gross, _schrift(40), farbe) + 18
+        name = _p.fuer_meldung(art, gross)
+        y = 18
+        if name:
+            g = 76 if self.hoehe >= self.breite else 60
+            _p.pil_zeichnen(img, name, (self.breite - g) // 2, y, g, farbe)
+            y += g + 14
+        if gross.strip() not in ("✖", "⚠", "X", "!", "?") or not name:   # Fehlerzeichen ersetzt das Piktogramm
+            y += self._zentriert(d, y, gross, _schrift(40), farbe) + 18
         for zeile in self._umbrechen(d, titel, _schrift(22), self.breite - 20)[:3]:
             y += self._zentriert(d, y, zeile, _schrift(22), farbe) + 8
         y += 8

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="790" viewBox="0 0 1160 790" font-family="DejaVu Sans, Arial" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="855" viewBox="0 0 1160 855" font-family="DejaVu Sans, Arial" font-size="13">
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="20" y="32" font-size="20" font-weight="bold">tapGrid-Terminal – Schaltplan</text>
-<text x="20" y="52" fill="#555">Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3" DSI oder LCD 1602 (I²C) · DS3231-RTC am Server</text>
+<text x="20" y="52" fill="#555">Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3″ DSI, LCD 1602 (I²C) oder ST7789 (SPI) · DS3231-RTC am Server</text>
 <rect x="60" y="90" width="300" height="550" fill="#f2f8f3" stroke="#1b7f3a" stroke-width="2" rx="6"/>
 <text x="210" y="110" text-anchor="middle" font-weight="bold">Raspberry Pi 4 – J8 (40-polig)</text>
 <circle cx="195" cy="130" r="8" fill="#ff7f00" stroke="#333"/>
@@ -40,15 +40,15 @@
 <circle cx="225" cy="260" r="8" fill="#d35400" stroke="#333"/>
 <text x="225" y="264" font-size="8" text-anchor="middle" fill="#fff">12</text>
 <text x="239" y="264" font-size="11" fill="#000">GPIO18</text>
-<circle cx="195" cy="286" r="8" fill="#ccc" stroke="#333"/>
+<circle cx="195" cy="286" r="8" fill="#e67e22" stroke="#333"/>
 <text x="195" y="290" font-size="8" text-anchor="middle" fill="#fff">13</text>
-<text x="181" y="290" text-anchor="end" font-size="11" fill="#999">GPIO27</text>
+<text x="181" y="290" text-anchor="end" font-size="11" fill="#000">GPIO27</text>
 <circle cx="225" cy="286" r="8" fill="#000000" stroke="#333"/>
 <text x="225" y="290" font-size="8" text-anchor="middle" fill="#fff">14</text>
 <text x="239" y="290" font-size="11" fill="#000">GND</text>
-<circle cx="195" cy="312" r="8" fill="#ccc" stroke="#333"/>
+<circle cx="195" cy="312" r="8" fill="#95a5a6" stroke="#333"/>
 <text x="195" y="316" font-size="8" text-anchor="middle" fill="#fff">15</text>
-<text x="181" y="316" text-anchor="end" font-size="11" fill="#999">GPIO22</text>
+<text x="181" y="316" text-anchor="end" font-size="11" fill="#000">GPIO22</text>
 <circle cx="225" cy="312" r="8" fill="#27ae60" stroke="#333"/>
 <text x="225" y="316" font-size="8" text-anchor="middle" fill="#fff">16</text>
 <text x="239" y="316" font-size="11" fill="#000">GPIO23</text>
@@ -79,9 +79,9 @@
 <circle cx="195" cy="442" r="8" fill="#000000" stroke="#333"/>
 <text x="195" y="446" font-size="8" text-anchor="middle" fill="#fff">25</text>
 <text x="181" y="446" text-anchor="end" font-size="11" fill="#000">GND</text>
-<circle cx="225" cy="442" r="8" fill="#ccc" stroke="#333"/>
+<circle cx="225" cy="442" r="8" fill="#0e4d64" stroke="#333"/>
 <text x="225" y="446" font-size="8" text-anchor="middle" fill="#fff">26</text>
-<text x="239" y="446" font-size="11" fill="#999">GPIO7 CE1</text>
+<text x="239" y="446" font-size="11" fill="#000">GPIO7 CE1</text>
 <circle cx="195" cy="468" r="8" fill="#ccc" stroke="#333"/>
 <text x="195" y="472" font-size="8" text-anchor="middle" fill="#fff">27</text>
 <text x="181" y="472" text-anchor="end" font-size="11" fill="#999">ID_SD</text>
@@ -100,12 +100,12 @@
 <circle cx="225" cy="520" r="8" fill="#ccc" stroke="#333"/>
 <text x="225" y="524" font-size="8" text-anchor="middle" fill="#fff">32</text>
 <text x="239" y="524" font-size="11" fill="#999">GPIO12</text>
-<circle cx="195" cy="546" r="8" fill="#ccc" stroke="#333"/>
+<circle cx="195" cy="546" r="8" fill="#f39c12" stroke="#333"/>
 <text x="195" y="550" font-size="8" text-anchor="middle" fill="#fff">33</text>
-<text x="181" y="550" text-anchor="end" font-size="11" fill="#999">GPIO13</text>
-<circle cx="225" cy="546" r="8" fill="#ccc" stroke="#333"/>
+<text x="181" y="550" text-anchor="end" font-size="11" fill="#000">GPIO13</text>
+<circle cx="225" cy="546" r="8" fill="#000000" stroke="#333"/>
 <text x="225" y="550" font-size="8" text-anchor="middle" fill="#fff">34</text>
-<text x="239" y="550" font-size="11" fill="#999">GND</text>
+<text x="239" y="550" font-size="11" fill="#000">GND</text>
 <circle cx="195" cy="572" r="8" fill="#ccc" stroke="#333"/>
 <text x="195" y="576" font-size="8" text-anchor="middle" fill="#fff">35</text>
 <text x="181" y="576" text-anchor="end" font-size="11" fill="#999">GPIO19</text>
@@ -154,31 +154,40 @@
 <text x="630" y="308">Pin 2 / Pin 6 – nur falls das Display eigene Stromanschlüsse hat</text>
 <rect x="470" y="321" width="14" height="14" fill="#27ae60"/>
 <text x="492" y="332" font-weight="bold">LED grün</text>
-<text x="630" y="332">Pin 16 (GPIO23) → R1 330 Ω → Anode; Kathode → Pin 25 GND</text>
+<text x="630" y="332">Pin 16 (GPIO23) → R1 330 Ω → Anode · Kathode → Pin 25 GND</text>
 <rect x="470" y="345" width="14" height="14" fill="#c0392b"/>
 <text x="492" y="356" font-weight="bold">LED rot</text>
-<text x="630" y="356">Pin 18 (GPIO24) → R2 330 Ω → Anode; Kathode → Pin 30 GND</text>
+<text x="630" y="356">Pin 18 (GPIO24) → R2 330 Ω → Anode · Kathode → Pin 30 GND</text>
 <rect x="470" y="369" width="14" height="14" fill="#d35400"/>
 <text x="492" y="380" font-weight="bold">Summer</text>
 <text x="630" y="380">Pin 12 (GPIO18) → R3 1 kΩ → Basis BC547</text>
 <rect x="470" y="393" width="14" height="14" fill="#555"/>
 <text x="492" y="404" font-weight="bold"></text>
-<text x="630" y="404">Emitter → Pin 14 GND; Kollektor → Summer −; Summer + → Pin 4 (5 V)</text>
+<text x="630" y="404">Emitter → Pin 14 GND · Kollektor → Summer − · Summer + → Pin 4 (5 V)</text>
 <rect x="470" y="417" width="14" height="14" fill="#1abc9c"/>
 <text x="492" y="428" font-weight="bold">LCD 1602 (opt.)</text>
 <text x="630" y="428">VCC → Pin 4 (5 V), GND → Pin 39, SDA → Pin 3, SCL → Pin 5</text>
 <rect x="470" y="441" width="14" height="14" fill="#6b2fa3"/>
 <text x="492" y="452" font-weight="bold">DS3231 (Server)</text>
 <text x="630" y="452">VCC → Pin 1 (3,3 V), GND → Pin 9, SDA → Pin 3, SCL → Pin 5</text>
-<text x="470" y="500" font-size="15" font-weight="bold">LED-Treiber (2×)</text>
-<g stroke="#000" stroke-width="2" fill="none"><line x1="470" y1="530" x2="510" y2="530"/><rect x="510" y="522" width="50" height="16"/><line x1="560" y1="530" x2="600" y2="530"/><path d="M600,518 L600,542 L620,530 Z" fill="#c0392b"/><line x1="620" y1="518" x2="620" y2="542"/><line x1="620" y1="530" x2="660" y2="530"/><line x1="660" y1="522" x2="660" y2="538"/></g>
-<text x="470" y="522" font-size="11">GPIO</text><text x="515" y="556" font-size="11">330 Ω</text><text x="668" y="534" font-size="11">GND</text>
-<text x="760" y="500" font-size="15" font-weight="bold">Summer-Treiber</text>
-<g stroke="#000" stroke-width="2" fill="none"><line x1="760" y1="580" x2="790" y2="580"/><rect x="790" y="572" width="44" height="16"/><line x1="834" y1="580" x2="870" y2="580"/><line x1="870" y1="562" x2="870" y2="598"/><line x1="870" y1="572" x2="895" y2="555"/><line x1="870" y1="588" x2="895" y2="605"/><path d="M888,596 L895,605 L884,604" /><line x1="895" y1="555" x2="895" y2="545"/><rect x="880" y="520" width="30" height="25"/><line x1="895" y1="520" x2="895" y2="508"/><line x1="895" y1="605" x2="895" y2="625"/><line x1="885" y1="625" x2="905" y2="625"/></g>
-<text x="760" y="572" font-size="11">GPIO18</text><text x="792" y="604" font-size="11">1 kΩ</text><text x="916" y="538" font-size="11">Summer (aktiv, 5 V)</text><text x="902" y="512" font-size="11">+5 V</text><text x="902" y="585" font-size="11">BC547</text><text x="912" y="629" font-size="11">GND</text>
-<text x="60" y="680" fill="#555" font-size="12.5">• RC522 nur an 3,3 V (nicht 5 V). SPI und I²C aktivieren: sudo raspi-config → Interface Options.</text>
-<text x="60" y="699" fill="#555" font-size="12.5">• Magnetischer Summer (Spule): zusätzlich 1N4148 antiparallel. Piezo-Summer: keine Diode nötig.</text>
-<text x="60" y="718" fill="#555" font-size="12.5">• LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch; sicherer: Pull-ups entfernen oder Pegelwandler.</text>
-<text x="60" y="737" fill="#555" font-size="12.5">• DS3231-Modul ZS-042 lädt die Knopfzelle: bei CR2032 (nicht aufladbar) Diode/Widerstand der Ladeschaltung entfernen.</text>
-<text x="60" y="756" fill="#555" font-size="12.5">• LCD (Client) und DS3231 (Server) teilen sich den I²C-Bus (Adressen 0x27/0x3F und 0x68) – beide gleichzeitig möglich.</text>
+<rect x="470" y="465" width="14" height="14" fill="#0e4d64"/>
+<text x="492" y="476" font-weight="bold">ST7789 (opt.)</text>
+<text x="630" y="476">Farbdisplay statt LCD: VCC → Pin 1 (3,3 V), GND → Pin 34</text>
+<rect x="470" y="489" width="14" height="14" fill="#0e4d64"/>
+<text x="492" y="500" font-weight="bold"></text>
+<text x="630" y="500">SCL → Pin 23, SDA → Pin 19 (wie RC522), CS → Pin 26 (CE1)</text>
+<rect x="470" y="513" width="14" height="14" fill="#e67e22"/>
+<text x="492" y="524" font-weight="bold"></text>
+<text x="630" y="524">DC → Pin 13 (GPIO27), RES → Pin 15 (GPIO22), BLK → Pin 33 (GPIO13)</text>
+<text x="470" y="565" font-size="15" font-weight="bold">LED-Treiber (2×)</text>
+<g stroke="#000" stroke-width="2" fill="none"><line x1="470" y1="595" x2="510" y2="595"/><rect x="510" y="587" width="50" height="16"/><line x1="560" y1="595" x2="600" y2="595"/><path d="M600,583 L600,607 L620,595 Z" fill="#c0392b"/><line x1="620" y1="583" x2="620" y2="607"/><line x1="620" y1="595" x2="660" y2="595"/><line x1="660" y1="587" x2="660" y2="603"/></g>
+<text x="470" y="587" font-size="11">GPIO</text><text x="515" y="621" font-size="11">330 Ω</text><text x="668" y="599" font-size="11">GND</text>
+<text x="760" y="565" font-size="15" font-weight="bold">Summer-Treiber</text>
+<g stroke="#000" stroke-width="2" fill="none"><line x1="760" y1="645" x2="790" y2="645"/><rect x="790" y="637" width="44" height="16"/><line x1="834" y1="645" x2="870" y2="645"/><line x1="870" y1="627" x2="870" y2="663"/><line x1="870" y1="637" x2="895" y2="620"/><line x1="870" y1="653" x2="895" y2="670"/><path d="M888,661 L895,670 L884,669" /><line x1="895" y1="620" x2="895" y2="610"/><rect x="880" y="585" width="30" height="25"/><line x1="895" y1="585" x2="895" y2="573"/><line x1="895" y1="670" x2="895" y2="690"/><line x1="885" y1="690" x2="905" y2="690"/></g>
+<text x="760" y="637" font-size="11">GPIO18</text><text x="792" y="669" font-size="11">1 kΩ</text><text x="916" y="603" font-size="11">Summer (aktiv, 5 V)</text><text x="902" y="577" font-size="11">+5 V</text><text x="902" y="650" font-size="11">BC547</text><text x="912" y="694" font-size="11">GND</text>
+<text x="60" y="745" fill="#555" font-size="12.5">• RC522 nur an 3,3 V (nicht 5 V). SPI und I²C aktivieren: sudo raspi-config → Interface Options.</text>
+<text x="60" y="764" fill="#555" font-size="12.5">• Magnetischer Summer (Spule): zusätzlich 1N4148 antiparallel. Piezo-Summer: keine Diode nötig.</text>
+<text x="60" y="783" fill="#555" font-size="12.5">• LCD-Adapter PCF8574 hat Pull-ups nach 5 V: meist unkritisch – sicherer: Pull-ups entfernen oder Pegelwandler.</text>
+<text x="60" y="802" fill="#555" font-size="12.5">• DS3231-Modul ZS-042 lädt die Knopfzelle: bei CR2032 (nicht aufladbar) Diode/Widerstand der Ladeschaltung entfernen.</text>
+<text x="60" y="821" fill="#555" font-size="12.5">• LCD (Client) und DS3231 (Server) teilen sich den I²C-Bus (Adressen 0x27/0x3F und 0x68) – beide gleichzeitig möglich.</text>
 </svg>

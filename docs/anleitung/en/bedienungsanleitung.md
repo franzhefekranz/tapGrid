@@ -49,12 +49,17 @@ After holding the card, a coloured message appears for about 5 seconds with your
 
 ![Figure 3: Messages on the terminal (clock in, clock out, already recorded, unknown card)](../bilder/en/bild03.png)
 
-| Colour | Message | Sound | LED | Meaning |
-| --- | --- | --- | --- | --- |
-| Green | CLOCK IN 07:42 | 1 short beep | green on | start of work recorded |
-| Blue | CLOCK OUT 16:31 | 2 short beeps | green flashes 2× | End of work booked |
-| Yellow | Already booked | 1 soft beep | green flickers | Card presented again within 60 seconds; nothing was booked |
-| Red | Unknown card / card blocked | long tone | red on | the card is not assigned to anyone or is blocked; tell HR and give the UID shown |
+| Colour | Picture | Message | Sound | LED | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| Green | Arrow into the open door | IN 07:42 | 1 short beep | green on | Start of work booked |
+| Blue | Arrow away from the closed door | OUT 16:31 | 2 short beeps | green flashes 2× | End of work booked |
+| Yellow | Clock | Already booked | 1 soft beep | green flickers | Card presented again within 60 seconds; nothing was booked |
+| Orange | Wi-Fi crossed out | Saved | 1 soft beep | green flickers | Server not reachable, booking will be sent later (see below) |
+| Red | Card with question mark | Unknown card | long tone | red on | Card is not assigned to anyone; report to HR and quote the UID shown |
+| Red | Card with X | Card blocked | long tone | red on | Card has been blocked; report to HR |
+| Red | Warning triangle | Error | long tone | red on | other error, the text states the reason |
+
+The pictures look the same on the touch screen and the colour display, so the message can be recognised at a glance without reading. The two-line LCD shows text only.
 
 ### Breaks
 

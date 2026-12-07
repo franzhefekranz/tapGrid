@@ -558,7 +558,7 @@ site.loslegen_x;website;;Website;Projekt holen, Datenbank anlegen, Weboberfläch
 site.fuss;website;;Website: Fußzeile;Ein Projekt von Taxis Instruments · Freie Software unter der GNU GPL v3;A project by Taxis Instruments · Free software under the GNU GPL v3
 site.zurueck;website;;Website: Link in den Online-Anleitungen;Zur Startseite;Back to home page
 plan.titel;bild;;Beschriftung Schaltplan/Aufbau-Bild;tapGrid-Terminal – Schaltplan;tapGrid terminal – circuit diagram
-plan.untertitel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3″ DSI oder LCD 1602 (I²C) · DS3231-RTC am Server;Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3″ DSI or LCD 1602 (I²C) · DS3231 RTC on the server
+plan.untertitel;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 · RC522 (SPI0) · Status-LEDs · Summer · Waveshare 4.3″ DSI, LCD 1602 (I²C) oder ST7789 (SPI) · DS3231-RTC am Server;Raspberry Pi 4 · RC522 (SPI0) · status LEDs · buzzer · Waveshare 4.3″ DSI, LCD 1602 (I²C) or ST7789 (SPI) · DS3231 RTC on the server
 plan.leiste;bild;;Beschriftung Schaltplan/Aufbau-Bild;Raspberry Pi 4 – J8 (40-polig);Raspberry Pi 4 – J8 (40 pins)
 plan.verdrahtung;bild;;Beschriftung Schaltplan/Aufbau-Bild;Verdrahtung;Wiring
 plan.irq;bild;;Beschriftung Schaltplan/Aufbau-Bild;nicht angeschlossen;not connected
@@ -574,6 +574,13 @@ plan.lcd;bild;;Beschriftung Schaltplan/Aufbau-Bild;LCD 1602 (opt.);LCD 1602 (opt
 plan.lcd_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;VCC → Pin 4 (5 V), GND → Pin 39, SDA → Pin 3, SCL → Pin 5;VCC → pin 4 (5 V), GND → pin 39, SDA → pin 3, SCL → pin 5
 plan.rtc;bild;;Beschriftung Schaltplan/Aufbau-Bild;DS3231 (Server);DS3231 (server)
 plan.rtc_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;VCC → Pin 1 (3,3 V), GND → Pin 9, SDA → Pin 3, SCL → Pin 5;VCC → pin 1 (3.3 V), GND → pin 9, SDA → pin 3, SCL → pin 5
+plan.tft;bild;;Beschriftung Schaltplan/Aufbau-Bild;ST7789 (opt.);ST7789 (opt.)
+plan.tft_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Farbdisplay statt LCD: VCC → Pin 1 (3,3 V), GND → Pin 34;colour display instead of LCD: VCC → pin 1 (3.3 V), GND → pin 34
+plan.tft_x2;bild;;Beschriftung Schaltplan/Aufbau-Bild;SCL → Pin 23, SDA → Pin 19 (wie RC522), CS → Pin 26 (CE1);SCL → pin 23, SDA → pin 19 (as RC522), CS → pin 26 (CE1)
+plan.tft_x3;bild;;Beschriftung Schaltplan/Aufbau-Bild;DC → Pin 13 (GPIO27), RES → Pin 15 (GPIO22), BLK → Pin 33 (GPIO13);DC → pin 13 (GPIO27), RES → pin 15 (GPIO22), BLK → pin 33 (GPIO13)
+esp.tft;bild;;Beschriftung Schaltplan/Aufbau-Bild;ST7789 (opt.);ST7789 (opt.)
+esp.tft_x;bild;;Beschriftung Schaltplan/Aufbau-Bild;Farbdisplay statt LCD 1602 – ohne Pegelwandler, alles 3,3 V;colour display instead of LCD 1602 – no level shifter, all 3.3 V
+esp.tft_spi;bild;;Beschriftung Schaltplan ESP32;GPIO18 / GPIO23 (gemeinsam mit RC522);GPIO18 / GPIO23 (shared with RC522)
 plan.pin;bild;;Beschriftung Schaltplan/Aufbau-Bild;Pin;Pin
 plan.led_treiber;bild;;Beschriftung Schaltplan/Aufbau-Bild;LED-Treiber (2×);LED driver (2×)
 plan.summer_treiber;bild;;Beschriftung Schaltplan/Aufbau-Bild;Summer-Treiber;Buzzer driver
@@ -619,7 +626,7 @@ lcd.wlan_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;! WLAN fehlt;! No 
 lcd.zeit_fehlt;lcd;16;LCD 1602 (ESP32): höchstens 16 Zeichen;Uhrzeit fehlt;No time yet
 lcd.puffer;lcd;16;LCD 1602 (ESP32): {n} = Anzahl, höchstens 16 Zeichen;Puffer: {n};Buffered: {n}
 esp.titel;bild;;Beschriftung Schaltplan ESP32;tapGrid-Terminal mit ESP32 (WLAN) – Schaltplan;tapGrid terminal with ESP32 (WiFi) – circuit diagram
-esp.untertitel;bild;;Beschriftung Schaltplan ESP32;ESP32 DevKit (30 oder 38 Pins) · RC522 (VSPI) · LCD 1602 (I²C) · Status-LEDs · Summer · Versorgung über USB;ESP32 DevKit (30 or 38 pins) · RC522 (VSPI) · LCD 1602 (I²C) · status LEDs · buzzer · powered via USB
+esp.untertitel;bild;;Beschriftung Schaltplan ESP32;ESP32 DevKit (30 oder 38 Pins) · RC522 (VSPI) · LCD 1602 (I²C) oder ST7789 (SPI) · Status-LEDs · Summer · Versorgung über USB;ESP32 DevKit (30 or 38 pins) · RC522 (VSPI) · LCD 1602 (I²C) or ST7789 (SPI) · status LEDs · buzzer · powered via USB
 esp.board;bild;;Beschriftung Schaltplan ESP32;ESP32 DevKit – benutzte Pins;ESP32 DevKit – pins used
 esp.verdrahtung;bild;;Beschriftung Schaltplan ESP32;Verdrahtung;Wiring
 esp.rc522_33;bild;;Beschriftung Schaltplan ESP32;3V3 (nie 5 V);3V3 (never 5 V)

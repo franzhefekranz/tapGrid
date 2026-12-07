@@ -61,6 +61,7 @@
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold12pt7b.h>
 #include <Fonts/FreeSans9pt7b.h>
+#include "piktogramme.h"   // Bilder für Kommen, Gehen usw. (nur Farbdisplay) – erzeugt aus terminal/piktogramme.py
 #endif
 
 #define VERSION "1.0"
@@ -135,6 +136,18 @@ String fmt(const char *muster, const String &wert) {   // Platzhalter %s aus tex
 }
 
 void farbText(const String &z1, const String &z2);   // weiter unten (nur ST7789)
+
+// Piktogramm zu einer Meldung (wie terminal/piktogramme.py fuer_meldung): 0 kommen, 1 gehen, 2 schon,
+// 3 offline, 4 unbekannt, 5 karte, 6 warnung, -1 keins. Fehler mit „?“ = Karte unbekannt, „X“ = gesperrt,
+// sonst Warndreieck.
+int piktoNr(const char *art, const String &gross) {
+  if (!strcmp(art, "kommen")) return 0;
+  if (!strcmp(art, "gehen")) return 1;
+  if (!strcmp(art, "info")) return 2;
+  if (!strcmp(art, "offline")) return 3;
+  if (!strcmp(art, "fehler")) return gross == "?" ? 4 : gross == "X" ? 5 : 6;
+  return -1;
+}
 
 // Zwei Zeilen anzeigen: LCD direkt; Farbdisplay als einfacher Textbildschirm (Start, Fehler)
 void zeigen(const String &z1, const String &z2) {
@@ -256,8 +269,14 @@ void farbMeldung(const char *art, const String &gross, const String &titel, cons
   else if (!strcmp(art, "offline")) hg = F_OFFLINE;
   farbRuheAlt = "";                                    // danach Ruhebildschirm neu zeichnen
   tft.fillScreen(hg);
-  int y = 34;
-  y += tftMitte(y, gross, &FreeSansBold24pt7b, schrift) + 22;
+  static const uint8_t *const PIKTO[] = {PIKTO_KOMMEN, PIKTO_GEHEN, PIKTO_SCHON, PIKTO_OFFLINE, PIKTO_UNBEKANNT, PIKTO_KARTE,
+                                        PIKTO_WARNUNG};
+  int nr = piktoNr(art, gross), y = 34;
+  if (nr >= 0) {                                       // Piktogramm, z. B. Pfeil in die offene Tür
+    tft.drawBitmap((tft.width() - PIKTO_GROESSE) / 2, 18, PIKTO[nr], PIKTO_GROESSE, PIKTO_GROESSE, schrift);
+    y = 18 + PIKTO_GROESSE + 16;
+  }
+  if (nr < 4) y += tftMitte(y, gross, &FreeSansBold24pt7b, schrift) + 22;   // „X“/„!“ ersetzt das Piktogramm
   y = tftAbsatz(y, titel, &FreeSansBold12pt7b, schrift, 10) + 10;
   tftAbsatz(y, text, &FreeSans9pt7b, schrift, 8);
 }
@@ -536,7 +555,7 @@ void karteGelesen(const String &uid) {
       sigHinweis();
     } else if (status == "unbekannt") {
       s[0][0] = T->karte_unbekannt; s[0][1] = uid;
-      melden("fehler", "X", T->karte_unbekannt, uid, 1, s);
+      melden("fehler", "?", T->karte_unbekannt, uid, 1, s);
       sigFehler();
     } else if (status == "inaktiv") {
       s[0][0] = T->karte_gesperrt; s[0][1] = T->verwaltung;

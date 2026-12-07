@@ -53,7 +53,9 @@ terminal/
   headless.py      ohne Desktop: LCD 1602 oder Farbdisplay ST7789
   anzeige.py       Qt ohne Desktop (eglfs/linuxfb), Drehung
   lcd1602.py, st7789.py   Display-Treiber
-client_esp32/    Firmware für ESP32 (config.example.h, texte.h wird erzeugt)
+  farben.py        Meldungsfarben aller Displays (ESP32: Konstanten F_…)
+  piktogramme.py   Bilder Kommen/Gehen/… als Vektorformen: Pillow, Qt, SVG, ESP32-Bitmaps, LCD-Zeichen
+client_esp32/    Firmware für ESP32 (config.example.h; texte.h und piktogramme.h werden erzeugt)
 i18n/            texte.csv und die Bausteintabellen der Anleitungen
 systemd/         Dienste für die Installation aus dem Quellcode
 pakete/          deb-Pakete, Windows-Installer, config-Vorlage
