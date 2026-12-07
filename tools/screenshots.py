@@ -151,6 +151,27 @@ def testdaten(dbdatei: Path, sprache: str):
                         (ids["jonas"], ort.strftime("%Y-%m-%d %H:%M:%S"), typ, "mobil",
                          t("mobil.terminal", name="Pixel 8"), notiz, 0 if auffaellig else 1,
                          utc.strftime("%Y-%m-%dT%H:%M:%S+00:00"), "Asia/Shanghai", 480, gid, 1 if i == 0 else 0))
+    # Aufträge: Jonas' Tage in Shanghai sind Montageeinsätze; Stunden auf zwei Aufträge verteilt
+    db.set_setting(con, "auftraege_aktiv", "1")
+    de = sprache == "de"
+    auftr = [("A-24017", "Abfüllanlage Inbetriebnahme" if de else "Filling line commissioning", "Shanghai Packaging Co."),
+             ("A-24021", "Steuerung Umbau Linie 2" if de else "Line 2 control retrofit", "Shanghai Packaging Co."),
+             ("A-24030", "Wartung Kompressor" if de else "Compressor service", "Meier Kunststoff GmbH"),
+             ("A-23988", "Schaltschrank Halle 1" if de else "Control cabinet hall 1", "Becker AG")]
+    for nr, bez, kunde in auftr:
+        con.execute("INSERT INTO auftraege(nummer, bezeichnung, kunde, aktiv) VALUES (?,?,?,?)",
+                    (nr, bez, kunde, 0 if nr == "A-23988" else 1))
+    aid = {r["nummer"]: r["id"] for r in con.execute("SELECT id, nummer FROM auftraege")}
+    for i, d in enumerate(sorted(tage)):
+        con.execute("INSERT INTO tage(user_id, datum, montage, geaendert_von) VALUES (?,?,1,?)",
+                    (ids["jonas"], d.isoformat(), ids["jonas"]))
+        if i < 2:   # der letzte Tag ist noch nicht verteilt
+            for nr, minuten in (("A-24017", 420 - i * 60), ("A-24021", 180 + i * 30)):
+                con.execute("INSERT INTO auftrag_zeiten(user_id, datum, auftrag_id, minuten, notiz, erfasst_von) "
+                            "VALUES (?,?,?,?,?,?)", (ids["jonas"], d.isoformat(), aid[nr], minuten,
+                                                     ("Inbetriebnahme" if de else "Commissioning") if nr == "A-24017"
+                                                     else None, ids["jonas"]))
+    ids["_montage"] = sorted(tage)
     # Abwesenheiten, Feiertage, Anträge
     for d in range(3):
         tag = heute.replace(day=1) - timedelta(days=20 - d)
@@ -412,6 +433,13 @@ def fotografieren(sprache: str, ziel: Path):
             hp.screenshot(path=str(ziel / "bild24.png"), full_page=True)
             print("  ", ziel / "bild22.png", "bild23.png", "bild24.png")
             handy.close()
+            # Montageeinsatz und Aufträge: Jonas verteilt seinen Tag, HR wertet aus
+            anmelden("jonas")
+            foto("bild25", f"/tag/{ids['_montage'][0].isoformat()}", voll=True, max_h=1000)
+            anmelden("hr")
+            foto("bild26", "/v/auftraege", voll=True, max_h=900)
+            von = min(ids["_montage"]).replace(day=1)
+            foto("bild27", f"/v/auftraege/auswertung?von={von}&bis={heute}", voll=True, max_h=1000)
             anmelden("admin")
             foto("bild18", f"/v/mitarbeiter/{ids['hr']}")
             foto("bild19", "/v/mitarbeiter")

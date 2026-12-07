@@ -36,6 +36,7 @@ zeit/            gemeinsame Module ohne Oberfläche (siehe zeit/__init__.py)
   i18n.py          Texte und Formate aller Sprachen
   kartennummer.py  UIDs verschiedener Leser vereinheitlichen
   mobil.py         Handys koppeln, signierte Buchungen prüfen
+  auftraege.py     Aufträge, CSV-Import, Stundenzuordnung, Montageeinsätze
   spiegel.py       Echtzeit-Kopie in PostgreSQL/MariaDB/SQLite
   zertifikat.py    eigene CA und Server-Zertifikat
   rfid_mfrc522.py  RC522-Treiber (SPI)
@@ -122,6 +123,8 @@ users 1───n absences        (user_id, ein Eintrag je Tag)
 users 1───n requests        (user_id, bearbeiter_id)
 users 1───n mobile_geraete  (user_id)
 mobile_geraete 1───n bookings (geraet_id, nur quelle = 'mobil')
+users 1───n tage            (user_id, datum: Montageeinsatz = kein Pausenabzug)
+users 1───n auftrag_zeiten  (user_id, datum) n───1 auftraege (auftrag_id)
 ```
 
 `bookings` im Einzelnen:
@@ -136,6 +139,8 @@ mobile_geraete 1───n bookings (geraet_id, nur quelle = 'mobil')
 | `validiert` | 0 = selbst erfasst oder auffällig, wartet auf HR |
 | `ts_utc`, `tz`, `utc_offset` | nur Handy: echter Zeitpunkt und Zeitzone |
 | `stichprobe` | nur Handy: 0 = von HR noch nicht angesehen |
+
+Auftragszeiten sind eine reine Zuordnung der Nettozeit eines Tages zu Aufträgen; sie ändern weder Buchungen noch Saldo. Montageeinsätze wirken nur auf den automatischen Pausenabzug in `calc.auswertung`.
 
 Änderungen am Schema: neue Spalte in `SCHEMA` **und** in `db.migrieren()` ergänzen (`ALTER TABLE … ADD COLUMN`), damit bestehende Datenbanken beim nächsten Start nachziehen. Der Spiegel-Dienst legt neue Spalten im Zielsystem selbst an.
 

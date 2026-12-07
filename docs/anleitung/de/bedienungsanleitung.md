@@ -55,7 +55,7 @@ Nach dem Vorhalten erscheint für etwa 5 Sekunden eine farbige Meldung mit Ihrem
 
 ### Pausen
 
-Für eine Pause stempeln Sie **Gehen** und danach wieder **Kommen**. Gestempelte Pausen werden angerechnet. Wer nicht stempelt, bekommt die gesetzliche Pause automatisch abgezogen: über 6 Stunden 30 Minuten, über 9 Stunden 45 Minuten (§ 4 Arbeitszeitgesetz). Bereits gestempelte Pausen zählen dabei mit.
+Für eine Pause stempeln Sie **Gehen** und danach wieder **Kommen**. Gestempelte Pausen werden angerechnet. Wer nicht stempelt, bekommt die gesetzliche Pause automatisch abgezogen: über 6 Stunden 30 Minuten, über 9 Stunden 45 Minuten (§ 4 Arbeitszeitgesetz). Bereits gestempelte Pausen zählen dabei mit. An Tagen, die als **Montageeinsatz** markiert sind, wird keine Pause automatisch abgezogen (3.8).
 
 ### Stempeln vergessen
 
@@ -116,7 +116,8 @@ Diese Seite zeigt einen Monat Tag für Tag. Mit ◀ und ▶ blättern Sie, über
 | Netto | Brutto minus Abzug = angerechnete Arbeitszeit |
 | Soll | Tagessoll (Wochenstunden ÷ Arbeitstage); 0 an Feiertagen und freien Tagen |
 | Diff. | Netto + Gutschrift − Soll; grün = Plus, rot = Minus |
-| Bemerkung | Feiertag, Abwesenheit (Urlaub, Krank …) und Warnungen wie ⚠ „Gehen fehlt nach 07:52“ |
+| Bemerkung | Feiertag, Abwesenheit (Urlaub, Krank …), 🔧 Montage, Warnungen wie ⚠ „Gehen fehlt nach 07:52“ und – wenn Aufträge eingeschaltet sind – „Aufträge 8:00 von 8:30“ (rot, solange noch Zeit unverteilt ist) |
+| Tag | öffnet die Tagesseite: Montageeinsatz markieren und Stunden auf Aufträge verteilen (3.8) |
 
 Wochenenden sind grau, Feiertage hellblau, der heutige Tag hat links einen blauen Strich. Die Kacheln über der Tabelle fassen den Monat zusammen; „Saldo zum Monatsende“ ist Ihr Stundenkonto am letzten Tag des Monats.
 
@@ -208,6 +209,21 @@ Jede Buchung wird mit der **Ortszeit** gespeichert. Auf einer Montage in Shangha
 - **iPhone:** die App mindestens einmal pro Woche öffnen bzw. vom Home-Bildschirm aus benutzen, sonst darf Safari ihre Daten löschen.
 - **Handy verloren oder neu:** sofort HR Bescheid geben. HR sperrt das alte Handy und gibt Ihnen einen neuen Kopplungscode. Buchungen, die noch auf dem alten Handy lagen, tragen Sie per Antrag nach.
 - Mobil gebuchte Zeiten zählen sofort. Die Personalabteilung sieht sie sich stichprobenartig an; Auffälliges (z. B. verstellte Uhr) steht als **nicht validiert** zur Prüfung.
+
+### 3.8 Montageeinsatz und Stunden auf Aufträge verteilen
+
+In der Monatsansicht (3.2) führt der Link **Tag** am Ende jeder Zeile zur Tagesseite. Dort tragen Sie zwei Dinge nach, die das Terminal nicht wissen kann:
+
+![Bild 25: Tagesseite mit Montageeinsatz und Stunden je Auftrag](../bilder/de/bild25.png)
+
+**Montageeinsatz:** Haken setzen und **Speichern**, wenn Sie an diesem Tag auf Montage oder im Außendienst waren. Dann wird keine Pause automatisch abgezogen; es zählt die Zeit zwischen Kommen und Gehen abzüglich der gestempelten Pausen. Die Pausenpflicht nach dem Arbeitszeitgesetz gilt auch auf Montage – machen Sie Ihre Pausen und stempeln Sie sie, oder halten Sie sich an die Absprache mit Ihrem Betrieb. Ob Sie den Haken selbst setzen dürfen, legt der Administrator fest (5.3); sonst markiert HR den Tag. Jede Änderung steht im Protokoll, HR kann die Markierung jederzeit zurücknehmen.
+
+**Stunden je Auftrag** (nur wenn Ihr Betrieb das eingeschaltet hat): Auftrag aus der Liste wählen, Dauer eintragen und **Hinzufügen**. Die Dauer geht als `2:30` oder `2,5` (Stunden). Einen Tag können Sie auf beliebig viele Aufträge verteilen; die Kachel oben zeigt, wie viel noch offen ist. Ist noch nichts verteilt, steht die ganze Nettozeit schon im Feld. Eine falsche Zeile löschen Sie mit **Löschen** und tragen sie neu ein.
+
+- Die Zuordnung ändert weder Ihre Buchungen noch Ihren Saldo; sie zeigt nur, wofür die Zeit verwendet wurde.
+- Stunden lassen sich für heute und vergangene Tage eintragen, nicht im Voraus.
+- In der Liste stehen nur offene Aufträge. Fehlt ein Auftrag, wenden Sie sich an die Personalabteilung.
+- Wer mehr verteilt, als er gearbeitet hat, sieht einen roten Hinweis; gespeichert wird trotzdem, damit nichts verloren geht. Bitte prüfen, ob eine Buchung fehlt.
 
 ## 4. Personalabteilung (HR)
 
@@ -344,6 +360,33 @@ Unter **Mobil stempeln** (nur sichtbar, wenn der Administrator es in den Einstel
 
 **Zeitzonen:** Arbeitstag und Uhrzeit richten sich nach der Ortszeit am Einsatzort; Dauer, Pausen und Saldo werden in UTC gerechnet und stimmen daher auch über Zeitzonenwechsel hinweg. In der Tagesansicht (4.6) steht bei mobilen Buchungen der Ort dabei, im Export (CSV, Excel, PDF) unter Hinweise bzw. Bemerkung „Ortszeit Shanghai (UTC+8)“.
 
+### 4.12 Aufträge verwalten und auswerten
+
+Der Menüpunkt **Aufträge** erscheint, sobald der Administrator „Stunden Aufträgen zuordnen“ eingeschaltet hat (5.3).
+
+![Bild 26: Aufträge anlegen, importieren und abschließen](../bilder/de/bild26.png)
+
+**Anlegen:** Auftragsnummer, Bezeichnung und Kunde eintragen und **Hinzufügen**. Die Nummer muss eindeutig sein; Bezeichnung und Kunde können Sie in der Liste jederzeit ändern und mit **Speichern** übernehmen.
+
+**Import aus dem ERP oder einer Tabelle:** Eine CSV-Datei wählen und **Importieren**. tapGrid erkennt Semikolon, Komma oder Tab, Umlaute in UTF-8 oder Windows-Kodierung (Excel „CSV (Trennzeichen-getrennt)“) und übliche Spaltennamen in der Kopfzeile:
+
+| Feld | erkannte Spaltennamen (Beispiele) |
+| --- | --- |
+| Auftragsnummer (Pflicht) | Auftragsnummer, Auftragsnr, Nummer, Projekt, Order, Number |
+| Bezeichnung | Bezeichnung, Beschreibung, Titel, Name, Description |
+| Kunde | Kunde, Kundenname, Customer |
+| Status | Status, Aktiv, Offen – „abgeschlossen“, „erledigt“, „closed“ oder „0“ schließt den Auftrag |
+
+Ohne erkennbare Kopfzeile gilt die Reihenfolge Nummer, Bezeichnung, Kunde. Neue Nummern werden angelegt, vorhandene aktualisiert; gelöscht wird nichts. Die Meldung nach dem Import nennt, wie viele Aufträge neu, geändert oder unverändert sind, und welche Zeilen keine Nummer hatten. Den Import können Sie beliebig oft wiederholen, z. B. jede Woche mit dem aktuellen Export aus der Warenwirtschaft.
+
+**Abschließen:** Fertige Aufträge mit **Abschließen** aus der Auswahlliste der Mitarbeiter nehmen. Die bereits zugeordneten Stunden bleiben erhalten; **Wieder öffnen** macht das rückgängig.
+
+**Stunden anderer Mitarbeiter verteilen:** In der Monatsansicht eines Mitarbeiters (4.5) auf **Tag** klicken – dieselbe Seite wie in 3.8, hier auch zum Markieren eines Montageeinsatzes, wenn Mitarbeiter das nicht selbst dürfen.
+
+![Bild 27: Auswertung je Auftrag und Mitarbeiter](../bilder/de/bild27.png)
+
+**Auswertung:** **Auswertung** oben rechts oder ein Klick auf eine Auftragsnummer. Zeitraum, Auftrag und Mitarbeiter wählen, dann **Anzeigen**. Links stehen die Stunden je Auftrag mit der Zahl der beteiligten Personen, rechts je Mitarbeiter, darunter jede einzelne Zuordnung mit Notiz; ein Klick auf das Datum öffnet den Tag. **Excel** liefert ein Blatt mit allen Zuordnungen (Stunden dezimal, zum Weiterrechnen) und ein Blatt mit den Summen je Auftrag, **CSV** dieselben Zeilen für die Nachkalkulation oder Rechnungsstellung im ERP.
+
 ## 5. Administrator
 
 Der Administrator darf alles, was HR darf, und hat zusätzlich die Menüpunkte **Einstellungen**, **Terminals** und **Protokoll**. Legen Sie mindestens zwei Administratoren an, damit der Zugang nicht an einer Person hängt.
@@ -372,6 +415,8 @@ In der Mitarbeiterliste steht für Administratoren hinter jedem aktiven Mitarbei
 | Begrüßung am Terminal | Text im blauen Hinweis des Ruhebildschirms; leer lassen, dann zeigt jedes Terminal „Bitte Karte vorhalten“ in seiner Sprache |
 | „Kommen“ ohne „Gehen“ gilt nach … Stunden als vergessen | Standard 16; bei Nachtschichten länger als 16 h entsprechend erhöhen |
 | Gesetzliche Pausen automatisch abziehen | an: Abzug nach § 4 ArbZG; aus: es zählen nur gestempelte Pausen |
+| Mitarbeiter dürfen eigene Tage als Montageeinsatz markieren | an (Standard): jeder markiert seine Tage selbst (3.8); aus: nur HR |
+| Stunden Aufträgen zuordnen | schaltet den Menüpunkt **Aufträge** (4.12) und die Stundenverteilung auf der Tagesseite (3.8) frei |
 | Mobil stempeln mit dem Handy erlauben | schaltet Menüpunkt **Mobil stempeln** und die Handy-Seite `/mobil/` frei (4.11); aus: Handys können weder koppeln noch übertragen |
 | Mobile Buchungen älter als … Tage zur Prüfung | Standard 30; ältere Buchungen werden übernommen, aber als nicht validiert markiert |
 | Arbeitsblöcke länger als … Stunden zur Prüfung | Standard 14; längere Blöcke zwischen Kommen und Gehen gehen zur Prüfung |

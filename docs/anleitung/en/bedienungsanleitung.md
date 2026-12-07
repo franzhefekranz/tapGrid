@@ -58,7 +58,7 @@ After holding the card, a coloured message appears for about 5 seconds with your
 
 ### Breaks
 
-For a break, clock **out** and then **in** again. Clocked breaks are counted. If you do not clock, the statutory break is deducted automatically: 30 minutes for more than 6 hours, 45 minutes for more than 9 hours (§ 4 of the German Working Hours Act). Breaks already clocked count towards this.
+For a break, clock **Clock out** and then **Clock in** again. Clocked breaks are counted. If you do not clock, the statutory break is deducted automatically: 30 minutes over 6 hours, 45 minutes over 9 hours (§ 4 German Working Hours Act). Breaks you have already clocked count towards this. On days marked as an **installation job**, no break is deducted automatically (3.8).
 
 ### Forgot to clock
 
@@ -119,7 +119,8 @@ This page shows one month day by day. Use ◀ and ▶ to page through the months
 | Net | gross minus deduction = working time counted |
 | Target | daily target (weekly hours ÷ working days); 0 on holidays and days off |
 | Diff. | net + credit − target; green = plus, red = minus |
-| Remark | holiday, absence (leave, sick …) and warnings such as ⚠ “Clock-out missing after 07:52” |
+| Remark | Holiday, absence (vacation, sick …), 🔧 installation, warnings such as ⚠ “Clock-out missing after 07:52” and – if orders are switched on – “Orders 8:00 of 8:30” (red as long as time is still unassigned) |
+| Day | opens the day page: mark an installation job and distribute hours to orders (3.8) |
 
 Weekends are grey, holidays light blue, and today has a blue bar on the left. The tiles above the table summarise the month; “Balance at month end” is your time account on the last day of the month.
 
@@ -211,6 +212,21 @@ Every entry is stored with the **local time**. On an assembly job in Shanghai, t
 - **iPhone:** open the app at least once a week, or use it from the home screen, otherwise Safari may delete its data.
 - **Phone lost or replaced:** tell HR right away. HR blocks the old phone and gives you a new pairing code. Entries that were still on the old phone have to be added via a request.
 - Times recorded on mobile count immediately. HR spot-checks them; anything conspicuous (e.g. a changed clock) is listed as **not validated** for review.
+
+### 3.8 Installation jobs and distributing hours to orders
+
+In the monthly view (3.2) the **Day** link at the end of each row leads to the day page. There you add two things the terminal cannot know:
+
+![Figure 25: Day page with installation job and hours per order](../bilder/en/bild25.png)
+
+**Installation job:** tick the box and click **Save** if you were on an installation job or in the field that day. Then no break is deducted automatically; the time between clock-in and clock-out minus clocked breaks counts. The break requirement of the Working Hours Act also applies on installation jobs – take your breaks and clock them, or follow your company's arrangement. Whether you may tick the box yourself is set by the administrator (5.3); otherwise HR marks the day. Every change is logged, and HR can remove the marking at any time.
+
+**Hours per order** (only if your company has switched it on): choose the order from the list, enter the duration and click **Add**. The duration can be entered as `2:30` or `2.5` (hours). You can split a day across any number of orders; the tile at the top shows how much is still open. If nothing is assigned yet, the full net time is already in the field. Delete a wrong row with **Delete** and enter it again.
+
+- The assignment changes neither your bookings nor your balance; it only shows what the time was used for.
+- Hours can be entered for today and past days, not in advance.
+- Only open orders appear in the list. If an order is missing, contact HR.
+- If you assign more than you worked, you see a red notice; it is saved anyway so nothing is lost. Please check whether a booking is missing.
 
 ## 4. Human resources (HR)
 
@@ -347,6 +363,33 @@ Under **Mobile clocking** (only visible if the administrator has switched it on 
 
 **Time zones:** the work day and time follow the local time at the place of work; duration, breaks and balance are calculated in UTC and are therefore correct across time zone changes. In the day view (4.6), mobile entries show the place, and in the export (CSV, Excel, PDF) the notes or remarks column shows “local time Shanghai (UTC+8)”.
 
+### 4.12 Managing and reporting orders
+
+The menu item **Orders** appears as soon as the administrator has switched on “Assign hours to orders” (5.3).
+
+![Figure 26: Creating, importing and closing orders](../bilder/en/bild26.png)
+
+**Create:** enter order number, description and customer and click **Add**. The number must be unique; you can change description and customer in the list at any time and apply them with **Save**.
+
+**Import from the ERP or a spreadsheet:** choose a CSV file and click **Import**. tapGrid recognises semicolon, comma or tab, umlauts in UTF-8 or Windows encoding (Excel “CSV (comma delimited)”) and common column names in the header row:
+
+| Field | recognised column names (examples) |
+| --- | --- |
+| Order number (required) | Auftragsnummer, Auftragsnr, Nummer, Projekt, Order, Number |
+| Description | Bezeichnung, Beschreibung, Titel, Name, Description |
+| Customer | Kunde, Kundenname, Customer |
+| Status | Status, Aktiv, Offen, Active, Open – “closed”, “done”, “abgeschlossen”, “erledigt” or “0” closes the order |
+
+Without a recognisable header the order is number, description, customer. New numbers are created, existing ones updated; nothing is deleted. The message after the import states how many orders are new, changed or unchanged and which rows had no number. You can repeat the import as often as you like, e.g. every week with the current export from your ERP.
+
+**Close:** remove finished orders from the employees' selection list with **Close**. Hours already assigned are kept; **Reopen** reverses this.
+
+**Distributing hours of other employees:** in an employee's monthly view (4.5) click **Day** – the same page as in 3.8, here also for marking an installation job if employees may not do so themselves.
+
+![Figure 27: Report per order and employee](../bilder/en/bild27.png)
+
+**Report:** **Order report** at the top right or a click on an order number. Choose period, order and employee, then **Show**. On the left are the hours per order with the number of people involved, on the right per employee, below every single assignment with its note; a click on the date opens the day. **Excel** provides one sheet with all assignments (hours as decimals for further calculation) and one sheet with the totals per order, **CSV** the same rows for post-calculation or invoicing in the ERP.
+
 ## 5. Administrator
 
 The administrator may do everything HR may do and additionally has the menu items **Settings**, **Terminals** and **Audit log**. Create at least two administrators so that access does not depend on one person.
@@ -375,6 +418,8 @@ In the employee list, administrators see **deactivate** behind every active empl
 | Greeting on the terminal | text in the blue hint of the idle screen; leave empty and every terminal shows “Please hold your card here” in its language |
 | “Clock in” without “clock out” counts as forgotten after … hours | default 16; increase accordingly for night shifts longer than 16 h |
 | Deduct statutory breaks automatically | on: deduction according to § 4 ArbZG; off: only clocked breaks count |
+| Employees may mark their own days as installation jobs | on (default): everyone marks their own days (3.8); off: HR only |
+| Assign hours to orders | enables the menu item **Orders** (4.12) and hour distribution on the day page (3.8) |
 | Allow mobile clocking with phones | enables the menu item **Mobile clocking** and the phone page `/mobil/` (4.11); off: phones can neither pair nor transfer |
 | Mobile entries older than … days go to review | default 30; older entries are accepted but marked as not validated |
 | Work blocks longer than … hours go to review | default 14; longer blocks between clock-in and clock-out go to review |
