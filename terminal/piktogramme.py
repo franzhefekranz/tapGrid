@@ -38,6 +38,20 @@ Steht ``"loch"`` vor einer Form (``("loch", form)``), wird sie ausgespart statt 
 so entstehen Türknauf und der Spalt um den Schrägstrich.
 """
 
+def _fragezeichen():
+    """Linienzug des Fragezeichens: Bogen oben, Bogen nach unten zur Mitte, kurzer senkrechter Strich."""
+    import math
+    pts = [(50 + 10 * math.cos(math.radians(a)), 36 + 10 * math.sin(math.radians(a))) for a in range(200, 361, 10)]
+    # vom rechten Rand des Bogens in einer Kurve zur Mitte hinunter
+    for k in range(1, 7):
+        t = k / 6
+        x = (1 - t) ** 2 * 60 + 2 * (1 - t) * t * 60 + t * t * 50
+        y = (1 - t) ** 2 * 36 + 2 * (1 - t) * t * 46 + t * t * 51
+        pts.append((round(x, 2), round(y, 2)))
+    pts.append((50, 58))
+    return [(round(x, 2), round(y, 2)) for x, y in pts]
+
+
 _RAHMEN = ("linie", [(40, 95), (40, 8), (84, 8), (84, 95)], 6)
 
 FORMEN = {
@@ -68,9 +82,8 @@ FORMEN = {
     ],
     "unbekannt": [
         ("rechteck", 8, 16, 92, 84, 8, 7),
-        ("bogen", 50, 38, 10, 190, 400, 7),
-        ("linie", [(57.7, 44.4), (50, 51), (50, 57)], 7),
-        ("kreis", 50, 69, 4.5, 0),
+        ("linie", _fragezeichen(), 7),
+        ("kreis", 50, 70, 4.5, 0),
     ],
     "karte": [
         ("rechteck", 8, 20, 92, 80, 8, 7),
