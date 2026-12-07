@@ -1,6 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Konfiguration aus config.ini (Abschnitte [allgemein], [terminal], [web], [hardware])."""
+"""Konfiguration aus ``config.ini``.
+
+Die Datei wird über die eingebauten Vorgaben (``DEFAULTS``) gelegt: Fehlt ein Schlüssel in der
+Datei, gilt die Vorgabe. Dadurch funktionieren alte ``config.ini``-Dateien nach Updates weiter, und
+neue Optionen brauchen keine Migration.
+
+Wo die Datei liegt, hängt von der Installation ab:
+
+=====================  ==============================================================
+deb-Paket (Pi, Linux)  ``/etc/tapgrid/config.ini`` (über ``ZEIT_CONFIG`` im Dienst gesetzt)
+Quellcode              ``config.ini`` im Programmordner
+Windows-Installer      ``C:\\ProgramData\\tapGrid\\config.ini``
+Windows portabel       neben der EXE, wenn dort ``portabel.txt`` liegt (USB-Stick)
+=====================  ==============================================================
+
+Die Umgebungsvariable ``ZEIT_CONFIG`` überschreibt den Pfad immer (Tests, mehrere Instanzen).
+
+Abschnitte: ``[allgemein]`` Modus und Datenbank, ``[client]`` Verbindung eines Terminals zum
+Server, ``[terminal]`` Leser und Anzeige, ``[web]`` Weboberfläche, ``[server]`` eingebauter
+HTTPS-Server (Windows), ``[spiegel]`` externe Datenbank, ``[hardware]`` GPIO- und SPI-Belegung.
+Die Bedeutung jedes Schlüssels steht als Kommentar in ``DEFAULTS``.
+"""
 import configparser
 import os
 from pathlib import Path
@@ -98,7 +119,11 @@ DEFAULTS = {
 
 
 def vorlage_anlegen(ziel: Path = None):
-    """Kommentierte config.ini für den PC (Windows-Installer/portabel) anlegen, falls noch keine da ist."""
+    """Kommentierte ``config.ini`` für den PC (Windows-Installer, portabel) anlegen, falls noch keine da ist.
+
+    Die Vorlage ``pakete/config_vorlage.ini`` enthält Platzhalter wie ``{DATENBANK}``, die hier durch
+    die Pfade dieser Installation ersetzt werden. Gibt ``True`` zurück, wenn eine Datei angelegt wurde.
+    """
     ziel = Path(ziel or CONFIG_FILE)
     vorlage = BASE_DIR / "pakete" / "config_vorlage.ini"
     if ziel.exists() or not vorlage.exists():
@@ -116,6 +141,12 @@ def vorlage_anlegen(ziel: Path = None):
 
 
 def load() -> configparser.ConfigParser:
+    """``config.ini`` lesen und mit den Vorgaben zusammenführen; liefert einen ``ConfigParser``.
+
+    Wird bei Bedarf mehrfach aufgerufen (billig, die Datei ist klein) – so wirken Änderungen nach
+    einem Neustart des jeweiligen Dienstes ohne Zwischenspeicher. Kommentare dürfen mit ``#`` oder
+    ``;`` auch am Zeilenende stehen. Im Windows-Programm wird beim ersten Start die Vorlage angelegt.
+    """
     if GEFROREN and "ZEIT_CONFIG" not in os.environ:
         try:
             vorlage_anlegen()
@@ -130,4 +161,7 @@ def load() -> configparser.ConfigParser:
 
 
 def ja(value: str) -> bool:
+    """Wahrheitswert aus einem Konfigurationstext: ``ja``, ``yes``, ``true``, ``on`` und ``1`` gelten als ja, alles andere als nein.
+
+    """
     return str(value).strip().lower() in ("1", "ja", "yes", "true", "on")

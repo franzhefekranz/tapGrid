@@ -42,6 +42,13 @@ SETTINGS_FILTER = "{r}.key NOT IN ('secret_key') AND {r}.key NOT LIKE 'spiegel_%
 
 # --------------------------------------------------------------------------- Trigger
 def trigger_installieren(con):
+    """Outbox-Tabelle und je Tabelle drei Trigger (INSERT, UPDATE, DELETE) anlegen.
+
+    Jeder Trigger schreibt nur Tabellenname und Primärschlüssel in ``sync_outbox`` – den Inhalt holt
+    der Dienst später frisch aus der Tabelle. Bei ``settings`` filtert eine WHEN-Bedingung den
+    Sitzungsschlüssel und die eigenen Statuseinträge des Spiegels heraus (sonst würde jeder
+    Statuseintrag einen neuen Outbox-Eintrag erzeugen). Idempotent: vorhandene Trigger werden ersetzt.
+    """
     con.execute("""CREATE TABLE IF NOT EXISTS sync_outbox (
         id INTEGER PRIMARY KEY AUTOINCREMENT, tabelle TEXT NOT NULL, pk TEXT NOT NULL,
         ts TEXT NOT NULL DEFAULT (datetime('now','localtime')))""")
@@ -55,6 +62,7 @@ def trigger_installieren(con):
 
 
 def trigger_entfernen(con):
+    """Alle Spiegel-Trigger löschen (``--aus``); die Outbox-Tabelle bleibt bestehen."""
     for t in TABELLEN:
         for art in ("insert", "update", "delete"):
             con.execute(f"DROP TRIGGER IF EXISTS spiegel_{t}_{art}")
@@ -63,7 +71,12 @@ def trigger_entfernen(con):
 
 # --------------------------------------------------------------------------- Zielsysteme
 class Ziel:
-    """Gemeinsame Logik; Unterklassen liefern Verbindung, Quoting und UPSERT-Syntax."""
+    """Gemeinsame Logik aller Zielsysteme; Unterklassen liefern Verbindung, Bezeichner-Quoting und UPSERT-Syntax.
+
+    c: der Abschnitt ``[spiegel]`` aus ``config.ini``. Das Zielschema wird aus dem SQLite-Schema
+    abgeleitet und bei neuen Spalten automatisch erweitert – nach einem tapGrid-Update muss am
+    Zielsystem nichts angepasst werden.
+    """
     q = '"'
     platzhalter = "%s"
     textschluessel = "TEXT"
@@ -73,9 +86,11 @@ class Ziel:
         self.con = None
 
     def ident(self, name):
+        """Tabellen- oder Spaltennamen für das Zielsystem in Anführungszeichen setzen."""
         return f"{self.q}{name}{self.q}"
 
     def typ(self, sqlite_typ, ist_pk):
+        """SQLite-Typ in einen Typ des Zielsystems übersetzen (INTEGER → BIGINT, REAL → DOUBLE, sonst TEXT)."""
         t = (sqlite_typ or "").upper()
         if "INT" in t:
             return "BIGINT"
@@ -84,15 +99,21 @@ class Ziel:
         return self.textschluessel if ist_pk else "TEXT"
 
     def ausfuehren(self, sql, params=()):
+        """SQL im Zielsystem ausführen und den Cursor zurückgeben."""
         cur = self.con.cursor()
         cur.execute(sql, params)
         return cur
 
     def vorhandene_spalten(self, tabelle):
+        """Spaltennamen einer Tabelle im Zielsystem; leere Menge, wenn die Tabelle fehlt."""
         raise NotImplementedError
 
     def tabelle_anlegen(self, tabelle, spalten, pk):
-        """spalten: [(name, sqlite_typ)] – legt an bzw. ergänzt neue Spalten."""
+        """Tabelle im Ziel anlegen oder fehlende Spalten ergänzen.
+
+        spalten: ``[(name, sqlite_typ)]`` ohne geheime Spalten; pk: Name des Primärschlüssels.
+        Spalten werden nie gelöscht oder geändert, damit eigene Auswertungen im Zielsystem nicht brechen.
+        """
         vorhanden = self.vorhandene_spalten(tabelle)
         if not vorhanden:
             defs = ", ".join(f"{self.ident(n)} {self.typ(t, n == pk)}" for n, t in spalten)
@@ -103,6 +124,7 @@ class Ziel:
                     self.ausfuehren(f"ALTER TABLE {self.ident(tabelle)} ADD COLUMN {self.ident(n)} {self.typ(t, False)}")
 
     def upsert_sql(self, tabelle, spalten, pk):
+        """SQL für „einfügen oder ersetzen“ (PostgreSQL und SQLite: ``ON CONFLICT … DO UPDATE``)."""
         cols = ", ".join(self.ident(c) for c in spalten)
         ph = ", ".join([self.platzhalter] * len(spalten))
         upd = ", ".join(f"{self.ident(c)}=EXCLUDED.{self.ident(c)}" for c in spalten if c != pk)
@@ -110,24 +132,30 @@ class Ziel:
                 f"ON CONFLICT ({self.ident(pk)}) DO UPDATE SET {upd}")
 
     def upsert(self, tabelle, spalten, pk, werte):
+        """Einen Datensatz einfügen oder aktualisieren."""
         self.ausfuehren(self.upsert_sql(tabelle, spalten, pk), werte)
 
     def loeschen(self, tabelle, pk, wert):
+        """Einen Datensatz im Ziel löschen (er wurde lokal gelöscht)."""
         self.ausfuehren(f"DELETE FROM {self.ident(tabelle)} WHERE {self.ident(pk)}={self.platzhalter}", (wert,))
 
     def leeren(self, tabelle):
+        """Alle Datensätze einer Zieltabelle löschen (vor der Vollübertragung)."""
         self.ausfuehren(f"DELETE FROM {self.ident(tabelle)}")
 
     def commit(self):
+        """Transaktion im Ziel abschließen."""
         self.con.commit()
 
     def rollback(self):
+        """Transaktion im Ziel verwerfen; Fehler (z. B. Verbindung schon weg) werden ignoriert."""
         try:
             self.con.rollback()
         except Exception:
             pass
 
     def schliessen(self):
+        """Verbindung schließen; beim nächsten Schritt wird neu verbunden."""
         try:
             self.con.close()
         except Exception:
@@ -136,7 +164,9 @@ class Ziel:
 
 
 class PostgresZiel(Ziel):
+    """Ziel PostgreSQL über psycopg2; optional in ein eigenes Schema (``[spiegel] schema``)."""
     def verbinden(self):
+        """Verbindung aufbauen (5 s Zeitlimit, SSL nach ``[spiegel] ssl``) und ggf. Schema anlegen und auswählen."""
         import psycopg2
         c = self.c
         self.con = psycopg2.connect(host=c["host"], port=int(c.get("port") or 5432), dbname=c["datenbank"],
@@ -149,20 +179,26 @@ class PostgresZiel(Ziel):
             self.commit()
 
     def vorhandene_spalten(self, tabelle):
+        """Spalten über ``information_schema`` im aktuellen Schema."""
         cur = self.ausfuehren("SELECT column_name FROM information_schema.columns "
                               "WHERE table_name=%s AND table_schema=current_schema()", (tabelle,))
         return {r[0] for r in cur.fetchall()}
 
 
 class MariaDBZiel(Ziel):
+    """Ziel MariaDB/MySQL über PyMySQL; Bezeichner in Backticks, Text-Primärschlüssel als ``VARCHAR(191)`` (Indexgrenze bei utf8mb4).
+
+    """
     q = "`"
     textschluessel = "VARCHAR(191)"   # Primärschlüssel aus Text braucht feste Länge
 
     def typ(self, sqlite_typ, ist_pk):
+        """Wie :meth:`Ziel.typ`, aber ``DOUBLE`` statt ``DOUBLE PRECISION``."""
         t = super().typ(sqlite_typ, ist_pk)
         return "DOUBLE" if t == "DOUBLE PRECISION" else t
 
     def verbinden(self):
+        """Verbindung mit utf8mb4 (Umlaute, Emojis in Notizen) und ohne Autocommit aufbauen."""
         import pymysql
         c = self.c
         self.con = pymysql.connect(host=c["host"], port=int(c.get("port") or 3306), database=c["datenbank"],
@@ -171,11 +207,13 @@ class MariaDBZiel(Ziel):
                                    ssl={"ssl": {}} if config.ja(c.get("ssl", "nein")) else None)
 
     def vorhandene_spalten(self, tabelle):
+        """Spalten über ``information_schema`` in der aktuellen Datenbank."""
         cur = self.ausfuehren("SELECT column_name FROM information_schema.columns "
                               "WHERE table_name=%s AND table_schema=DATABASE()", (tabelle,))
         return {r[0] for r in cur.fetchall()}
 
     def upsert_sql(self, tabelle, spalten, pk):
+        """UPSERT in MariaDB-Syntax (``ON DUPLICATE KEY UPDATE``)."""
         cols = ", ".join(self.ident(c) for c in spalten)
         ph = ", ".join(["%s"] * len(spalten))
         upd = ", ".join(f"{self.ident(c)}=VALUES({self.ident(c)})" for c in spalten if c != pk)
@@ -183,16 +221,20 @@ class MariaDBZiel(Ziel):
 
 
 class SQLiteZiel(Ziel):
+    """Ziel ist eine zweite SQLite-Datei, z. B. auf einem NAS – einfachste Form einer laufend aktuellen Kopie."""
     platzhalter = "?"
 
     def verbinden(self):
+        """Zieldatei öffnen (wird angelegt, wenn sie fehlt)."""
         import sqlite3
         self.con = sqlite3.connect(self.c["datei"], timeout=10)
 
     def typ(self, sqlite_typ, ist_pk):
+        """Typen bleiben wie in der Quelle."""
         return sqlite_typ or "TEXT"
 
     def vorhandene_spalten(self, tabelle):
+        """Spalten über ``PRAGMA table_info``."""
         return {r[1] for r in self.ausfuehren(f'PRAGMA table_info("{tabelle}")').fetchall()}
 
 
@@ -201,6 +243,11 @@ ZIELE = {"postgresql": PostgresZiel, "mariadb": MariaDBZiel, "mysql": MariaDBZie
 
 # --------------------------------------------------------------------------- Spiegel
 class Spiegel:
+    """Der Spiegel-Dienst: liest die Outbox und überträgt die Änderungen ins Ziel.
+
+    cfg: geladene Konfiguration; lokal/ziel: für Tests austauschbar. Beim Anlegen werden Datenbank
+    und Trigger sichergestellt.
+    """
     def __init__(self, cfg, lokal=None, ziel=None):
         self.c = cfg["spiegel"]
         self.lokal = lokal or db.connect()
@@ -212,12 +259,14 @@ class Spiegel:
         self._lauf = True
 
     def _spalten(self, tabelle):
+        """Spalten einer lokalen Tabelle ohne die geheimen (zwischengespeichert)."""
         if tabelle not in self.schema:
             alle = [(r["name"], r["type"]) for r in self.lokal.execute(f"PRAGMA table_info({tabelle})")]
             self.schema[tabelle] = [(n, t) for n, t in alle if n not in GEHEIM.get(tabelle, set())]
         return self.schema[tabelle]
 
     def _verbinden(self):
+        """Zum Ziel verbinden, falls nötig, und dabei alle Zieltabellen anlegen bzw. ergänzen."""
         if self.ziel.con is None:
             self.ziel.verbinden()
             for t, pk in TABELLEN.items():
@@ -225,6 +274,7 @@ class Spiegel:
             self.ziel.commit()
 
     def _zeile(self, tabelle, pk_wert):
+        """Aktueller Inhalt eines Datensatzes: ``(spaltennamen, werte)``; werte ist ``None``, wenn er gelöscht wurde."""
         pk = TABELLEN[tabelle]
         namen = [n for n, _ in self._spalten(tabelle)]
         sql = f"SELECT {', '.join(namen)} FROM {tabelle} WHERE {pk}=?"
@@ -234,7 +284,11 @@ class Spiegel:
         return namen, (tuple(r) if r else None)
 
     def voll(self):
-        """Alle Tabellen komplett übertragen (Ziel wird vorher geleert)."""
+        """Alle Tabellen komplett übertragen; das Ziel wird vorher geleert. Gibt die Zahl der Datensätze zurück.
+
+        Läuft in einer einzigen Transaktion im Ziel: Scheitert sie, bleibt der alte Stand dort erhalten.
+        Danach ist die Outbox erledigt und ``spiegel_voll_am`` wird gesetzt.
+        """
         self._verbinden()
         anzahl = 0
         try:
@@ -258,7 +312,13 @@ class Spiegel:
         return anzahl
 
     def schritt(self, limit=500):
-        """Einen Block aus der Outbox übertragen. Gibt die Zahl verarbeiteter Einträge zurück."""
+        """Bis zu ``limit`` Outbox-Einträge übertragen; gibt die Zahl verarbeiteter Einträge zurück.
+
+        Mehrere Änderungen desselben Datensatzes werden zusammengefasst – übertragen wird nur sein
+        aktueller Stand (oder das Löschen). Die Outbox-Einträge werden erst nach dem Commit im Ziel
+        entfernt; bricht die Verbindung vorher ab, wird der Block beim nächsten Mal erneut übertragen
+        (UPSERT macht das unschädlich).
+        """
         rows = self.lokal.execute("SELECT id, tabelle, pk FROM sync_outbox ORDER BY id LIMIT ?", (limit,)).fetchall()
         if not rows:
             return 0
@@ -284,13 +344,24 @@ class Spiegel:
         return len(rows)
 
     def rueckstand(self):
+        """Zahl der noch nicht übertragenen Outbox-Einträge."""
         return self.lokal.execute("SELECT count(*) FROM sync_outbox").fetchone()[0]
 
     def _status(self, text):
+        """Zustand für die Weboberfläche in ``settings.spiegel_status`` ablegen (``ok|zeit|rückstand`` oder ``fehler|seit|rückstand|meldung``).
+
+        """
         db.set_setting(self.lokal, "spiegel_status", text)
         self.lokal.commit()
 
     def laufen(self):
+        """Hauptschleife des Dienstes bis SIGTERM.
+
+        Beim ersten Start Vollübertragung, danach Outbox-Schritte; ist nichts zu tun, wird
+        ``intervall_ms`` gewartet. Bei einem Fehler (Ziel nicht erreichbar) wird die Verbindung
+        geschlossen, der Fehler einmal ausgegeben und alle 10 s neu versucht – lokal geht dabei nichts
+        verloren, die Outbox wächst nur. Alle 10 s wird der Status für die Weboberfläche aktualisiert.
+        """
         try:
             signal.signal(signal.SIGTERM, lambda *_: setattr(self, "_lauf", False))
         except ValueError:                           # im Thread des eingebauten Servers (Windows)
@@ -329,7 +400,11 @@ class Spiegel:
 
 
 def status_text(con):
-    """Für die Weboberfläche: (zustand, text) oder None, wenn die Spiegelung nie lief."""
+    """Zustand der Spiegelung für die Weboberfläche: ``(zustand, text)`` oder ``None``, wenn sie nie lief.
+
+    zustand: ``ok``; ``warn``, wenn der letzte Erfolg über 60 s zurückliegt (Dienst steht?);
+    ``error`` mit Fehlermeldung und Rückstand.
+    """
     s = db.get_setting(con, "spiegel_status")
     if not s:
         return None
@@ -343,6 +418,7 @@ def status_text(con):
 
 
 def main():
+    """Kommandozeile: Dienst, ``--voll``, ``--status`` oder ``--aus`` (siehe Moduldokumentation)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--voll", action="store_true")
     ap.add_argument("--status", action="store_true")

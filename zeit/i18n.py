@@ -32,9 +32,12 @@ _cache = {"mtime": None, "texte": {}, "sprachen": [QUELLE], "meta": {}}
 
 # --------------------------------------------------------------------------- CSV lesen/schreiben
 def csv_lesen(pfad: Path):
-    """Liest eine Übersetzungstabelle. Erkennt Trennzeichen (; , Tab) und Kodierung (UTF-8 / Windows-1252).
+    """Übersetzungstabelle lesen; erkennt Trennzeichen (``;`` ``,`` Tab) und Kodierung (UTF-8 mit/ohne BOM, Windows-1252).
 
-    Rückgabe: (spalten, zeilen) – zeilen als Liste von dicts.
+    So funktioniert die Datei auch, nachdem jemand sie in Excel als „CSV (Trennzeichen-getrennt)“
+    gespeichert hat. Leere Zeilen werden übersprungen, zu kurze Zeilen mit leeren Zellen aufgefüllt.
+
+    Rückgabe: ``(spalten, zeilen)`` – zeilen als Liste von dicts ``{spalte: wert}``.
     """
     roh = Path(pfad).read_bytes()
     try:
@@ -56,7 +59,12 @@ def csv_lesen(pfad: Path):
 
 
 def csv_schreiben(pfad: Path, spalten, zeilen):
-    """Schreibt UTF-8 mit BOM und Semikolon – öffnet sich in Excel ohne Import-Assistent richtig."""
+    """Tabelle als UTF-8 mit BOM, Semikolon und CRLF schreiben – öffnet sich in Excel ohne Import-Assistent richtig.
+
+    Anführungszeichen setzt der csv-Modul nur, wo nötig. In ``texte.csv`` kommen ``;`` und ``"``
+    gar nicht vor (``tools/sprachen.py pruefen`` achtet darauf), damit auch die Vorschau auf GitHub
+    die Datei fehlerfrei anzeigt.
+    """
     buf = io.StringIO()
     w = csv.writer(buf, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
     w.writerow(spalten)
@@ -66,10 +74,16 @@ def csv_schreiben(pfad: Path, spalten, zeilen):
 
 
 def sprachspalten(spalten):
+    """Spalten einer Tabelle, die Sprachen sind (alles außer den Meta-Spalten und Spalten, die mit ``_`` beginnen)."""
     return [s for s in spalten if s and s not in META and not s.startswith("_")]
 
 
 def _laden():
+    """``texte.csv`` in den Zwischenspeicher laden, aber nur, wenn sich die Datei seit dem letzten Laden geändert hat.
+
+    Jeder Aufruf von :func:`t` prüft nur das Änderungsdatum; eine bearbeitete Übersetzung wirkt so
+    ohne Neustart. ``\n`` in einer Zelle wird zum Zeilenumbruch.
+    """
     try:
         mtime = TEXTE.stat().st_mtime
     except FileNotFoundError:
@@ -112,7 +126,11 @@ def gueltig(code) -> str | None:
 
 
 def setze(code) -> str:
-    """Sprache für den aktuellen Kontext (z. B. eine Web-Anfrage)."""
+    """Sprache für den aktuellen Kontext setzen (eine Web-Anfrage), gibt den gültigen Code zurück.
+
+    Über ``contextvars`` sieht jede gleichzeitige Anfrage nur ihre eigene Sprache, auch wenn der
+    Webserver mehrere Threads benutzt. Unbekannte Sprachen fallen auf die Programm-Sprache zurück.
+    """
     code = gueltig(code) or _standard["code"]
     _aktuell.set(code)
     return code
@@ -130,11 +148,15 @@ def zuruecksetzen():
 
 
 def aktuell() -> str:
+    """Code der Sprache, die gerade gilt: Kontext-Sprache, sonst Programm-Sprache."""
     return _aktuell.get() or _standard["code"]
 
 
 def aus_accept_language(kopf: str) -> str | None:
-    """Beste Sprache aus dem Browser-Header 'Accept-Language'."""
+    """Beste verfügbare Sprache aus dem Browser-Header ``Accept-Language`` (z. B. ``de-DE,de;q=0.9,en;q=0.8``).
+
+    Die Einträge werden nach ihrem Gewicht ``q`` sortiert; der erste, den tapGrid kennt, gewinnt.
+    """
     kandidaten = []
     for teil in (kopf or "").split(","):
         code, _, q = teil.strip().partition(";q=")
@@ -150,7 +172,13 @@ def aus_accept_language(kopf: str) -> str | None:
 
 # --------------------------------------------------------------------------- Übersetzen
 def t(schluessel: str, sprache: str | None = None, **werte) -> str:
-    """Text in der aktuellen (oder angegebenen) Sprache; fehlt er, Deutsch; fehlt auch das, der Schlüssel."""
+    """Text zum Schlüssel in der aktuellen (oder angegebenen) Sprache.
+
+    Fehlt die Übersetzung, gilt Deutsch; fehlt auch das, wird der Schlüssel selbst angezeigt – so
+    fällt ein vergessener Text sofort auf, statt dass eine Seite leer bleibt.
+    werte: Platzhalter, z. B. ``t("dash.offen", n=3)`` für ``{n} offene Anträge``. Ist ein Platzhalter
+    in einer Übersetzung kaputt, wird der Text ohne Ersetzung gezeigt statt eines Fehlers.
+    """
     _laden()
     s = sprache or aktuell()
     tx = _cache["texte"]
@@ -164,6 +192,7 @@ def t(schluessel: str, sprache: str | None = None, **werte) -> str:
 
 
 def hat(schluessel: str) -> bool:
+    """Gibt es diesen Schlüssel in ``texte.csv``?"""
     _laden()
     return schluessel in _cache["meta"]
 
@@ -194,4 +223,5 @@ def datum(d, art: str = "datum", sprache=None) -> str:
 
 
 def dezimal(wert: float, stellen: int = 2, sprache=None) -> str:
+    """Zahl mit ``stellen`` Nachkommastellen und dem Dezimalzeichen der Sprache (``7,75`` bzw. ``7.75``)."""
     return f"{wert:.{stellen}f}".replace(".", t("format.dezimalzeichen", sprache))

@@ -1,6 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Zeitberechnung: Tagesauswertung, Pausenabzug (ArbZG), Feiertage, Sollzeit, Saldo, Urlaub."""
+"""Zeitberechnung: Tagesauswertung, Pausenabzug (ArbZG), Feiertage, Sollzeit, Saldo, Urlaub.
+
+Alle Werte werden in **Minuten** (float) gerechnet und erst zur Anzeige formatiert
+(:func:`fmt_min` → ``7:45``, :func:`fmt_dez` → ``7,75``). Grundbegriffe:
+
+* **Arbeitsblock:** ein Paar Kommen → Gehen. Er zählt zum Tag des Kommens, damit eine
+  Nachtschicht von 22:00 bis 06:00 nicht auf zwei Tage zerfällt.
+* **brutto:** Summe der Blöcke eines Tages; **pause:** Lücken zwischen den Blöcken.
+* **abzug:** was nach § 4 ArbZG an Pause fehlt (30 min ab 6 h, 45 min ab 9 h) und automatisch
+  abgezogen wird, wenn die Einstellung ``pausenabzug`` an ist. Tatsächlich gemachte Pausen
+  (gestempelt) werden angerechnet.
+* **netto** = brutto − abzug.
+* **soll:** Wochensoll geteilt durch die Zahl der Arbeitstage; 0 an freien Tagen, Feiertagen
+  und vor dem Eintritt, halb an halben Feiertagen (24./31.12., falls so eingetragen).
+* **gutschrift:** Urlaub, krank, Sonderurlaub und Schule erfüllen das Soll des Tages.
+* **diff** = netto + gutschrift − soll; Summe aller diff seit Eintritt plus Übertrag = **Saldo**.
+
+Fehler wie „Gehen fehlt“ werden je Tag gesammelt und in der Weboberfläche angezeigt, aber
+nicht automatisch korrigiert – das entscheidet HR.
+"""
 from datetime import date, datetime, timedelta
 
 from . import db, i18n
@@ -10,15 +29,21 @@ LAENDER = ("BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL
 
 
 def land_name(kuerzel: str) -> str:
+    """Name eines Bundeslandes in der aktuellen Sprache; unbekannte Kürzel werden unverändert zurückgegeben."""
     return i18n.t("land." + kuerzel) if kuerzel in LAENDER else (kuerzel or "")
 
 
 def bundeslaender() -> dict:
+    """Alle Bundesländer ``{Kürzel: Name}`` für die Auswahl in den Einstellungen."""
     return {k: land_name(k) for k in LAENDER}
 
 
 # --------------------------------------------------------------------------- Formatierung
 def fmt_min(minuten, vorzeichen=False) -> str:
+    """Minuten als ``h:mm`` formatieren, z. B. ``465`` → ``7:45``, ``-30`` → ``-0:30``.
+
+    vorzeichen: auch positive Werte mit ``+`` (für Salden). ``None`` ergibt einen leeren Text.
+    """
     if minuten is None:
         return ""
     m = int(round(minuten))
@@ -28,11 +53,16 @@ def fmt_min(minuten, vorzeichen=False) -> str:
 
 
 def fmt_dez(minuten) -> str:
+    """Minuten als Dezimalstunden im Zahlenformat der Sprache, z. B. ``465`` → ``7,75`` (de) bzw. ``7.75`` (en)."""
     return i18n.dezimal((minuten or 0) / 60)
 
 
 # --------------------------------------------------------------------------- Feiertage
 def ostersonntag(jahr: int) -> date:
+    """Datum des Ostersonntags (gregorianischer Kalender, Gaußsche Osterformel in der Fassung von Meeus/Jones/Butcher).
+
+    Alle beweglichen Feiertage (Karfreitag, Himmelfahrt, Pfingsten, Fronleichnam) werden davon abgeleitet.
+    """
     a = jahr % 19
     b, c = divmod(jahr, 100)
     d, e = divmod(b, 4)
@@ -48,8 +78,14 @@ def ostersonntag(jahr: int) -> date:
 
 
 def gesetzliche_feiertage(jahr: int, land: str = "") -> dict:
-    """Bundesweite und landesweite Feiertage. Regionale Feiertage (z. B. Mariä Himmelfahrt
-    in katholischen Gemeinden Bayerns) bitte in der Weboberfläche manuell ergänzen."""
+    """Bundesweite und landesweite gesetzliche Feiertage eines Jahres: ``{datum: name}``.
+
+    land: Kürzel des Bundeslandes (``BY``, ``NW`` …); leer = nur bundesweite Feiertage.
+    Berücksichtigt die Änderungen der letzten Jahre (Frauentag MV ab 2023, Weltkindertag TH ab 2019,
+    Reformationstag im Norden ab 2018). Regionale Feiertage (z. B. Mariä Himmelfahrt in katholischen
+    Gemeinden Bayerns, Augsburger Friedensfest) bitte in der Weboberfläche manuell ergänzen.
+    Buß- und Bettag (nur Sachsen) ist der Mittwoch vor dem 23. November.
+    """
     o = ostersonntag(jahr)
     n = lambda k: i18n.t("feiertag." + k)    # noqa: E731  Namen in der aktuellen Sprache
     f = {
@@ -87,7 +123,12 @@ def gesetzliche_feiertage(jahr: int, land: str = "") -> dict:
 
 
 def feiertage(con, von: date, bis: date) -> dict:
-    """{datum: (name, halbtag)} inkl. manueller Einträge aus der Datenbank."""
+    """Feiertage im Zeitraum: ``{datum: (name, halbtag)}``.
+
+    Gesetzliche Feiertage des eingestellten Bundeslandes plus die manuell in der Tabelle
+    ``holidays`` eingetragenen. Manuelle Einträge überschreiben gesetzliche am selben Tag –
+    so lässt sich z. B. ein halber Tag am 24.12. eintragen.
+    """
     land = db.get_setting(con, "bundesland", "")
     res = {}
     for j in range(von.year, bis.year + 1):
@@ -101,7 +142,7 @@ def feiertage(con, von: date, bis: date) -> dict:
 
 # --------------------------------------------------------------------------- Pausen
 def gesetzliche_pause(brutto_min: float) -> int:
-    """§ 4 ArbZG: > 6 h -> 30 min, > 9 h -> 45 min."""
+    """Mindestpause nach § 4 ArbZG für eine Arbeitszeit in Minuten: mehr als 6 h → 30 min, mehr als 9 h → 45 min."""
     if brutto_min > 9 * 60:
         return 45
     if brutto_min > 6 * 60:
@@ -110,6 +151,13 @@ def gesetzliche_pause(brutto_min: float) -> int:
 
 
 def tages_soll(user, d: date) -> float:
+    """Sollarbeitszeit eines Tages in Minuten.
+
+    ``arbeitstage`` ist eine Liste ISO-Wochentage (1 = Montag) wie ``"1,2,3,4,5"``; das Wochensoll
+    wird gleichmäßig darauf verteilt (40 h an 5 Tagen = 480 min). Vor dem Eintrittsdatum ist das Soll 0,
+    damit ein Eintritt mitten im Monat keinen Minussaldo erzeugt. Feiertage berücksichtigt erst
+    :func:`auswertung`.
+    """
     tage = [int(x) for x in str(user["arbeitstage"]).split(",") if x.strip()]
     if not tage or d.isoweekday() not in tage:
         return 0.0
@@ -120,12 +168,23 @@ def tages_soll(user, d: date) -> float:
 
 # --------------------------------------------------------------------------- Auswertung
 def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -> dict:
-    """Tagesweise Auswertung für einen Zeitraum.
+    """Tagesweise Auswertung eines Mitarbeiters für einen Zeitraum – Grundlage für Monatsansicht, Export und Saldo.
 
-    Ein Arbeitsblock (Kommen -> Gehen) zählt zum Tag des 'Kommen' (Nachtschicht-fähig).
-    Mobile Buchungen (Handy) stehen in Ortszeit am Einsatzort in ts; der Tag richtet sich danach,
-    Dauern und Pausen werden aber über den echten Zeitpunkt (ts_utc) gerechnet – so stimmt auch
+    Ein Arbeitsblock (Kommen → Gehen) zählt zum Tag des Kommens (Nachtschicht-fähig). Deshalb werden
+    Buchungen ab einem Tag vor ``von`` bis zwei Tage nach ``bis`` gelesen.
+    Mobile Buchungen (Handy) stehen in Ortszeit am Einsatzort in ``ts``; der Tag richtet sich danach,
+    Dauern und Pausen werden aber über den echten Zeitpunkt (``ts_utc``) gerechnet – so stimmt auch
     ein Block über eine Zeitzonengrenze hinweg.
+
+    Ein noch offenes Kommen von heute zählt bis ``jetzt`` als laufender Block (``laufend = True``),
+    ist es älter als ``offen_max_stunden``, wird es als „Gehen fehlt“ gemeldet.
+
+    Rückgabe: ``{"tage": [...], "summe": {...}, "von", "bis", "user"}``. Jeder Tag enthält u. a.
+    ``bloecke`` (Liste ``(kommen, gehen, laufend)``), ``buchungen``, ``fehler``, ``brutto``, ``pause``,
+    ``abzug``, ``netto``, ``soll``, ``gutschrift``, ``diff`` (``None`` für Tage in der Zukunft),
+    ``feiertag``, ``abwesenheit`` und ``unvalidiert`` (Anzahl noch nicht bestätigter Buchungen).
+    Die Summe enthält dieselben Größen plus ``soll_bis_heute``, ``arbeitstage``, ``urlaub`` und ``krank``
+    (in Tagen).
     """
     jetzt = jetzt or datetime.now()
     heute = jetzt.date()
@@ -136,6 +195,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         "SELECT * FROM bookings WHERE user_id=? AND geloescht=0 AND ts>=? AND ts<? ORDER BY ts, id",
         (user["id"], (von - timedelta(days=1)).isoformat(), (bis + timedelta(days=2)).isoformat())).fetchall()
 
+    # leeres Ergebnis für jeden Tag des Zeitraums vorbereiten
     tage = {}
     d = von
     while d <= bis:
@@ -151,6 +211,8 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
             return datetime.fromisoformat(r["ts_utc"]).astimezone().replace(tzinfo=None)
         return ts
 
+    # Buchungen der Reihe nach zu Blöcken paaren: Kommen merkt sich den Beginn, Gehen schließt
+    # den Block. Zwei Kommen hintereinander -> beim ersten fehlt das Gehen; Gehen ohne Kommen -> Fehler.
     offen = offen_echt = None
     for r in rows:
         ts = datetime.fromisoformat(r["ts"])
@@ -171,6 +233,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
                     tage[offen.date()]["bloecke"].append((offen, ts, False))
                     tage[offen.date()].setdefault("echt", []).append((offen_echt, echt(r, ts)))
                 offen = None
+    # am Ende noch offenes Kommen: heute laufend oder vergessenes Gehen
     if offen is not None and offen.date() in tage:
         if jetzt - offen_echt < max_offen:
             tage[offen.date()]["bloecke"].append((offen, jetzt, True))
@@ -187,6 +250,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
     summe = {"brutto": 0.0, "pause": 0.0, "abzug": 0, "netto": 0.0, "soll": 0.0, "soll_bis_heute": 0.0,
              "gutschrift": 0.0, "diff": 0.0, "fehler": 0, "arbeitstage": 0, "urlaub": 0.0, "krank": 0.0,
              "unvalidiert": 0}
+    # je Tag: Dauern, Pausen, gesetzlicher Abzug, Soll, Abwesenheit und Differenz
     for d, t in tage.items():
         echt_bloecke = t.pop("echt", [])
         for a, b in echt_bloecke:
@@ -194,6 +258,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
         for (a1, b1), (a2, b2) in zip(echt_bloecke, echt_bloecke[1:]):
             t["pause"] += max(0.0, (a2 - b1).total_seconds() / 60)
         if pausenabzug:
+            # nur die fehlende Pause abziehen, nie mehr als gearbeitet wurde
             t["abzug"] = max(0, gesetzliche_pause(t["brutto"]) - int(t["pause"]))
             t["abzug"] = min(t["abzug"], int(t["brutto"]))
         t["netto"] = t["brutto"] - t["abzug"]
@@ -211,7 +276,7 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
                 t["gutschrift"] = soll / 2 if a["halbtag"] else soll
             if soll > 0 and a["art"] in ("urlaub", "krank"):
                 summe[a["art"]] += 0.5 if a["halbtag"] else 1
-        if not t["zukunft"]:
+        if not t["zukunft"]:      # Tage in der Zukunft zählen nicht zum Saldo
             t["diff"] = t["netto"] + t["gutschrift"] - t["soll"]
             summe["diff"] += t["diff"]
             summe["soll_bis_heute"] += t["soll"]
@@ -226,13 +291,19 @@ def auswertung(con, user, von: date, bis: date, jetzt: datetime | None = None) -
 
 
 def monat_bereich(jahr: int, monat: int):
+    """Erster und letzter Tag eines Monats als ``(von, bis)``."""
     von = date(jahr, monat, 1)
     bis = (date(jahr + (monat == 12), monat % 12 + 1, 1) - timedelta(days=1))
     return von, bis
 
 
 def saldo(con, user, bis: date | None = None, jetzt=None) -> float:
-    """Gleitzeitsaldo in Minuten: Übertrag + Summe aller Differenzen seit Eintritt bis 'bis'."""
+    """Gleitzeitsaldo in Minuten: Übertrag + Summe aller Tagesdifferenzen vom Eintritt bis ``bis`` (höchstens heute).
+
+    Der Übertrag (``uebertrag_min``) nimmt den Stand aus einem früheren System auf. Die Rechnung
+    läuft jedes Mal über den ganzen Zeitraum – bei einigen Jahren und wenigen hundert Mitarbeitern
+    dauert das Millisekunden, und Korrekturen in der Vergangenheit wirken sofort.
+    """
     jetzt = jetzt or datetime.now()
     bis = min(bis or jetzt.date(), jetzt.date())
     von = date.fromisoformat(user["eintritt"])
@@ -243,6 +314,10 @@ def saldo(con, user, bis: date | None = None, jetzt=None) -> float:
 
 
 def urlaub(con, user, jahr: int) -> dict:
+    """Urlaubsübersicht eines Jahres: ``anspruch``, ``genommen`` (bis heute), ``geplant`` (in der Zukunft) und ``rest`` in Tagen.
+
+    Urlaubseinträge auf Feiertagen oder freien Tagen zählen nicht; halbe Tage zählen 0,5.
+    """
     von, bis = date(jahr, 1, 1), date(jahr, 12, 31)
     ft = feiertage(con, von, bis)
     genommen = geplant = 0.0
@@ -263,7 +338,11 @@ def urlaub(con, user, jahr: int) -> dict:
 
 
 def arbeitstage_zwischen(con, user, von: date, bis: date):
-    """Liste der Soll-Arbeitstage (ohne Feiertage) – für Urlaubseinträge über Zeiträume."""
+    """Liste der Soll-Arbeitstage ohne Feiertage im Zeitraum.
+
+    Wird benutzt, wenn HR oder ein Antrag Urlaub „vom … bis …“ einträgt: Nur diese Tage erhalten
+    einen Abwesenheitseintrag.
+    """
     ft = feiertage(con, von, bis)
     d, res = von, []
     while d <= bis:

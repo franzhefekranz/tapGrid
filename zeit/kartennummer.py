@@ -18,16 +18,22 @@ FORMATE = ("auto", "hex", "hex_umgekehrt", "dez", "dez_umgekehrt")
 
 
 def _hex(roh: str) -> str:
+    """Nur Hex-Ziffern behalten, Großbuchstaben (Trennzeichen wie ``:`` oder Leerzeichen entfallen)."""
     return "".join(ch for ch in str(roh).upper() if ch in "0123456789ABCDEF")
 
 
 def _umdrehen(h: str) -> str:
+    """Bytefolge eines Hex-Textes umkehren (``A1B2C3D4`` → ``D4C3B2A1``); ungerade Länge bleibt unverändert."""
     if len(h) % 2:
         return h
     return "".join(h[i:i + 2] for i in range(len(h) - 2, -1, -2))
 
 
 def _dez_bytes(roh: str):
+    """Dezimalzahl in Bytes der kleinsten passenden UID-Länge (4, 7 oder 10 Byte) umwandeln.
+
+    MIFARE-Karten haben 4 Byte (Single Size), 7 Byte (Double Size) oder 10 Byte (Triple Size).
+    """
     n = int(roh)
     for laenge in (4, 7, 10):
         if n < 1 << (8 * laenge):
@@ -42,7 +48,12 @@ def ist_dezimal(roh: str) -> bool:
 
 
 def umrechnen(roh: str, fmt: str = "auto") -> str:
-    """Eine Schreibweise -> Hex in Lesereihenfolge. auto: wahrscheinlichste Deutung."""
+    """Eine Schreibweise in Hex in Lesereihenfolge umrechnen.
+
+    fmt: eines der ``FORMATE``. Bei ``auto`` gilt eine reine Ziffernfolge (siehe :func:`ist_dezimal`)
+    als ``dez_umgekehrt`` – die häufigste Werkseinstellung billiger USB-Leser –, alles andere als Hex.
+    Eine zu große Dezimalzahl wird als Hex gelesen statt einen Fehler zu werfen.
+    """
     s = str(roh).strip()
     if not s:
         return ""
@@ -59,7 +70,11 @@ def umrechnen(roh: str, fmt: str = "auto") -> str:
 
 
 def kandidaten(roh: str, fmt: str = "auto") -> list:
-    """Alle sinnvollen Deutungen, die wahrscheinlichste zuerst (ohne Doppelte)."""
+    """Alle sinnvollen Deutungen einer gelesenen Kartennummer, die wahrscheinlichste zuerst, ohne Doppelte.
+
+    Ist am Terminal ein festes Format eingestellt, steht dessen Deutung vorne, die übrigen folgen als
+    Rückfall. :func:`zeit.db.stempeln` nimmt die erste Deutung, die einem Mitarbeiter gehört.
+    """
     s = str(roh).strip()
     if fmt != "auto":
         erste = umrechnen(s, fmt)

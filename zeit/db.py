@@ -1,12 +1,39 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""SQLite-Datenbank: Schema, Verbindung und gemeinsame Abfragen.
+"""SQLite-Datenbank: Schema, Verbindung, Einstellungen und die zentrale Buchungslogik.
 
-Die Datenbank liegt nur auf dem Server-Pi (am besten auf SSD). Weboberfläche und ein
-optionales lokales Terminal greifen direkt darauf zu; weitere Terminals (Clients) buchen
-über die HTTP-API des Servers und schreiben selbst nichts auf ihre SD-Karte.
-WAL-Modus erlaubt gleichzeitiges Lesen und Schreiben.
-Zeitstempel werden als lokale Zeit 'YYYY-MM-DD HH:MM:SS' gespeichert.
+Die Datenbank liegt nur auf dem Server (Pi mit SSD oder PC). Weboberfläche und ein lokales
+Terminal am Server greifen direkt darauf zu; alle anderen Terminals (Pi-Clients, ESP32, PC-Clients)
+und die Handys buchen über die HTTP-API des Servers und schreiben selbst nichts in eine Datenbank.
+
+Wichtige Festlegungen:
+
+* **WAL-Modus** (Write-Ahead-Log): Weboberfläche, Terminal und Spiegel-Dienst können gleichzeitig
+  lesen, während einer schreibt. ``busy_timeout`` lässt kurze Schreibsperren abwarten statt
+  sofort einen Fehler zu werfen.
+* **Zeitstempel** sind lokale Zeit als Text ``'YYYY-MM-DD HH:MM:SS'``. So sortieren sie als Text
+  richtig und sind in jeder SQL-Konsole lesbar. Nur mobile Buchungen tragen zusätzlich UTC,
+  Zeitzone und UTC-Abstand (Spalten ``ts_utc``, ``tz``, ``utc_offset``), weil das Handy in
+  einer anderen Zeitzone sein kann.
+* **Nichts wird gelöscht:** Buchungen erhalten beim Löschen ``geloescht = 1``, jede Änderung
+  landet zusätzlich in der Tabelle ``audit``.
+* **Rollen** sind gestaffelt (``ROLLEN_RANG``): mitarbeiter < selbst < hr < admin. „selbst“ darf
+  eigene Zeiten nachtragen; diese bleiben ``validiert = 0``, bis HR sie bestätigt.
+
+Tabellen:
+
+==============  ==============================================================
+users           Mitarbeiter mit Login, Rolle, Karten-UID, Sollzeit, Urlaub
+bookings        Kommen/Gehen-Buchungen (Terminal, Web, Antrag, Handy)
+absences        Abwesenheiten je Tag (Urlaub, krank, …), auch halbe Tage
+holidays        Feiertage (aus calc.feiertage befüllt)
+requests        Anträge der Mitarbeiter (Buchung oder Abwesenheit) und HR-Antwort
+audit           Protokoll aller Änderungen und Anmeldungen
+settings        Schlüssel/Wert-Einstellungen (Firma, Bundesland, Sperrzeit …)
+terminals       angemeldete Client-Terminals mit gehashtem Token
+mobile_geraete  gekoppelte Handys mit HMAC-Schlüssel und Kettenstand
+unknown_cards   zuletzt gelesene, keinem Mitarbeiter zugeordnete Karten
+==============  ==============================================================
 """
 import sqlite3
 from datetime import datetime, timedelta
@@ -22,14 +49,17 @@ GUTSCHRIFT = {"urlaub", "krank", "sonder", "schule"}
 
 
 def rollen_namen() -> dict:
+    """Rollen mit ihren übersetzten Anzeigenamen, z. B. ``{'hr': 'Personalabteilung', …}``."""
     return {r: i18n.t("rolle." + r) for r in ROLLEN}
 
 
 def abw_name(art: str) -> str:
+    """Anzeigename einer Abwesenheitsart; unbekannte (frühere, frei eingetragene) Arten bleiben wie sie sind."""
     return i18n.t("abw." + art) if art in ABWESENHEITEN else art
 
 
 def abwesenheiten() -> dict:
+    """Alle Abwesenheitsarten mit Anzeigenamen, für Auswahllisten in der Weboberfläche."""
     return {a: abw_name(a) for a in ABWESENHEITEN}
 
 SCHEMA = """
@@ -163,10 +193,17 @@ DEFAULT_SETTINGS = {
 
 
 def db_path() -> Path:
+    """Pfad der Datenbankdatei aus ``config.ini`` (``[allgemein] datenbank``)."""
     return Path(config.load()["allgemein"]["datenbank"])
 
 
 def connect(path=None) -> sqlite3.Connection:
+    """Verbindung öffnen und für tapGrid einstellen.
+
+    ``row_factory = sqlite3.Row`` erlaubt Zugriff über Spaltennamen (``row["vorname"]``).
+    WAL, Fremdschlüssel und 5 s Wartezeit bei Sperren werden je Verbindung gesetzt, weil SQLite
+    diese PRAGMAs (außer WAL) nicht dauerhaft speichert. Der Ordner wird bei Bedarf angelegt.
+    """
     p = Path(path) if path else db_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(p, timeout=10, detect_types=0)
@@ -178,11 +215,18 @@ def connect(path=None) -> sqlite3.Connection:
 
 
 def _spalten(con, tabelle):
+    """Menge der Spaltennamen einer Tabelle (für Migrationen)."""
     return {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}
 
 
 def migrieren(con: sqlite3.Connection) -> None:
-    """Ältere Datenbanken auf den aktuellen Stand bringen (idempotent)."""
+    """Ältere Datenbanken auf den aktuellen Stand bringen (idempotent, beliebig oft aufrufbar).
+
+    Neue Spalten werden mit ``ALTER TABLE … ADD COLUMN`` ergänzt. Die CHECK-Bedingung der Rolle
+    lässt sich in SQLite nicht ändern; für die Rolle „selbst“ wird ``users`` deshalb einmalig
+    unter neuem Namen angelegt, umkopiert und umbenannt. Fremdschlüssel sind dabei kurz aus,
+    weil ``bookings`` auf ``users`` verweist.
+    """
     for spalte, typ in (("ts_utc", "TEXT"), ("tz", "TEXT"), ("utc_offset", "INTEGER"), ("geraet_id", "INTEGER"),
                         ("stichprobe", "INTEGER")):
         if spalte not in _spalten(con, "bookings"):
@@ -211,6 +255,12 @@ def migrieren(con: sqlite3.Connection) -> None:
 
 
 def init(con: sqlite3.Connection) -> None:
+    """Tabellen anlegen, migrieren, Indizes anlegen und fehlende Standard-Einstellungen eintragen.
+
+    Reihenfolge ist wichtig: Erst die Tabellen (ohne Index), dann die Migration und erst danach die
+    Indizes – ein Index auf eine Spalte, die eine alte Datenbank noch nicht hat, würde sonst scheitern.
+    Vorhandene Einstellungen werden nie überschrieben (``INSERT OR IGNORE``).
+    """
     con.executescript(SCHEMA.split("CREATE INDEX")[0])   # Tabellen (ohne Index, falls Spalte fehlt)
     migrieren(con)
     con.executescript(SCHEMA)
@@ -220,6 +270,7 @@ def init(con: sqlite3.Connection) -> None:
 
 
 def get_setting(con, key, default=None):
+    """Einstellung lesen; fehlt sie in der Datenbank, gilt der Wert aus ``DEFAULT_SETTINGS`` bzw. ``default``."""
     row = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
     return row["value"] if row else DEFAULT_SETTINGS.get(key, default)
 
@@ -235,6 +286,9 @@ def begruessung(con) -> str:
 
 
 def get_int(con, key, default=0):
+    """Einstellung als ganze Zahl; ungültige Einträge (Tippfehler in der Weboberfläche) fallen auf die Vorgabe zurück.
+
+    """
     try:
         return int(float(get_setting(con, key, default)))
     except (TypeError, ValueError):
@@ -242,24 +296,40 @@ def get_int(con, key, default=0):
 
 
 def set_setting(con, key, value):
+    """Einstellung schreiben (anlegen oder ersetzen). Commit macht der Aufrufer."""
     con.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                 (key, str(value)))
 
 
 def audit(con, user_id, aktion, details=""):
+    """Eintrag ins Änderungsprotokoll.
+
+    user_id: wer es getan hat (``None`` für Terminals und Systemvorgänge); aktion: kurzer
+    Schlüssel wie ``buchung_geaendert``; details: lesbarer Text mit den Einzelheiten.
+    Commit macht der Aufrufer, damit Änderung und Protokoll in derselben Transaktion landen.
+    """
     con.execute("INSERT INTO audit(user_id, aktion, details) VALUES (?,?,?)", (user_id, aktion, details))
 
 
 def now_str() -> str:
+    """Aktuelle lokale Zeit im Speicherformat ``YYYY-MM-DD HH:MM:SS``."""
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def normalize_uid(uid: str) -> str:
+    """Karten-UID vereinheitlichen: nur Hex-Ziffern, Großbuchstaben (``'04:a2:1f'`` → ``'04A21F'``)."""
     return "".join(ch for ch in str(uid).upper() if ch in "0123456789ABCDEF")
 
 
 # --------------------------------------------------------------------------- Buchen
 class BuchungsErgebnis:
+    """Ergebnis von :func:`stempeln`, wird vom Terminal angezeigt bzw. von der API als JSON geliefert.
+
+    status: ``ok`` (gebucht), ``unbekannt`` (Karte keinem Mitarbeiter zugeordnet), ``inaktiv``
+    (Mitarbeiter deaktiviert) oder ``gesperrt`` (dieselbe Karte innerhalb der Sperrzeit erneut).
+    user: Datenbankzeile des Mitarbeiters oder ``None``; typ: ``in``/``out``; ts: Buchungszeit;
+    uid: die tatsächlich erkannte UID (nach Formatumrechnung); text: kurzer Anzeigetext.
+    """
     def __init__(self, status, user=None, typ=None, ts=None, uid=None, text=""):
         self.status = status   # ok | unbekannt | inaktiv | gesperrt
         self.user = user
@@ -270,12 +340,19 @@ class BuchungsErgebnis:
 
 
 def letzte_buchung(con, user_id):
+    """Jüngste nicht gelöschte Buchung eines Mitarbeiters oder ``None``."""
     return con.execute(
         "SELECT * FROM bookings WHERE user_id=? AND geloescht=0 ORDER BY ts DESC, id DESC LIMIT 1",
         (user_id,)).fetchone()
 
 
 def ist_anwesend(con, user_id, jetzt=None) -> bool:
+    """Ist der Mitarbeiter gerade eingestempelt?
+
+    Ja, wenn die letzte Buchung ein „Kommen“ ist und nicht älter als ``offen_max_stunden``
+    (Standard 16 h). Ein älteres offenes „Kommen“ gilt als vergessenes „Gehen“ – die nächste
+    Karte bucht dann wieder „Kommen“ statt einer 30-Stunden-Schicht.
+    """
     jetzt = jetzt or datetime.now()
     last = letzte_buchung(con, user_id)
     if not last or last["typ"] != "in":
@@ -286,10 +363,24 @@ def ist_anwesend(con, user_id, jetzt=None) -> bool:
 
 def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
              nachgereicht: bool = False, uhr_unsicher: bool = False, uid_format: str = "auto") -> BuchungsErgebnis:
-    """Karte gelesen -> automatisch Kommen/Gehen buchen (Umschaltlogik).
+    """Karte gelesen → automatisch Kommen oder Gehen buchen (Umschaltlogik).
+
+    Ablauf:
+
+    1. UID deuten: USB-Leser liefern dieselbe Karte je nach Modell hexadezimal, dezimal oder mit
+       umgekehrter Bytefolge. :func:`kartennummer.kandidaten` liefert alle Deutungen, die erste,
+       die einem Mitarbeiter gehört, gewinnt.
+    2. Unbekannte Karte → in ``unknown_cards`` merken (HR kann sie dort einem Mitarbeiter zuweisen).
+    3. Deaktivierter Mitarbeiter → keine Buchung.
+    4. Sperrzeit: Liegt die letzte Buchung weniger als ``sperrzeit`` Sekunden zurück, wird nicht
+       gebucht (Karte zu lange vorgehalten oder zweimal getippt).
+    5. Anwesend → „Gehen“, sonst „Kommen“ (:func:`ist_anwesend`).
 
     jetzt: Buchungszeitpunkt. Normal die Serverzeit; bei Buchungen, die ein Client während eines
-    Netzausfalls zwischengespeichert hat, dessen Zeitstempel (nachgereicht=True).
+    Netzausfalls zwischengespeichert hat, dessen Zeitstempel (``nachgereicht=True``).
+    uhr_unsicher: Der Client hatte beim Puffern keine verlässliche Uhrzeit (keine RTC, kein NTP);
+    die Buchung erhält dann einen deutlichen Hinweis in der Notiz.
+    uid_format: ``auto`` oder ein festes Format des Lesers (siehe ``zeit.kartennummer``).
     """
     jetzt = jetzt or datetime.now()
     user = None
@@ -330,12 +421,17 @@ def stempeln(con, uid: str, terminal: str = "", sperrzeit: int = 60, jetzt=None,
 
 # --------------------------------------------------------------------------- Terminals (Clients)
 def token_hash(token: str) -> str:
+    """SHA-256 eines Terminal-Tokens (hex). In der Datenbank steht nur dieser Hash, nie das Token selbst."""
     import hashlib
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def terminal_anlegen(con, name: str) -> str:
-    """Legt ein Terminal an und gibt das Zugangs-Token zurück (wird nur gehasht gespeichert)."""
+    """Legt ein Terminal an und gibt das Zugangs-Token zurück.
+
+    Das Token (24 Byte Zufall, URL-sicher) wird nur einmal angezeigt; gespeichert wird nur sein
+    Hash. Geht es verloren, legt man das Terminal neu an.
+    """
     import secrets
     token = secrets.token_urlsafe(24)
     con.execute("INSERT INTO terminals(name, token_hash) VALUES (?,?)", (name, token_hash(token)))
@@ -343,6 +439,11 @@ def terminal_anlegen(con, name: str) -> str:
 
 
 def terminal_pruefen(con, token: str, ip: str = "", info: str = ""):
+    """Token eines Clients prüfen; gibt die Terminalzeile zurück oder ``None``.
+
+    Bei Erfolg werden „zuletzt gesehen“, IP-Adresse und Info (Version, Leser) aktualisiert –
+    die Weboberfläche zeigt damit unter **Terminals**, welche Geräte online sind.
+    """
     if not token:
         return None
     t = con.execute("SELECT * FROM terminals WHERE token_hash=? AND aktiv=1", (token_hash(token),)).fetchone()

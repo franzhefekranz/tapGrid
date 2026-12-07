@@ -32,7 +32,12 @@ ZUKUNFT_MS = 5 * 60 * 1000
 
 
 def code_erzeugen(con, user_id: int, name: str) -> str:
-    """Neues Gerät anlegen; gibt den einmaligen Kopplungscode zurück (8 Zeichen, 24 h gültig)."""
+    """Neues Handy für einen Mitarbeiter anlegen; gibt den einmaligen Kopplungscode zurück.
+
+    Der Code hat 8 Zeichen aus einem Alphabet ohne leicht verwechselbare Zeichen (kein 0/O, 1/I/L),
+    gilt 24 Stunden und wird nur gehasht gespeichert. Er dient ausschließlich der Einrichtung: Nach
+    dem Koppeln stempelt das Handy unbegrenzt mit seinem eigenen Schlüssel.
+    """
     code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
     bis = (datetime.now() + timedelta(hours=CODE_GUELTIG_H)).strftime("%Y-%m-%d %H:%M:%S")
     con.execute("INSERT INTO mobile_geraete(user_id, name, code_hash, code_bis) VALUES (?,?,?,?)",
@@ -41,7 +46,15 @@ def code_erzeugen(con, user_id: int, name: str) -> str:
 
 
 def koppeln(con, code: str, handy_ms: int, info: str = ""):
-    """Kopplungscode einlösen. Gibt (gerät, schlüssel_hex) zurück oder (None, Fehlertext)."""
+    """Kopplungscode einlösen; gibt ``(gerät, schlüssel_hex)`` zurück oder ``(None, Fehlertext)``.
+
+    Der Code wird tolerant gelesen (Klein-/Großschreibung, Leerzeichen, Bindestriche egal). Bei
+    Erfolg erzeugt der Server einen 256-Bit-Schlüssel, löscht den Code (einmalig!) und merkt sich
+    den Abstand zwischen Serveruhr und Handyuhr als Bezug für die späteren Uhrprüfungen.
+    Der Schlüssel geht genau einmal an das Handy, das ihn als nicht auslesbaren WebCrypto-Schlüssel
+    speichert.
+    handy_ms: aktuelle Uhrzeit des Handys in ms seit 1970 (UTC).
+    """
     code = (code or "").strip().upper().replace(" ", "").replace("-", "")
     g = con.execute("SELECT * FROM mobile_geraete WHERE code_hash=? AND aktiv=1", (db.token_hash(code),)).fetchone()
     if g is None or (g["code_bis"] and g["code_bis"] < db.now_str()):
@@ -58,28 +71,45 @@ def koppeln(con, code: str, handy_ms: int, info: str = ""):
 
 
 def server_ms() -> int:
+    """Aktuelle Serverzeit in Millisekunden seit 1970 (UTC) – dieselbe Einheit wie ``Date.now()`` im Browser."""
     return int(datetime.now(timezone.utc).timestamp() * 1000)
 
 
 def kanonisch(e: dict) -> str:
-    """Signierter Text eines Eintrags – identisch zur Handy-Seite (mobil.js)."""
+    """Text eines Eintrags, über den die Signatur gebildet wird – muss Zeichen für Zeichen mit ``mobil.js`` übereinstimmen.
+
+    Felder in fester Reihenfolge, mit ``|`` getrennt: laufende Nummer, Art, Handyzeit (ms UTC),
+    Zeitzone, UTC-Abstand (min), Fingerabdruck des Vorgängers, Quelle (Knopf, NFC, Link) und Tag-Inhalt.
+    """
     return "|".join(str(e.get(k, "")) for k in ("seq", "typ", "ms", "tz", "offset", "vorher", "quelle", "tag"))
 
 
 def signatur(schluessel_hex: str, e: dict) -> str:
+    """HMAC-SHA256 des kanonischen Textes mit dem Geräteschlüssel (hex)."""
     return hmac.new(bytes.fromhex(schluessel_hex), kanonisch(e).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def fingerabdruck(e: dict) -> str:
+    """SHA-256 aus kanonischem Text und Signatur – steht im nächsten Eintrag als ``vorher`` (Kette).
+
+    Weil die Signatur mit eingeht, bricht die Kette, sobald ein Eintrag gelöscht, eingefügt oder
+    verändert wurde.
+    """
     return hashlib.sha256((kanonisch(e) + "|" + str(e.get("mac", ""))).encode("utf-8")).hexdigest()
 
 
 def _ortszeit(utc_ms: int, offset_min: int) -> datetime:
+    """Ortszeit am Einsatzort (naiv) aus UTC-Millisekunden und UTC-Abstand in Minuten."""
     return (datetime.fromtimestamp(utc_ms / 1000, timezone.utc) + timedelta(minutes=offset_min)).replace(tzinfo=None)
 
 
 def _letzte_buchung(con, user_id: int, utc_ms: int):
-    """Letzte Buchung des Mitarbeiters vor diesem Zeitpunkt (alle Quellen, in UTC verglichen)."""
+    """Letzte Buchung des Mitarbeiters vor diesem Zeitpunkt, aus allen Quellen, in UTC verglichen.
+
+    Terminal-Buchungen stehen in Serverzeit und werden nach UTC umgerechnet, mobile Buchungen haben
+    ``ts_utc``. Geprüft werden die letzten 200 Buchungen – mehr ist für die Plausibilitätsprüfung
+    (Kommen/Gehen im Wechsel, Blocklänge) nicht nötig. Rückgabe: ``(zeile, zeitpunkt_utc)`` oder ``(None, None)``.
+    """
     vor = datetime.fromtimestamp(utc_ms / 1000, timezone.utc)
     kandidaten = con.execute(
         "SELECT * FROM bookings WHERE user_id=? AND geloescht=0 ORDER BY id DESC LIMIT 200", (user_id,)).fetchall()
@@ -95,10 +125,22 @@ def _letzte_buchung(con, user_id: int, utc_ms: int):
 
 
 def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int) -> dict:
-    """Gepufferte Einträge prüfen und eintragen. Gibt {"bis_seq", "neu", "pruefen"} zurück.
+    """Gepufferte Einträge eines Handys prüfen und als Buchungen eintragen.
 
-    Einträge mit seq <= letzte_seq wurden schon übernommen (Antwort ging verloren) und werden
-    nur bestätigt. Die Einträge müssen nach seq sortiert sein.
+    Rückgabe: ``{"bis_seq": n, "neu": a, "pruefen": b}`` – das Handy löscht danach alle Einträge bis
+    ``bis_seq`` aus seinem Speicher.
+
+    Einträge mit ``seq <= letzte_seq`` wurden schon übernommen (die Antwort ging unterwegs verloren)
+    und werden nur bestätigt, nie doppelt gebucht. Fehlerhafte Einträge (fehlende Felder, unmöglicher
+    UTC-Abstand) werden übersprungen.
+
+    Jeder Eintrag wird eingetragen, auch wenn eine Prüfung anschlägt – dann mit ``validiert = 0`` und
+    den Gründen in der Notiz, damit HR entscheidet und keine Arbeitszeit verloren geht. Unauffällige
+    Einträge gelten sofort (``validiert = 1``) und erhalten ``stichprobe = 0`` für die Stichprobe.
+
+    Die Handyzeit wird mit dem *aktuellen* Uhrabstand auf Serverzeit umgerechnet. Hat sich dieser
+    Abstand seit der letzten Verbindung um mehr als ``UHR_TOLERANZ_MS`` geändert, wurde die Handyuhr
+    verstellt; das betrifft dann alle Einträge dieser Übertragung.
     """
     jetzt = server_ms()
     abstand = jetzt - int(handy_jetzt_ms)
@@ -162,7 +204,7 @@ def uebertragen(con, geraet, eintraege: list, handy_jetzt_ms: int) -> dict:
 
 
 def ortszeit_text(b) -> str:
-    """„08:00 Shanghai (UTC+8)“ für mobile Buchungen, sonst ""."""
+    """Ortsangabe für mobile Buchungen, z. B. ``Shanghai (UTC+8)``; für Terminal-Buchungen ``""``."""
     if not b["tz"] and b["utc_offset"] is None:
         return ""
     off = b["utc_offset"] or 0

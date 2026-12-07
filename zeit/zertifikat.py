@@ -1,12 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
-"""Eigene Zertifizierungsstelle (CA) und Server-Zertifikat für HTTPS – wie tools/zertifikat.sh,
-aber ohne openssl-Programm (Windows, deb-Installation).
+"""Eigene Zertifizierungsstelle (CA) und Server-Zertifikat für HTTPS, ohne openssl-Programm.
 
     python3 -m zeit.zertifikat [--ordner /etc/tapgrid/tls] [--name tapgrid] [--ip 192.168.178.50]
+    tapgrid-zertifikat …        (dasselbe im deb-Paket)
 
-Die CA bleibt bestehen (Clients und Handys vertrauen ihr); das Server-Zertifikat wird neu ausgestellt,
-wenn es fehlt, bald abläuft oder Name/IP-Adressen nicht mehr passen.
+Warum eine eigene CA? Der Server steht im Firmennetz ohne öffentlichen Namen, ein Zertifikat
+von Let's Encrypt ist also nicht möglich. Statt jedem Gerät ein selbstsigniertes Server-Zertifikat
+beizubringen, vertrauen Clients, Browser und Handys einmal der kleinen tapGrid-CA. Danach kann der
+Server sein Zertifikat beliebig oft neu ausstellen (andere IP, Ablauf), ohne dass an den Geräten
+etwas zu tun ist.
+
+==============  ===========================================================
+``ca.key``      privater Schlüssel der CA (RSA 3072, bleibt auf dem Server, 0600)
+``ca.crt``      Stammzertifikat, 10 Jahre – wird an Clients und Handys verteilt
+``server.key``  Schlüssel des Servers (RSA 2048)
+``server.crt``  Server-Zertifikat, 825 Tage (Höchstgrenze, die Apple-Geräte akzeptieren)
+==============  ===========================================================
+
+Das Server-Zertifikat enthält als Subject Alternative Names den Rechnernamen, ``name.local``,
+``localhost`` und alle IP-Adressen. Es wird neu ausgestellt, wenn es fehlt, in weniger als 30
+Tagen abläuft oder Name/IP-Adressen nicht mehr passen; bisherige IPs bleiben dabei enthalten,
+damit gekoppelte Handys mit der alten Adresse weiter funktionieren.
 """
 import argparse
 import ipaddress
@@ -22,7 +37,11 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 
 def eigene_ips():
-    """IPv4-Adressen dieses Rechners (ohne 127.x), die bevorzugte zuerst."""
+    """IPv4-Adressen dieses Rechners ohne 127.x, die bevorzugte zuerst.
+
+    Die bevorzugte ist die Quelladresse der Standardroute: Ein UDP-„connect“ an eine beliebige
+    Adresse sendet nichts, legt aber fest, über welche Schnittstelle Pakete gehen würden.
+    """
     ips = []
     try:                                             # Adresse der Standardroute, ohne etwas zu senden
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -44,6 +63,7 @@ def eigene_ips():
 
 
 def _schluessel(pfad: Path, bits: int):
+    """RSA-Schlüssel aus der Datei laden oder neu erzeugen und mit Rechten 0600 speichern."""
     if pfad.exists():
         return serialization.load_pem_private_key(pfad.read_bytes(), None)
     k = rsa.generate_private_key(public_exponent=65537, key_size=bits)
@@ -57,13 +77,20 @@ def _schluessel(pfad: Path, bits: int):
 
 
 def _sans(name, ips):
+    """Subject Alternative Names: Name, ``name.local``, ``localhost`` und die IPs plus ``127.0.0.1`` (ohne Doppelte)."""
     dns = [name, f"{name}.local", "localhost"]
     return [x509.DNSName(d) for d in dict.fromkeys(dns)] + \
         [x509.IPAddress(ipaddress.ip_address(i)) for i in dict.fromkeys(list(ips) + ["127.0.0.1"])]
 
 
 def erstellen(ordner, name=None, ips=None, erzwingen=False) -> dict:
-    """Legt ca.crt/ca.key und server.crt/server.key in ordner an bzw. erneuert sie bei Bedarf."""
+    """CA und Server-Zertifikat in ``ordner`` anlegen bzw. das Server-Zertifikat bei Bedarf erneuern.
+
+    name: Rechnername (Standard: Hostname); ips: IP-Adressen (Standard: :func:`eigene_ips`);
+    erzwingen: Server-Zertifikat auf jeden Fall neu ausstellen. Eine vorhandene CA wird nie ersetzt.
+    Rückgabe: ``{"ordner", "name", "ips", "neu"}`` – ``neu`` sagt, ob ein Zertifikat ausgestellt wurde
+    (dann muss nginx bzw. der eingebaute Server neu laden).
+    """
     ordner = Path(ordner)
     ordner.mkdir(parents=True, exist_ok=True)
     name = (name or socket.gethostname().split(".")[0] or "tapgrid").lower()
@@ -125,6 +152,7 @@ def erstellen(ordner, name=None, ips=None, erzwingen=False) -> dict:
 
 
 def main():
+    """Kommandozeile; gibt Ergebnis und Pfad des Stammzertifikats aus."""
     ap = argparse.ArgumentParser(description="CA und Server-Zertifikat für tapGrid")
     ap.add_argument("--ordner", default=os.environ.get("TLS_DIR", "/etc/tapgrid/tls"))
     ap.add_argument("--name", default=None, help="Rechnername (Standard: dieser Rechner)")
