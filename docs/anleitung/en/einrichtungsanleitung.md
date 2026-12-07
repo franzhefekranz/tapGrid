@@ -232,7 +232,7 @@ The adapter pulls SDA and SCL up to 5 V with resistors; the Pi's pins are actual
 
 **ST7789 colour display instead of LCD 1602:** Small colour displays with an ST7789 controller and SPI interface (e.g. 1.69", 240 × 280 pixels, no touch) show a large clock instead of two text lines, and a coloured screen for every booking: green clock-in, blue clock-out, yellow notice, orange “saved” (server unreachable), red error. The display shares the SPI bus with the RC522 and uses the second chip-select line.
 
-![Figure 1d: ST7789 colour display – idle, clock-in, clock-out, unknown card, saved offline](../bilder/en/e_st7789.png)
+![Figure 1d: ST7789 colour display – idle, clock-in, clock-out, already booked, unknown card, saved offline](../bilder/en/e_st7789.png)
 
 | Display | Pi pin | Function |
 | --- | --- | --- |

@@ -306,7 +306,7 @@ class Farbanzeige:
 
 
 def vorschau(sprache="de", datei=None):
-    """Vorschaubild für die Anleitung: Ruhe, Kommen, Gehen, Fehler, Offline nebeneinander (ohne Hardware)."""
+    """Vorschaubild für die Anleitung: Ruhe, Kommen, Gehen, Schon gebucht, Karte unbekannt, Offline nebeneinander (ohne Hardware)."""
     from PIL import Image
     from terminal import kern
     from zeit import i18n
@@ -320,6 +320,8 @@ def vorschau(sprache="de", datei=None):
                  "heute_min": 0, "saldo_min": 361},
                 {"status": "ok", "typ": "out", "name": "Max Mustermann", "ts": "2026-12-07 16:05:00",
                  "heute_min": 473, "saldo_min": 384},
+                {"status": "gesperrt", "typ": "in", "name": "Max Mustermann", "ts": "2026-12-07 07:42:00",
+                 "heute_min": 0, "saldo_min": 361},
                 {"status": "unbekannt", "uid": "04A1B2C3"},
                 {"status": "offline", "ts": "2026-12-07 07:42:00"}):
         m = kern.meldung_aus_ergebnis(erg)

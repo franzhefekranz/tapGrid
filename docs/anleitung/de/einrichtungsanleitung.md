@@ -229,7 +229,7 @@ Der Adapter zieht SDA und SCL mit Widerständen auf 5 V; die Pins des Pi vertrag
 
 **Farbdisplay ST7789 statt LCD 1602:** Kleine Farbdisplays mit Controller ST7789 und SPI-Anschluss (z. B. 1,69", 240 × 280 Pixel, ohne Touch) zeigen statt zweier Textzeilen eine große Uhr und bei jeder Buchung einen farbigen Bildschirm: grün Kommen, blau Gehen, gelb Hinweis, orange „gespeichert“ (Server nicht erreichbar), rot Fehler. Das Display teilt sich den SPI-Bus mit dem RC522 und nimmt die zweite Chip-Select-Leitung.
 
-![Bild 1d: Farbdisplay ST7789 – Ruhe, Kommen, Gehen, Karte unbekannt, offline gespeichert](../bilder/de/e_st7789.png)
+![Bild 1d: Farbdisplay ST7789 – Ruhe, Kommen, Gehen, Schon gebucht, Karte unbekannt, offline gespeichert](../bilder/de/e_st7789.png)
 
 | Display | Pi-Pin | Funktion |
 | --- | --- | --- |
