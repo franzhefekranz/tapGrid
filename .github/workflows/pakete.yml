@@ -142,7 +142,11 @@ jobs:
       - name: Prüfen
         run: |
           sleep 3
-          systemctl is-active tapgrid-web nginx tapgrid-sicherung.timer
+          if ! systemctl is-active tapgrid-web nginx tapgrid-sicherung.timer; then
+            sudo systemctl status nginx tapgrid-web --no-pager || true
+            sudo journalctl -u nginx --no-pager | tail -40
+            exit 1
+          fi
           sudo systemctl start tapgrid-sicherung.service && sudo ls /var/lib/tapgrid/sicherung | grep -q tapgrid_
           curl -fsS -o /dev/null --cacert /etc/tapgrid/ca.crt "https://$(hostname)/login" || \
             curl -fsS -o /dev/null -k https://localhost/login

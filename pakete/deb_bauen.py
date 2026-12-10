@@ -301,6 +301,10 @@ if [ "$1" = configure ]; then
             fi
             if systemctl is-enabled -q tapgrid-web; then systemctl restart tapgrid-web; fi
             nginx -t >/dev/null 2>&1 && systemctl reload-or-restart nginx || true
+            # nginx kann direkt nach der eigenen Paketinstallation noch beim Starten sein: einmal nachfassen
+            if systemctl is-enabled -q nginx 2>/dev/null && ! systemctl is-active -q nginx; then
+                sleep 2; systemctl reset-failed nginx 2>/dev/null; systemctl restart nginx || true
+            fi
             if systemctl is-enabled -q tapgrid-spiegel 2>/dev/null; then systemctl restart tapgrid-spiegel; fi
         fi
         IP=$(hostname -I 2>/dev/null | awk '{print $1}')
