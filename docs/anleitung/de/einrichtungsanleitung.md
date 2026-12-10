@@ -127,7 +127,7 @@ Die Einrichtung dauert etwa 1–2 Stunden und läuft in dieser Reihenfolge: SD-K
 | Aktiver Summer 5 V, BC547, 1 kΩ | jedes Terminal |  |
 | Dupont-Kabel Buchse–Buchse | alle | ca. 15 je Terminal |
 | M2,5-Abstandsbolzen und Schrauben | alle | Pi am Display bzw. an der Rückwand |
-| 4 Schrauben M2 × 8 mm mit Muttern | Farbdisplay ST7789 | Displayplatine an der Front |
+| Heißkleber | Farbdisplay ST7789 | Displayplatine an der Front-Innenseite |
 | Gehäuse (Lasercut, 2 mm Sperrholz) | Terminals | Touch-Variante oder LCD-Variante aus `gehaeuse/` |
 
 Benötigt wird außerdem ein PC mit SD-Kartenleser bzw. USB-Anschluss für die SSD und Internetzugang am Pi (die Pakete kommen von GitHub).
@@ -835,14 +835,14 @@ Die Platine (60 × 39,5 mm) sitzt waagerecht und mittig, die Stiftleiste rechts 
 
 **LCD-Variante** (`gehaeuse_tapgrid_lcd.svg`): Das LCD-Modul von innen mit vier M3-Schrauben an die Front schrauben, sodass der schwarze Rahmen im Ausschnitt sitzt. Der Pi sitzt quer mit Abstandsbolzen auf der Rückwand (Langlöcher): Bauteilseite nach vorne, GPIO-Leiste oben, USB-C-Buchse unten zur Kabelöffnung, USB- und Netzwerkbuchsen von vorne gesehen rechts. Die Langlöcher sind so versetzt, dass die Platine dann mittig im Gehäuse sitzt. RFID-Rahmen und LEDs wie oben.
 
-**Farbdisplay ST7789** (`gehaeuse_tapgrid_tft.svg` mit Pi, `gehaeuse_tapgrid_esp32_tft.svg`, `gehaeuse_tapgrid_c3_tft.svg`): wie die LCD- bzw. ESP32-Gehäuse, aber 15 mm höher (110 × 150 mm). Die Front hat ein Fenster für die sichtbare Fläche (29 × 33,6 mm, Ecken gerundet).
+**Farbdisplay ST7789** (`gehaeuse_tapgrid_tft.svg` mit Pi, `gehaeuse_tapgrid_esp32_tft.svg`, `gehaeuse_tapgrid_c3_tft.svg`): wie die LCD- bzw. ESP32-Gehäuse, aber 15 mm höher (110 × 150 mm). Das Glas des Displays steckt im Fenster der Front (30,39 × 37,49 mm, Eckradius 4,7 mm – durch die Schnittbreite des Lasers sitzt das Glas mit 30,5 × 37,6 mm stramm); darüber ein Schlitz von 14 × 1,4 mm für das Flexkabel. Einen Displayrahmen gibt es bei dieser Variante nicht.
 
 ![Bild 3c: Zuschnitt mit Farbdisplay ST7789 (110 × 150 × 44 mm)](../bilder/de/e_gehaeuse_tft.png)
 
-1. Den Displayrahmen innen so hinter die Front leimen, dass seine Öffnung mittig um das Fenster liegt (die leichte Gravur auf der Innenseite zeigt die Lage). Die Displayplatine (31,4 × 48,6 mm) sitzt senkrecht, die Anschlussleiste unten; die Platine beginnt 9 mm unter der Oberkante (Bild 3b).
-2. Das Display mit dem Glas nach vorne in den Rahmen legen: Das Glas (30,5 × 37,6 mm, Eckradius 5 mm) liegt im Rahmen an der Front an, die Platine liegt hinten auf dem Rahmen auf. Vier Schrauben M2 × 8 mm von vorne durch Front, Rahmen und die Löcher der Platine stecken (Mittenabstand 24,1 × 44 mm) und hinten mit Muttern M2 handfest anziehen – nicht zu fest, sonst biegt sich die Platine und drückt auf das Glas. Beim 3D-Druckgehäuse liegt die Platine statt auf dem Rahmen auf vier angedruckten Pfosten.
-3. Die Schutzfolie vorher abziehen. Zeigt das Bild auf dem Kopf, in der `config.ini` `drehung = 180` setzen (ESP32: `TFT_DREHUNG 2` in `config.h`).
-4. Vor dem Lasern die Maße am eigenen Display nachmessen: Sie stehen als `TFT_GLAS_W/H/R` (Glas), `TFT_AKTIV_W/H` (sichtbare Fläche) und `TFT_LOCH_X/Y` (Lochabstand der Platine) in `gehaeuse/gehaeuse.py`. Sitzt das Glas nicht mittig auf der Platine, den Versatz in `TFT_GLAS_DY` eintragen und die Dateien neu erzeugen (`python3 gehaeuse.py --variante tft`).
+1. Die Schutzfolie abziehen. Das Display von innen mit dem Glas voran in das Fenster drücken, das Flexkabel am oberen Glasrand liegt dabei im Schlitz. Die Displayplatine (31,4 × 48,6 mm) sitzt senkrecht, die Anschlussleiste unten, und liegt hinten an der Front an; die leichte Gravur auf der Innenseite zeigt ihre Lage (Bild 3b).
+2. Die Platine an zwei bis vier Stellen am Rand mit Heißkleber an der Front-Innenseite fixieren – nicht auf das Glas und nicht auf das Flexkabel. Beim 3D-Druckgehäuse genauso.
+3. Zeigt das Bild auf dem Kopf, in der `config.ini` `drehung = 180` setzen (ESP32: `TFT_DREHUNG 2` in `config.h`).
+4. Vor dem Lasern die Maße am eigenen Display nachmessen: Fenster und Schlitz stehen als `TFT_FENSTER_W/H/R/DX` und `TFT_FLEX_W/H/DX` in `gehaeuse/gehaeuse.py`. Sitzt das Glas zu locker oder zu stramm, das Fenster um 0,05–0,1 mm ändern. Sitzt das Glas nicht mittig auf der Platine, den Versatz in `TFT_GLAS_DY` eintragen und die Dateien neu erzeugen (`python3 gehaeuse.py --variante tft`).
 
 **3 mm Sperrholz statt 2 mm:** die Dateien mit der Endung `_3mm` nehmen (z. B. `gehaeuse_tapgrid_lcd_3mm.svg`, erzeugt mit `python3 gehaeuse.py --variante lcd --material 3`). Die Innenmaße bleiben gleich, das Gehäuse wird außen in jeder Richtung 2 mm größer; Zinken, Ausschnitte und Gravur passen sich an. Der RC522 liest durch 3 mm Holz genauso zuverlässig; er muss nur direkt an der Innenseite der Front anliegen. Die Schrauben des LCD-Moduls brauchen 1 mm mehr Länge.
 

@@ -144,23 +144,15 @@ def erzeugen(variante, sprache):
     rahmen = []
     for (cx, cy, w, h) in getattr(front, "gravur_hinten", []):
         name = "rfid" if abs(w - (g.RC522_W + 2 * g.RFID_RAHMEN_RAND)) < 0.01 else "display"
-        if name == "display" and not (variante == "dsi" or info.get("tft")):
+        if name == "display" and variante != "dsi":    # Farbdisplay: Glas steckt in der Front, kein Rahmen
             continue
         ir, hh = 0.0, RAHMEN_HOEHE
         if name == "rfid":
             iw, ih = g.RC522_W, g.RC522_H
-        elif info.get("tft"):       # Farbdisplay: Rahmen um das Glas, Ecken gerundet, so hoch wie das Glas dick
-            iw, ih = g.TFT_GLAS_W + g.TFT_SPIEL, g.TFT_GLAS_H + g.TFT_SPIEL
-            ir, hh = g.TFT_GLAS_R + g.TFT_SPIEL / 2, g.TFT_GLAS_D
         else:
             iw, ih = g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL
         rahmen.append((cx, H - cy, iw, ih, ir, hh))
-    # Farbdisplay: vier Pfosten an den Platinenlöchern (so hoch wie das Glas), M2-Schrauben von vorne
-    pfosten = []
-    if info.get("tft"):
-        tft_cy = g.TFT_OBEN + g.TFT_PLATINE_H / 2
-        pfosten = [(W / 2 + sx * g.TFT_LOCH_X / 2, H - (tft_cy + sy * g.TFT_LOCH_Y / 2))
-                   for sx in (-1, 1) for sy in (-1, 1)]
+    pfosten = []      # (früher Pfosten für die Displayplatine; das Glas steckt jetzt in der Front)
     leisten = []
     if variante.replace("_tft", "") in ("esp32", "c3"):
         for (cx, cy, w, h) in rueck.gravur_hinten:          # U aus drei Leisten, unten offen

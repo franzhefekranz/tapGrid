@@ -83,7 +83,7 @@ LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 # Farbdisplay ST7789 1,69" (240 × 280): Platine 31,38 × 48,56 × 4,8 mm, Anschlussleiste an einer Schmalseite.
 # Glas und sichtbare Fläche nach Datenblatt üblicher 1,69"-Panels – bitte am eigenen Display nachmessen!
 TFT_PLATINE_W, TFT_PLATINE_H = 31.38, 48.56
-TFT_GLAS_W, TFT_GLAS_H = 30.5, 37.6      # Glas (Außenmaß, gemessen), sitzt im Rahmen hinter der Front
+TFT_GLAS_W, TFT_GLAS_H = 30.5, 37.6      # Glas (Außenmaß, gemessen), sitzt im Fenster der Front
 TFT_GLAS_D = 1.56                         # Glasdicke (gemessen)
 TFT_GLAS_R = 5.0                          # Eckradius des Glases (gemessen)
 TFT_AKTIV_W, TFT_AKTIV_H = 27.97, 32.63  # sichtbare Fläche (gemessen)
@@ -91,9 +91,14 @@ TFT_AKTIV_R = 4.0                         # Eckradius der sichtbaren Fläche
 TFT_LOCH_X, TFT_LOCH_Y = 24.1, 44.0       # Befestigungslöcher der Platine, Mittenabstand quer × hoch (gemessen)
 TFT_LOCH_D = 2.2                          # Bohrung für M2 (Platine: 2 mm)
 TFT_GLAS_DY = 0.0                         # Versatz Glasmitte zur Platinenmitte (+ = zur Anschlussleiste hin)
-TFT_FENSTER_RAND = 0.5                    # Fenster je Seite größer als die sichtbare Fläche
+# Fenster in der Front, in das das Glas gesteckt wird (aus der am Laser angepassten Front übernommen): knapp
+# kleiner als das Glas, durch die Schnittbreite des Lasers sitzt es stramm. Darüber ein Schlitz für das Flexkabel.
+TFT_FENSTER_W, TFT_FENSTER_H, TFT_FENSTER_R = 30.39, 37.49, 4.72
+TFT_FENSTER_DX = -0.18                    # Fenstermitte zur Gehäusemitte (− = nach links)
+TFT_FLEX_W, TFT_FLEX_H = 14.0, 1.44       # Schlitz für das Flexkabel am oberen Fensterrand
+TFT_FLEX_DX = 1.2                         # Schlitzmitte zur Fenstermitte (+ = nach rechts)
+TFT_FLEX_STEG = 0.03                      # Steg zwischen Schlitz und Fenster (fällt beim Schneiden weg)
 TFT_OBEN = 9.0                            # Oberkante Platine ab Außenkante oben
-TFT_SPIEL = 0.3                           # Luft des Glases im Rahmen
 
 # ESP32-Variante: DevKit (30 Pins 51,5 × 28,3 mm, 38 Pins 54,4 × 27,9 mm) zwischen drei Leisten auf der Rückwand
 ESP_B, ESP_L = 28.8, 55.0          # Innenmaß zwischen den Leisten (passt für beide Boards)
@@ -411,13 +416,12 @@ def bauen(variante="dsi"):
     tft_cy = TFT_OBEN + TFT_PLATINE_H / 2            # Platinenmitte
     glas_cy = tft_cy + TFT_GLAS_DY                   # Anschlussleiste unten: + Versatz rückt das Glas nach unten
     if tft:
-        # Fenster für die sichtbare Fläche; das Glas liegt innen im Displayrahmen an der Front an
-        front.rechteck(W / 2, glas_cy, TFT_AKTIV_W + 2 * TFT_FENSTER_RAND, TFT_AKTIV_H + 2 * TFT_FENSTER_RAND,
-                      TFT_AKTIV_R + TFT_FENSTER_RAND)
-        # vier M2-Schrauben von vorne durch Front, Displayrahmen und Platinenlöcher, Muttern hinten
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                front.kreis(W / 2 + sx * TFT_LOCH_X / 2, tft_cy + sy * TFT_LOCH_Y / 2, TFT_LOCH_D)
+        # Das Glas steckt im Fenster der Front, das Flexkabel läuft oben durch den Schlitz; die Platine liegt hinten
+        # an der Front an und wird mit Heißkleber gehalten (kein Displayrahmen, keine Schrauben)
+        fx = W / 2 + TFT_FENSTER_DX
+        front.rechteck(fx, glas_cy, TFT_FENSTER_W, TFT_FENSTER_H, TFT_FENSTER_R)
+        oben = glas_cy - TFT_FENSTER_H / 2 - TFT_FLEX_STEG
+        front.rechteck(fx + TFT_FLEX_DX, oben - TFT_FLEX_H / 2, TFT_FLEX_W, TFT_FLEX_H)
     elif lcd:
         lcd_cy = LCD_OBEN + 18.0
         front.rechteck(W / 2, lcd_cy, LCD_RAHMEN_W, LCD_RAHMEN_H, 0.8)
@@ -492,16 +496,9 @@ def bauen(variante="dsi"):
     # --- Innenrahmen
     dr_rand = 4.0
     if tft:
-        # Rahmen um das Glas (Ecken wie das Glas gerundet, 2 mm; Glas 1,56 mm): zentriert es auf dem Fenster, die Platine liegt
-        # hinten auf dem Rahmen auf und wird mit vier M2-Schrauben durch Front, Rahmen und Platinenlöcher gehalten
-        drahmen = Teil("Displayrahmen", TFT_PLATINE_W + 2 * dr_rand, TFT_LOCH_Y + 2 * dr_rand + 2)
-        drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, TFT_GLAS_W + TFT_SPIEL, TFT_GLAS_H + TFT_SPIEL,
-                         TFT_GLAS_R + TFT_SPIEL / 2)
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                drahmen.kreis(drahmen.w / 2 + sx * TFT_LOCH_X / 2,
-                              drahmen.h / 2 - TFT_GLAS_DY + sy * TFT_LOCH_Y / 2, TFT_LOCH_D)
-        disp_rahmen_cy = glas_cy
+        # kein Rahmen: nur die Lage der Platine als Anschlagmarke hinten auf der Front (Hilfe beim Kleben)
+        drahmen = Teil("Displayplatine", TFT_PLATINE_W, TFT_PLATINE_H)
+        disp_rahmen_cy = tft_cy
     else:
         drahmen = Teil("Displayrahmen", DISP_W + 2 * dr_rand, DISP_H + 2 * dr_rand)
         drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, DISP_W + DISP_SPIEL, DISP_H + DISP_SPIEL, 0.5)
@@ -515,7 +512,7 @@ def bauen(variante="dsi"):
     ]
 
     teile += [front, rueck, deckel, boden, seite_l, seite_r, kabelblende()] + \
-        ([drahmen] if tft or not lcd else []) + [rrahmen]
+        ([drahmen] if not (tft or lcd) else []) + [rrahmen]
     if esp:   # drei Halteleisten für das ESP32-Board, unten offen für den USB-Stecker
         teile += [Teil("ESP32-Leiste links", ESP_LEISTE, el), Teil("ESP32-Leiste rechts", ESP_LEISTE, el),
                   Teil("ESP32-Leiste oben", eb + 2 * ESP_LEISTE, ESP_LEISTE)]

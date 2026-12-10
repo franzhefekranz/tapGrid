@@ -82,10 +82,6 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
             o.append(f'<rect x="{X(tx)}" y="{Y(ty)}" width="{tw * S}" height="{th * S}" rx="2" class="tft"/>')
             for i in range(8):     # Anschlussleiste unten
                 o.append(f'<circle cx="{X(W / 2 + (i - 3.5) * 2.54)}" cy="{Y(ty + th - 2.2)}" r="2.6" class="pin"/>')
-            for sx in (-1, 1):     # Befestigungslöcher M2
-                for sy in (-1, 1):
-                    o.append(f'<circle cx="{X(W / 2 + sx * g.TFT_LOCH_X / 2)}" cy="{Y(ty + th / 2 + sy * g.TFT_LOCH_Y / 2)}" '
-                             f'r="{g.TFT_LOCH_D / 2 * S}" class="tft_loch"/>')
             o.append(f'<path d="M{X(tx)},{Y(ty)} H{X(-6)} M{X(tx)},{Y(ty + th)} H{X(-6)}" class="hilfe"/>')
             for y1, y2, txt in ((0, ty, z(ty)), (ty, ty + th, z(th))):
                 o.append(f'<path d="M{X(-4)},{Y(y1)} V{Y(y2)}" class="masslinie"/>')
@@ -95,9 +91,9 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
                          f'text-anchor="end">{txt}</text>')
             for i, zeile in enumerate(t("gehaeuse.masse_tft_platine", w=z(tw), h=z(th)).split(", ")):
                 o.append(f'<text x="{X(tx + tw) + 8}" y="{Y(ty + th / 2) + i * 17}" class="klein">{zeile}</text>')
-            fw, fh = g.TFT_AKTIV_W + 2 * g.TFT_FENSTER_RAND, g.TFT_AKTIV_H + 2 * g.TFT_FENSTER_RAND
-            fcx, fcy = W / 2, ty + th / 2 + g.TFT_GLAS_DY
-            fr = g.TFT_AKTIV_R + g.TFT_FENSTER_RAND
+            fw, fh = g.TFT_FENSTER_W, g.TFT_FENSTER_H
+            fcx, fcy = W / 2 + g.TFT_FENSTER_DX, ty + th / 2 + g.TFT_GLAS_DY
+            fr = g.TFT_FENSTER_R
         else:
             fw, fh = g.LCD_RAHMEN_W, g.LCD_RAHMEN_H
             fcx, fcy = W / 2, g.LCD_OBEN + 18.0 + dd
