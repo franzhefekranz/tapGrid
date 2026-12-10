@@ -1,69 +1,69 @@
 OpenSCAD: OpenSCAD version 2026.11.14.snap --backend=manifold
 == tapgrid3d_tft_gehaeuse_de.stl
-Geometries in cache: 127
-Geometry cache size in bytes: 1681448
-CGAL Polyhedrons in cache: 29
-CGAL cache size in bytes: 12257500
-Total rendering time: 0:00:00.149
+Geometries in cache: 111
+Geometry cache size in bytes: 1573320
+CGAL Polyhedrons in cache: 22
+CGAL cache size in bytes: 11080750
+Total rendering time: 0:00:00.131
    Top level object is a 3D object (manifold):
    Status:     NoError
-   Genus:      52
-   Vertices:     8611
-   Facets:      17426
+   Genus:      48
+   Vertices:     7895
+   Facets:      15978
 
-real	0m1.705s
-user	0m0.549s
-sys	0m0.365s
+real	0m1.099s
+user	0m0.521s
+sys	0m0.376s
 == tapgrid3d_tft_gehaeuse_en.stl
-Geometries in cache: 127
-Geometry cache size in bytes: 1682120
-CGAL Polyhedrons in cache: 29
-CGAL cache size in bytes: 12258750
-Total rendering time: 0:00:00.148
+Geometries in cache: 111
+Geometry cache size in bytes: 1573992
+CGAL Polyhedrons in cache: 22
+CGAL cache size in bytes: 11082000
+Total rendering time: 0:00:00.127
    Top level object is a 3D object (manifold):
    Status:     NoError
-   Genus:      52
-   Vertices:     8612
-   Facets:      17428
+   Genus:      48
+   Vertices:     7896
+   Facets:      15980
 
-real	0m0.990s
-user	0m0.549s
-sys	0m0.361s
+real	0m1.030s
+user	0m0.510s
+sys	0m0.369s
 == tapgrid3d_tft_deckel.stl
 Geometries in cache: 34
 Geometry cache size in bytes: 386016
 CGAL Polyhedrons in cache: 27
 CGAL cache size in bytes: 2288000
-Total rendering time: 0:00:00.040
+Total rendering time: 0:00:00.041
    Top level object is a 3D object (manifold):
    Status:     NoError
    Genus:      13
    Vertices:     1680
    Facets:       3408
 
-real	0m0.927s
-user	0m0.342s
-sys	0m0.338s
-Geometries in cache: 184
-Geometry cache size in bytes: 2276488
-CGAL Polyhedrons in cache: 57
-CGAL cache size in bytes: 19946000
-Total rendering time: 0:00:03.566
+real	0m0.926s
+user	0m0.345s
+sys	0m0.347s
+Geometries in cache: 168
+Geometry cache size in bytes: 2168360
+CGAL Polyhedrons in cache: 50
+CGAL cache size in bytes: 18411250
+Total rendering time: 0:00:03.569
    Top level object is a 3D object (manifold):
    Status:     NoError
-   Genus:      65
-   Vertices:    10631
-   Facets:      21518
-Geometries in cache: 127
-Geometry cache size in bytes: 1681448
-CGAL Polyhedrons in cache: 29
-CGAL cache size in bytes: 12257500
-Total rendering time: 0:00:00.251
+   Genus:      61
+   Vertices:     9915
+   Facets:      20070
+Geometries in cache: 111
+Geometry cache size in bytes: 1573320
+CGAL Polyhedrons in cache: 22
+CGAL cache size in bytes: 11080750
+Total rendering time: 0:00:00.234
    Top level object is a 3D object (manifold):
    Status:     NoError
-   Genus:      52
-   Vertices:     8611
-   Facets:      17426
+   Genus:      48
+   Vertices:     7895
+   Facets:      15978
 Geometries in cache: 34
 Geometry cache size in bytes: 386016
 CGAL Polyhedrons in cache: 27
@@ -76,53 +76,53 @@ Total rendering time: 0:00:00.151
    Facets:       3408
 bilder:
 total 832
-drwxr-xr-x 2 runner runner  4096 Dec 10 08:40 .
-drwxr-xr-x 5 runner runner  4096 Dec 10 08:40 ..
--rw-r--r-- 1 runner runner 67035 Dec 10 08:40 tapgrid3d_c3_beide.png
--rw-r--r-- 1 runner runner 38349 Dec 10 08:40 tapgrid3d_c3_deckel.png
--rw-r--r-- 1 runner runner 15715 Dec 10 08:40 tapgrid3d_c3_gehaeuse.png
--rw-r--r-- 1 runner runner 57617 Dec 10 08:40 tapgrid3d_c3_tft_beide.png
--rw-r--r-- 1 runner runner 36580 Dec 10 08:40 tapgrid3d_c3_tft_deckel.png
--rw-r--r-- 1 runner runner 14755 Dec 10 08:40 tapgrid3d_c3_tft_gehaeuse.png
--rw-r--r-- 1 runner runner 69435 Dec 10 08:40 tapgrid3d_dsi_beide.png
--rw-r--r-- 1 runner runner 36503 Dec 10 08:40 tapgrid3d_dsi_deckel.png
--rw-r--r-- 1 runner runner 14071 Dec 10 08:40 tapgrid3d_dsi_gehaeuse.png
--rw-r--r-- 1 runner runner 65438 Dec 10 08:40 tapgrid3d_esp32_beide.png
--rw-r--r-- 1 runner runner 38798 Dec 10 08:40 tapgrid3d_esp32_deckel.png
--rw-r--r-- 1 runner runner 15715 Dec 10 08:40 tapgrid3d_esp32_gehaeuse.png
--rw-r--r-- 1 runner runner 57645 Dec 10 08:40 tapgrid3d_esp32_tft_beide.png
--rw-r--r-- 1 runner runner 37701 Dec 10 08:40 tapgrid3d_esp32_tft_deckel.png
--rw-r--r-- 1 runner runner 14755 Dec 10 08:40 tapgrid3d_esp32_tft_gehaeuse.png
--rw-r--r-- 1 runner runner 63651 Dec 10 08:40 tapgrid3d_lcd_beide.png
--rw-r--r-- 1 runner runner 37472 Dec 10 08:40 tapgrid3d_lcd_deckel.png
--rw-r--r-- 1 runner runner 15671 Dec 10 08:40 tapgrid3d_lcd_gehaeuse.png
--rw-r--r-- 1 runner runner 60281 Dec 10 08:40 tapgrid3d_tft_beide.png
--rw-r--r-- 1 runner runner 36646 Dec 10 08:40 tapgrid3d_tft_deckel.png
--rw-r--r-- 1 runner runner 15696 Dec 10 08:40 tapgrid3d_tft_gehaeuse.png
+drwxr-xr-x 2 runner runner  4096 Dec 10 14:21 .
+drwxr-xr-x 5 runner runner  4096 Dec 10 14:21 ..
+-rw-r--r-- 1 runner runner 67035 Dec 10 14:21 tapgrid3d_c3_beide.png
+-rw-r--r-- 1 runner runner 38349 Dec 10 14:21 tapgrid3d_c3_deckel.png
+-rw-r--r-- 1 runner runner 15715 Dec 10 14:21 tapgrid3d_c3_gehaeuse.png
+-rw-r--r-- 1 runner runner 57617 Dec 10 14:21 tapgrid3d_c3_tft_beide.png
+-rw-r--r-- 1 runner runner 36580 Dec 10 14:21 tapgrid3d_c3_tft_deckel.png
+-rw-r--r-- 1 runner runner 14755 Dec 10 14:21 tapgrid3d_c3_tft_gehaeuse.png
+-rw-r--r-- 1 runner runner 69435 Dec 10 14:21 tapgrid3d_dsi_beide.png
+-rw-r--r-- 1 runner runner 36503 Dec 10 14:21 tapgrid3d_dsi_deckel.png
+-rw-r--r-- 1 runner runner 14071 Dec 10 14:21 tapgrid3d_dsi_gehaeuse.png
+-rw-r--r-- 1 runner runner 65438 Dec 10 14:21 tapgrid3d_esp32_beide.png
+-rw-r--r-- 1 runner runner 38798 Dec 10 14:21 tapgrid3d_esp32_deckel.png
+-rw-r--r-- 1 runner runner 15715 Dec 10 14:21 tapgrid3d_esp32_gehaeuse.png
+-rw-r--r-- 1 runner runner 57645 Dec 10 14:21 tapgrid3d_esp32_tft_beide.png
+-rw-r--r-- 1 runner runner 37701 Dec 10 14:21 tapgrid3d_esp32_tft_deckel.png
+-rw-r--r-- 1 runner runner 14755 Dec 10 14:21 tapgrid3d_esp32_tft_gehaeuse.png
+-rw-r--r-- 1 runner runner 63651 Dec 10 14:21 tapgrid3d_lcd_beide.png
+-rw-r--r-- 1 runner runner 37472 Dec 10 14:21 tapgrid3d_lcd_deckel.png
+-rw-r--r-- 1 runner runner 15671 Dec 10 14:21 tapgrid3d_lcd_gehaeuse.png
+-rw-r--r-- 1 runner runner 60796 Dec 10 14:23 tapgrid3d_tft_beide.png
+-rw-r--r-- 1 runner runner 36646 Dec 10 14:23 tapgrid3d_tft_deckel.png
+-rw-r--r-- 1 runner runner 15151 Dec 10 14:23 tapgrid3d_tft_gehaeuse.png
 
 stl:
-total 51544
-drwxr-xr-x 2 runner runner    4096 Dec 10 08:40 .
-drwxr-xr-x 5 runner runner    4096 Dec 10 08:40 ..
--rw-r--r-- 1 runner runner  494113 Dec 10 08:40 tapgrid3d_c3_deckel.stl
--rw-r--r-- 1 runner runner 2307730 Dec 10 08:40 tapgrid3d_c3_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 2308872 Dec 10 08:40 tapgrid3d_c3_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  625238 Dec 10 08:40 tapgrid3d_c3_tft_deckel.stl
--rw-r--r-- 1 runner runner 3248821 Dec 10 08:40 tapgrid3d_c3_tft_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3250201 Dec 10 08:40 tapgrid3d_c3_tft_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  781670 Dec 10 08:40 tapgrid3d_dsi_deckel.stl
--rw-r--r-- 1 runner runner 4156777 Dec 10 08:40 tapgrid3d_dsi_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 4158962 Dec 10 08:40 tapgrid3d_dsi_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  689057 Dec 10 08:40 tapgrid3d_esp32_deckel.stl
--rw-r--r-- 1 runner runner 3395648 Dec 10 08:40 tapgrid3d_esp32_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3397494 Dec 10 08:40 tapgrid3d_esp32_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  628275 Dec 10 08:40 tapgrid3d_esp32_tft_deckel.stl
--rw-r--r-- 1 runner runner 3248821 Dec 10 08:40 tapgrid3d_esp32_tft_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3250201 Dec 10 08:40 tapgrid3d_esp32_tft_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  146025 Dec 10 08:40 tapgrid3d_kabelblende.stl
--rw-r--r-- 1 runner runner  717222 Dec 10 08:40 tapgrid3d_lcd_deckel.stl
--rw-r--r-- 1 runner runner 3608035 Dec 10 08:40 tapgrid3d_lcd_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3609881 Dec 10 08:40 tapgrid3d_lcd_gehaeuse_en.stl
--rw-r--r-- 1 runner runner  718085 Dec 10 08:40 tapgrid3d_tft_deckel.stl
--rw-r--r-- 1 runner runner 3992142 Dec 10 08:40 tapgrid3d_tft_gehaeuse_de.stl
--rw-r--r-- 1 runner runner 3993522 Dec 10 08:40 tapgrid3d_tft_gehaeuse_en.stl
+total 50880
+drwxr-xr-x 2 runner runner    4096 Dec 10 14:21 .
+drwxr-xr-x 5 runner runner    4096 Dec 10 14:21 ..
+-rw-r--r-- 1 runner runner  494113 Dec 10 14:21 tapgrid3d_c3_deckel.stl
+-rw-r--r-- 1 runner runner 2307730 Dec 10 14:21 tapgrid3d_c3_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 2308872 Dec 10 14:21 tapgrid3d_c3_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  625238 Dec 10 14:21 tapgrid3d_c3_tft_deckel.stl
+-rw-r--r-- 1 runner runner 3248821 Dec 10 14:21 tapgrid3d_c3_tft_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3250201 Dec 10 14:21 tapgrid3d_c3_tft_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  781670 Dec 10 14:21 tapgrid3d_dsi_deckel.stl
+-rw-r--r-- 1 runner runner 4156777 Dec 10 14:21 tapgrid3d_dsi_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 4158962 Dec 10 14:21 tapgrid3d_dsi_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  689057 Dec 10 14:21 tapgrid3d_esp32_deckel.stl
+-rw-r--r-- 1 runner runner 3395648 Dec 10 14:21 tapgrid3d_esp32_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3397494 Dec 10 14:21 tapgrid3d_esp32_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  628275 Dec 10 14:21 tapgrid3d_esp32_tft_deckel.stl
+-rw-r--r-- 1 runner runner 3248821 Dec 10 14:21 tapgrid3d_esp32_tft_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3250201 Dec 10 14:21 tapgrid3d_esp32_tft_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  146025 Dec 10 14:21 tapgrid3d_kabelblende.stl
+-rw-r--r-- 1 runner runner  717222 Dec 10 14:21 tapgrid3d_lcd_deckel.stl
+-rw-r--r-- 1 runner runner 3608035 Dec 10 14:21 tapgrid3d_lcd_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3609881 Dec 10 14:21 tapgrid3d_lcd_gehaeuse_en.stl
+-rw-r--r-- 1 runner runner  718085 Dec 10 14:23 tapgrid3d_tft_deckel.stl
+-rw-r--r-- 1 runner runner 3651317 Dec 10 14:23 tapgrid3d_tft_gehaeuse_de.stl
+-rw-r--r-- 1 runner runner 3652697 Dec 10 14:23 tapgrid3d_tft_gehaeuse_en.stl
