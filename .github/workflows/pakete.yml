@@ -1,11 +1,14 @@
 # Pakete bauen und testen: Windows (Installer + portabel), deb (PC und Raspberry Pi)
-# Bei einem Tag vX.Y.Z werden die Dateien an ein GitHub-Release gehängt.
+# Beim Veröffentlichen eines GitHub-Releases (Tag vX.Y.Z) werden die Dateien an das Release gehängt.
+# Ausgelöst über das Release-Ereignis, nicht über den Tag-Push: Zeigt das Tag auf einen Commit mit
+# „[skip ci]“ (z. B. die automatischen KiCad-/3D-Commits), würde ein Tag-Push keinen Lauf starten.
 name: Pakete
 
 on:
+  release:
+    types: [published]
   push:
     branches: [main]
-    tags: ["v*"]
     paths: ["zeit/**", "web/**", "terminal/**", "i18n/texte.csv", "pakete/**", "systemd/**", "tools/*.sh",
             "tools/init_db.py", ".github/workflows/pakete.yml"]
   workflow_dispatch:

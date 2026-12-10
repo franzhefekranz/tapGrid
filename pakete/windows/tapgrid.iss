@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Copyright (C) 2026 Taxis Instruments – tapGrid (https://github.com/franzhefekranz/tapGrid)
 ; Inno Setup 6: Windows-Installer aus dist\tapGrid (PyInstaller).
-;   iscc /DVersion=1.1.0 pakete\windows\tapgrid.iss   ->  dist\pakete\tapGrid-Setup-1.1.0.exe
+;   iscc /DVersion=1.1.1 pakete\windows\tapgrid.iss   ->  dist\pakete\tapGrid-Setup-1.1.1.exe
 
 #ifndef Version
   #define Version "0.0.0"

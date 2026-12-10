@@ -210,7 +210,7 @@ GitHub-Workflows (`.github/workflows/`):
 
 | Workflow | macht |
 | --- | --- |
-| `pakete.yml` | Tests, deb-Pakete, Windows-Installer und portable Fassung; hängt sie an Releases |
+| `pakete.yml` | Tests, deb-Pakete, Windows-Installer und portable Fassung; hängt sie beim Veröffentlichen eines Releases an (vorher `VERSION` in `zeit/version.py` anpassen) |
 | `esp32.yml` | übersetzt die Firmware für DevKit und C3, je mit LCD und Farbdisplay |
 | `anleitungen-pdf.yml` | baut die PDFs der Anleitungen |
 | `kicad.yml` | erzeugt die Schaltpläne und prüft sie mit dem KiCad-ERC |

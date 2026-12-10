@@ -107,7 +107,7 @@ Verdrahtung: siehe `schaltplan/schaltplan_uebersicht.svg` (RC522: SDA→Pin 24, 
 Raspberry Pi OS (Trixie oder Bookworm) installieren, SPI/I²C und Display einrichten (Einrichtungsanleitung, Kapitel 2–4). Dann die beiden deb-Pakete von [Releases](https://github.com/franzhefekranz/tapGrid/releases) installieren – das funktioniert unabhängig vom Benutzernamen; `apt` holt alle Abhängigkeiten selbst:
 
 ```bash
-V=1.1.0
+V=1.1.1
 wget https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid_${V}_all.deb \
      https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid-raspberry_${V}_all.deb
 sudo apt install ./tapgrid_${V}_all.deb ./tapgrid-raspberry_${V}_all.deb

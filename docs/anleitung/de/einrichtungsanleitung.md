@@ -441,7 +441,7 @@ tapGrid wird als deb-Paket installiert, auf dem Server genauso wie auf den Clien
 Auf jedem Pi, Server und Clients, die beiden Pakete der aktuellen Version herunterladen und installieren (Versionsnummer unter **Releases** auf GitHub):
 
 ```bash
-cd ~ && V=1.1.0
+cd ~ && V=1.1.1
 wget https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid_${V}_all.deb \
      https://github.com/franzhefekranz/tapGrid/releases/download/v$V/tapgrid-raspberry_${V}_all.deb
 sudo apt install ./tapgrid_${V}_all.deb ./tapgrid-raspberry_${V}_all.deb
@@ -1330,7 +1330,7 @@ Eigene Einträge aus `~/tapgrid/config.ini` (z. B. `[hardware]`, `[terminal]`, `
 ### 15.2 Linux-PC (Debian, Ubuntu, Mint)
 
 ```bash
-sudo apt install ./tapgrid_1.1.0_all.deb
+sudo apt install ./tapgrid_1.1.1_all.deb
 ```
 
 Der PC ist danach Server mit Weboberfläche unter `https://<PC>/`. Das Terminal-Programm startet aus dem Startmenü (**tapGrid Terminal**) oder mit `tapgrid-terminal`; es arbeitet mit USB-Lesern (15.5). Soll der PC nur Terminal sein und beim Server buchen: in `/etc/tapgrid/config.ini` `modus = client`, `server_url`, `token` eintragen, Stammzertifikat nach `/etc/tapgrid/ca.crt` kopieren und `sudo systemctl disable --now tapgrid-web nginx`.
