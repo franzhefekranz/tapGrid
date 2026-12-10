@@ -109,8 +109,7 @@ LOGO_SCHWARZ, LOGO_GRAU = "#373737", "#c5c5c5"   # Originalfarben des Taxis-Logo
 # Herstellerlogo Taxis Instruments (Original-Vektor), dezent kleiner als „tapGrid“
 LOGO_DATEI = Path(__file__).resolve().parent.parent / "docs" / "taxis_ti_zeichen.svg"   # nur das Zeichen TI
 LOGO_BREITE = 6.0      # mm (quadratisch), Vorgabe von logo_gravur
-LOGO_TFT = 20.0        # Farbdisplay: oben rechts ist frei
-LOGO_KLEIN = 10.0      # Touch (über dem Fenster) und LCD (neben dem Schraubloch): mehr passt nicht
+LOGO_KLEIN = 10.0      # alle Varianten; mehr passt bei Touch (über dem Fenster) und LCD (neben dem Schraubloch) nicht
 
 
 # ------------------------------------------------------------------ Fingerzinken
@@ -444,10 +443,10 @@ def bauen(variante="dsi"):
     g.append(text_gravur(T_("gehaeuse.ok"), W / 2 - LED_ABSTAND / 2 - 5, H - LED_VON_UNTEN + 1.3, 3.2, "ende"))
     g.append(text_gravur(T_("gehaeuse.fehler"), W / 2 + LED_ABSTAND / 2 + 5, H - LED_VON_UNTEN + 1.3, 3.2))
 
-    # Herstellerlogo oben rechts in der Ecke, so groß wie Platz ist: Farbdisplay 20 mm; LCD rechts neben dem
-    # Schraubloch des Moduls 10 mm; DSI über dem Displayfenster (Oberkante Fenster ca. 16 mm) 10 mm
+    # Herstellerlogo oben rechts in der Ecke, überall 10 mm: LCD rechts neben dem Schraubloch des Moduls,
+    # DSI über dem Displayfenster (Oberkante Fenster ca. 16 mm)
     if tft:
-        g.append(logo_gravur(W - 6, 5.0, LOGO_TFT))
+        g.append(logo_gravur(W - 6, 4.0, LOGO_KLEIN))
     elif lcd:
         g.append(logo_gravur(W - 4.5, 4.0, LOGO_KLEIN))
     else:
