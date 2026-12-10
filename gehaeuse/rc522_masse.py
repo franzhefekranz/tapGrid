@@ -82,6 +82,10 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
             o.append(f'<rect x="{X(tx)}" y="{Y(ty)}" width="{tw * S}" height="{th * S}" rx="2" class="tft"/>')
             for i in range(8):     # Anschlussleiste unten
                 o.append(f'<circle cx="{X(W / 2 + (i - 3.5) * 2.54)}" cy="{Y(ty + th - 2.2)}" r="2.6" class="pin"/>')
+            for sx in (-1, 1):     # Befestigungslöcher M2
+                for sy in (-1, 1):
+                    o.append(f'<circle cx="{X(W / 2 + sx * g.TFT_LOCH_X / 2)}" cy="{Y(ty + th / 2 + sy * g.TFT_LOCH_Y / 2)}" '
+                             f'r="{g.TFT_LOCH_D / 2 * S}" class="tft_loch"/>')
             o.append(f'<path d="M{X(tx)},{Y(ty)} H{X(-6)} M{X(tx)},{Y(ty + th)} H{X(-6)}" class="hilfe"/>')
             for y1, y2, txt in ((0, ty, z(ty)), (ty, ty + th, z(th))):
                 o.append(f'<path d="M{X(-4)},{Y(y1)} V{Y(y2)}" class="masslinie"/>')
@@ -160,6 +164,7 @@ def zeichnung(sprache: str = "de", material: float = 2.0) -> str:
       .spule { fill: none; stroke: #fbbf24; stroke-width: 2.4 }
       .spule_t { font-size: 13px; fill: #fff; font-weight: bold }
       .pin { fill: #fbbf24; stroke: #92400e }
+      .tft_loch { fill: #fff; stroke: #0e4d64; stroke-width: 1.5 }
       .mitte { stroke: #fff; stroke-width: 2 }
       .led { fill: #d1d5db; stroke: #6b7280 }
       .tft { fill: #0f766e; fill-opacity: .25; stroke: #0f766e; stroke-width: 1.5; stroke-dasharray: 6 3 }

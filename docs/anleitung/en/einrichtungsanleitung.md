@@ -130,6 +130,7 @@ Setup takes about 1–2 hours in this order: write the SD card (or SSD) → wire
 | Active buzzer 5 V, BC547, 1 kΩ | every terminal |  |
 | Dupont cables female–female | all | about 15 per terminal |
 | M2.5 standoffs and screws | all | Pi on the display or on the back panel |
+| 4 screws M2 × 8 mm with nuts | ST7789 colour display | display board on the front |
 | Enclosure (laser cut, 2 mm plywood) | terminals | touch or LCD variant from `gehaeuse/` |
 
 You also need a PC with an SD card reader or USB port for the SSD, and internet access on the Pi (the packages come from GitHub).
@@ -842,9 +843,9 @@ The board (60 × 39.5 mm) sits horizontally and centred, with the pin header on 
 ![Figure 3c: Cutting layout with ST7789 colour display (110 × 150 × 44 mm)](../bilder/en/e_gehaeuse_tft.png)
 
 1. Glue the display frame inside behind the front so that its opening is centred around the window (the light engraving on the inside shows the position). The display board (31.4 × 48.6 mm) is upright with the pin header at the bottom; the board starts 9 mm below the top edge (Figure 3b).
-2. Place the display with the glass facing forward into the frame: the glass (approx. 30 × 37.4 mm) rests against the front inside the frame, the board rests on the back of the frame. Fix it with two drops of hot glue at the board corners or with fabric tape; do not glue onto the glass.
+2. Place the display in the frame with the glass facing forward: the glass (30.5 × 37.6 mm, corner radius 5 mm) rests against the front inside the frame, the board rests on the back of the frame. Insert four M2 × 8 mm screws from the front through the front, the frame and the holes of the board (centre distance 24.1 × 44 mm) and tighten them hand-tight with M2 nuts at the back – not too tight, otherwise the board bends and presses on the glass. In the 3D-printed enclosure the board rests on four printed posts instead of the frame.
 3. Remove the protective film first. If the picture is upside down, set `drehung = 180` in `config.ini` (ESP32: `TFT_DREHUNG 2` in `config.h`).
-4. Before laser cutting, measure the glass of your own display: the values are `TFT_GLAS_W`, `TFT_GLAS_H` and `TFT_AKTIV_W/H` in `gehaeuse/gehaeuse.py`. If the glass is not centred on the board, enter the offset in `TFT_GLAS_DY` and regenerate the files (`python3 gehaeuse.py --variante tft`).
+4. Before laser cutting, measure your own display: the values are `TFT_GLAS_W/H/R` (glass), `TFT_AKTIV_W/H` (visible area) and `TFT_LOCH_X/Y` (hole spacing of the board) in `gehaeuse/gehaeuse.py`. If the glass is not centred on the board, enter the offset in `TFT_GLAS_DY` and regenerate the files (`python3 gehaeuse.py --variante tft`).
 
 **3 mm plywood instead of 2 mm:** use the files ending in `_3mm` (e.g. `gehaeuse_tapgrid_lcd_3mm.svg`, generated with `python3 gehaeuse.py --variante lcd --material 3`). The inner dimensions stay the same, the enclosure becomes 2 mm larger on the outside in every direction; finger joints, cut-outs and engraving adapt. The RC522 reads through 3 mm of wood just as reliably; it only has to sit directly against the inside of the front. The screws of the LCD module need to be 1 mm longer.
 

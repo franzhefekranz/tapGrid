@@ -155,6 +155,12 @@ def erzeugen(variante, sprache):
         else:
             iw, ih = g.DISP_W + g.DISP_SPIEL, g.DISP_H + g.DISP_SPIEL
         rahmen.append((cx, H - cy, iw, ih, ir, hh))
+    # Farbdisplay: vier Pfosten an den Platinenlöchern (so hoch wie das Glas), M2-Schrauben von vorne
+    pfosten = []
+    if info.get("tft"):
+        tft_cy = g.TFT_OBEN + g.TFT_PLATINE_H / 2
+        pfosten = [(W / 2 + sx * g.TFT_LOCH_X / 2, H - (tft_cy + sy * g.TFT_LOCH_Y / 2))
+                   for sx in (-1, 1) for sy in (-1, 1)]
     leisten = []
     if variante.replace("_tft", "") in ("esp32", "c3"):
         for (cx, cy, w, h) in rueck.gravur_hinten:          # U aus drei Leisten, unten offen
@@ -217,8 +223,14 @@ def erzeugen(variante, sprache):
     ]
     for (cx, cy, iw, ih, ir, hh) in rahmen:
         zeilen.append(f"      rahmen({cx:.3f}, {cy:.3f}, {iw:.3f}, {ih:.3f}, D - wand - {hh}, {hh} + 0.01, {ir:.2f});")
+    for (px, py) in pfosten:     # Pfosten für die Displayplatine (Ø 5 mm, so hoch wie das Glas)
+        zeilen.append(f"      translate([{px:.3f}, {py:.3f}, D - wand - {g.TFT_GLAS_D}]) "
+                      f"cylinder(d = 5, h = {g.TFT_GLAS_D} + 0.01, $fn = 24);")
+    zeilen += ["    }"]
+    for (px, py) in pfosten:     # M2-Bohrung durch Front und Pfosten
+        zeilen.append(f"    translate([{px:.3f}, {py:.3f}, D - wand - {g.TFT_GLAS_D} - 1]) "
+                      f"cylinder(d = {g.TFT_LOCH_D}, h = wand + {g.TFT_GLAS_D} + 2, $fn = 16);")
     zeilen += [
-        "    }",
         "    translate([0, 0, D - wand - 1]) linear_extrude(wand + 2) front_loecher();",
         "    translate([0, 0, D - gravur]) linear_extrude(gravur + 1) front_gravur();",
         "    rast_fenster();",

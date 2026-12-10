@@ -83,11 +83,13 @@ LCD_OBEN = 12.0                    # Oberkante Platine ab Außenkante oben
 # Farbdisplay ST7789 1,69" (240 × 280): Platine 31,38 × 48,56 × 4,8 mm, Anschlussleiste an einer Schmalseite.
 # Glas und sichtbare Fläche nach Datenblatt üblicher 1,69"-Panels – bitte am eigenen Display nachmessen!
 TFT_PLATINE_W, TFT_PLATINE_H = 31.38, 48.56
-TFT_GLAS_W, TFT_GLAS_H = 30.07, 37.43    # Glas (Außenmaß, gemessen), sitzt im Rahmen hinter der Front
+TFT_GLAS_W, TFT_GLAS_H = 30.5, 37.6      # Glas (Außenmaß, gemessen), sitzt im Rahmen hinter der Front
 TFT_GLAS_D = 1.56                         # Glasdicke (gemessen)
-TFT_GLAS_R = 4.0                          # Eckradius des Glases (abgerundete Ecken; nachmessen und anpassen)
+TFT_GLAS_R = 5.0                          # Eckradius des Glases (gemessen)
 TFT_AKTIV_W, TFT_AKTIV_H = 27.97, 32.63  # sichtbare Fläche (gemessen)
-TFT_AKTIV_R = 3.5                         # Eckradius der sichtbaren Fläche
+TFT_AKTIV_R = 4.0                         # Eckradius der sichtbaren Fläche
+TFT_LOCH_X, TFT_LOCH_Y = 24.1, 44.0       # Befestigungslöcher der Platine, Mittenabstand quer × hoch (gemessen)
+TFT_LOCH_D = 2.2                          # Bohrung für M2 (Platine: 2 mm)
 TFT_GLAS_DY = 0.0                         # Versatz Glasmitte zur Platinenmitte (+ = zur Anschlussleiste hin)
 TFT_FENSTER_RAND = 0.5                    # Fenster je Seite größer als die sichtbare Fläche
 TFT_OBEN = 9.0                            # Oberkante Platine ab Außenkante oben
@@ -411,6 +413,10 @@ def bauen(variante="dsi"):
         # Fenster für die sichtbare Fläche; das Glas liegt innen im Displayrahmen an der Front an
         front.rechteck(W / 2, glas_cy, TFT_AKTIV_W + 2 * TFT_FENSTER_RAND, TFT_AKTIV_H + 2 * TFT_FENSTER_RAND,
                       TFT_AKTIV_R + TFT_FENSTER_RAND)
+        # vier M2-Schrauben von vorne durch Front, Displayrahmen und Platinenlöcher, Muttern hinten
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                front.kreis(W / 2 + sx * TFT_LOCH_X / 2, tft_cy + sy * TFT_LOCH_Y / 2, TFT_LOCH_D)
     elif lcd:
         lcd_cy = LCD_OBEN + 18.0
         front.rechteck(W / 2, lcd_cy, LCD_RAHMEN_W, LCD_RAHMEN_H, 0.8)
@@ -484,10 +490,14 @@ def bauen(variante="dsi"):
     dr_rand = 4.0
     if tft:
         # Rahmen um das Glas (Ecken wie das Glas gerundet, 2 mm; Glas 1,56 mm): zentriert es auf dem Fenster, die Platine liegt
-        # hinten auf dem Rahmen auf und wird mit zwei Tropfen Heißkleber oder Klebeband an den Ecken gehalten
-        drahmen = Teil("Displayrahmen", TFT_PLATINE_W + 2 * dr_rand, TFT_GLAS_H + 2 * dr_rand + 6)
+        # hinten auf dem Rahmen auf und wird mit vier M2-Schrauben durch Front, Rahmen und Platinenlöcher gehalten
+        drahmen = Teil("Displayrahmen", TFT_PLATINE_W + 2 * dr_rand, TFT_LOCH_Y + 2 * dr_rand + 2)
         drahmen.rechteck(drahmen.w / 2, drahmen.h / 2, TFT_GLAS_W + TFT_SPIEL, TFT_GLAS_H + TFT_SPIEL,
                          TFT_GLAS_R + TFT_SPIEL / 2)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                drahmen.kreis(drahmen.w / 2 + sx * TFT_LOCH_X / 2,
+                              drahmen.h / 2 - TFT_GLAS_DY + sy * TFT_LOCH_Y / 2, TFT_LOCH_D)
         disp_rahmen_cy = glas_cy
     else:
         drahmen = Teil("Displayrahmen", DISP_W + 2 * dr_rand, DISP_H + 2 * dr_rand)
